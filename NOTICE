@@ -1,6 +1,6 @@
 SnipeMotion
 Copyright (c) 2026 SnipeMotion contributors. Forked from AniCraft
-(https://github.com/storytold/AniCraft), copyright (c) 2026 ArtCraft Team and the
+(https://github.com/storytold/AniCraft), copyright (c) 2026 Snipe team and the
 AniCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE). Contributions are accepted under the same terms; the Apache
@@ -13,7 +13,7 @@ clean-room project. It is not affiliated with, endorsed by or derived from Adobe
 appear only in documentation, to describe compatibility.
 The Snipe name, wordmark and logos in docs/brand/ are trademarks of the Snipe project. They are
 not open source and are not covered by the licenses above; their terms are in
-docs/brand/LICENSE-brand.txt. The ArtCraft name and marks belong to the ArtCraft Team and do
+docs/brand/LICENSE-brand.txt. The Snipe name and marks belong to the Snipe team and do
 not ship in this repository.
 
 Third-party material

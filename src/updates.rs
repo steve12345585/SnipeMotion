@@ -12,12 +12,12 @@ fn stable_choice() -> Result<(), String> {
     // The Nightly build's version is the Launcher's alone (`docs/nightly-release-preparation.md`),
     // so its own updates are off whatever the pins say: it never reads the shared pins store.
     if !crate::platform::stable_services_allowed() {
-        return Err(tr!("SnipeMotion Nightly is updated by ArtCraft Launcher. Change its version there.").into());
+        return Err(tr!("SnipeMotion Nightly is updated by Snipe Hub. Change its version there.").into());
     }
     if Pins::load_default().choice(APP.id) == Choice::Stable {
         Ok(())
     } else {
-        Err(tr!("ArtCraft Launcher manages this app's version. Change its version there.").into())
+        Err(tr!("Snipe Hub manages this app's version. Change its version there.").into())
     }
 }
 
@@ -314,7 +314,7 @@ mod tests {
             tx.send(reply).expect("receiver");
             updates.worker = Some(rx);
             draw(&mut updates, true, false);
-            assert!(updates.message.contains("ArtCraft Launcher"));
+            assert!(updates.message.contains("Snipe Hub"));
             assert!(updates.release.is_none());
             assert!(!updates.installable);
             assert!(finish_helper().is_none());

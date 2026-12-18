@@ -6,7 +6,7 @@ default-members = [".", "crates/*"]
 [workspace.package]
 # 0.1.0 is the early alpha (release stage in src/app.rs, RELEASE_STAGE); see CHANGELOG.md
 # and docs/release.md.
-version = "0.3.2"
+version = "0.3.3"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 # An application, not a library: not published to crates.io.
@@ -54,7 +54,7 @@ craft-psd = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84
 # The Unicode bidi algorithm (UAX #9) for text that mixes directions (ADR 0130): only the `bidi`
 # module, which brings unicode-bidi and unicode-bidi-mirroring (both MIT OR Apache-2.0).
 craft-text = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", default-features = false, features = ["bidi"] }
-# Agents in the open window (docs/mcp.md): the ArtCraft Launcher's switch, the connection file and
+# Agents in the open window (docs/mcp.md): the Snipe Hub's switch, the connection file and
 # the CLI's live client (craft-control), the window's link host and the control client
 # (craft-automation), and the window handle the link host takes (craft-ui).
 craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "58ec84fbcff4e92afb72cd27483ea1526528db48", features = ["agents"] }
@@ -148,7 +148,7 @@ snipemotion-guide.workspace = true
 # The live control port and the tools it serves (ADR 0104): the same dispatcher as the
 # headless MCP server, so live and headless never drift.
 snipemotion-cli = { path = "crates/cli" }
-# Agents in the open window while the ArtCraft Launcher's switch names SnipeMotion (src/agents.rs).
+# Agents in the open window while the Snipe Hub's switch names SnipeMotion (src/agents.rs).
 craft-automation = { workspace = true, features = ["ui"] }
 craft-control.workspace = true
 craft-ui.workspace = true

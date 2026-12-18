@@ -38,7 +38,7 @@ shaders or SDK code).
 | `jpeg-encoder` 0.7, through the shared `craft-image-codecs` crate | JPEG export | Volker Ströbel and contributors; portions derived from the Independent JPEG Group's software | <https://github.com/vstroebel/jpeg-encoder> (crates.io) | (MIT OR Apache-2.0) AND IJG, an approved exception; acknowledgement in `NOTICE` |
 | `option-ext` 0.2, through `dirs` in the shared `craft-control` crate | Finding the Documents folder for the default agent folder | Simon Ochsenreither | <https://github.com/soc/option-ext> (crates.io), used unmodified | MPL-2.0, allowed for unmodified third-party crates by the Craft licence standard |
 | Colour theme | UI | AniCraft contributors | Original work (`src/theme.rs`) | MIT OR Apache-2.0 |
-| `docs/brand/LICENSE-brand.txt` | Snipe brand terms (rewritten during the fork; ArtCraft marks no longer ship) | Snipe project | — | — (licence text) |
+| `docs/brand/LICENSE-brand.txt` | Snipe brand terms (rewritten during the fork; Snipe marks no longer ship) | Snipe project | — | — (licence text) |
 | `docs/brand/snipe-logo.png`, `docs/brand/snipe-logo.png` | Snipe wordmark (SVG wraps the raster master) | Snipe project | Snipe brand terms | README header |
 | `docs/brand/snipe-logo-white.png`, `docs/brand/snipe-logo-white.png` | Snipe wordmark (white; SVG wraps the raster master) | Snipe project | Snipe brand terms | README header (dark mode) |
 | `docs/brand/snipe-mark.png`, `docs/brand/snipe-mark.png` | Snipe mark (SVG wraps the raster master) | Snipe project | Snipe brand terms | README footer, About |

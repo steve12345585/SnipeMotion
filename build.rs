@@ -124,7 +124,7 @@ fn fail(message: &str) -> ! {
 
 /// Windows only: embed the app icon and version resource into `snipemotion.exe` (taskbar, Start
 /// menu, Explorer, Alt-Tab). The Nightly build gets its own icon, `ProductName` "SnipeMotion
-/// Nightly" and its exact feed version as `ProductVersion`, which the ArtCraft Launcher checks.
+/// Nightly" and its exact feed version as `ProductVersion`, which the Snipe Hub checks.
 /// A missing resource compiler is a warning, so a cross-compile still links, unless
 /// `SNIPEMOTION_REQUIRE_WINRES=1` (packaging/windows/package.ps1, the Nightly producer).
 fn windows_icon(nightly: bool, built_version: &str) {

@@ -6,6 +6,6 @@ and are NOT open source. They are not covered by SnipeMotion's MIT OR Apache-2.0
 nothing in that license, in NOTICE or in any other file of this repository grants any right to
 them.
 
-This repository is a fork of AniCraft (https://github.com/storytold/AniCraft). The ArtCraft
-name, wordmark and marks remain trademarks of the ArtCraft Team; they are not shipped in this
+This repository is a fork of AniCraft (https://github.com/storytold/AniCraft). The Snipe
+name, wordmark and marks remain trademarks of the Snipe Team; they are not shipped in this
 repository.

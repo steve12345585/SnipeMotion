@@ -46,7 +46,7 @@ sample animation; `--plugins <folder>` loads plug-ins.
 ### The window you have open
 
 1. In SnipeMotion, open Preferences (Settings on macOS) › Agents and turn on **Let AI agents use this window**.
-   With the suite's `AI-MCP` flag on, that page points to the ArtCraft Launcher instead: turn on
+   With the suite's `AI-MCP` flag on, that page points to the Snipe Hub instead: turn on
    **Settings › AI agents › Let AI agents use Craft apps** there ([below](#ai-agents-in-the-open-window)).
 2. Register plain `snipemotion-cli mcp`, by its absolute path, with no arguments after `mcp`:
 
@@ -74,7 +74,7 @@ roots ([below](#headless-or-the-older---bridge)).
 ## AI agents in the open window
 
 Agents may use the open SnipeMotion window while you let them: **Let AI agents use this window** in Preferences ›
-Agents. With the suite's `AI-MCP` flag on, the ArtCraft Launcher's switch decides instead
+Agents. With the suite's `AI-MCP` flag on, the Snipe Hub's switch decides instead
 (**Settings › AI agents › Let AI agents use Craft apps**), and Preferences › Agents says so.
 
 * **While agents are on**, the open SnipeMotion window lets them in: every edit appears there at once
@@ -83,7 +83,7 @@ Agents. With the suite's `AI-MCP` flag on, the ArtCraft Launcher's switch decide
   by you) and a challenge handshake, and writes `agent-connection.json` there so
   `snipemotion-cli mcp` finds it before every call: no port or token in any client's settings. Turn
   agents off and the window stops listening at once, with no restart.
-* **Agents open and save files only in the agent folders**: `Documents/ArtCraft/Agents/SnipeMotion`
+* **Agents open and save files only in the agent folders**: `Documents/Snipe/Agents/SnipeMotion`
   unless the settings name others. The `agent_folders` tool tells an agent which they are. Your
   own work in the window is not limited.
 * **While SnipeMotion is closed**, `mcp` starts it and waits for its window (the default), works on a

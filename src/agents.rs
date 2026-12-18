@@ -1,13 +1,13 @@
 //! Agents in the open window (docs/mcp.md): while the person lets them, agents edit this window.
 //! Without the suite's `AI-MCP` flag that is SnipeMotion's own consent (Preferences › Agents › Let AI
-//! agents use this window); with the flag, the ArtCraft Launcher's switch (Settings › AI agents).
+//! agents use this window); with the flag, the Snipe Hub's switch (Settings › AI agents).
 //!
 //! The switch, the control server with its token and challenge sign-in, and the connection file
 //! `snipemotion-cli mcp` finds the window by are craft-libs' (`AgentSwitch`, `AgentLink`). SnipeMotion
 //! supplies its agent settings (`agents.json` in the settings folder, `snipemotion_cli::agents`),
 //! answers its own control methods (`hello`, `tools.list`, `tools.call`, as on the `--control`
 //! port) and keeps every agent call inside the agent folders: the folders in the settings, or
-//! `Documents/ArtCraft/Agents/SnipeMotion` for an empty one. The person's own work is not limited.
+//! `Documents/Snipe/Agents/SnipeMotion` for an empty one. The person's own work is not limited.
 //! Calls run in `remote::poll` with the control port's, so they wait for the person's drag the same
 //! way.
 

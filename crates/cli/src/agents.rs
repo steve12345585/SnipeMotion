@@ -2,7 +2,7 @@
 //! SnipeMotion.
 //!
 //! Without the suite's `AI-MCP` flag, SnipeMotion's own consent decides (Preferences › Agents › Let AI
-//! agents use this window, saved as [`CONNECT_AGENTS`] in [`SETTINGS_FILE`]); with the flag, the ArtCraft
+//! agents use this window, saved as [`CONNECT_AGENTS`] in [`SETTINGS_FILE`]); with the flag, the Snipe
 //! Launcher's switch (craft-libs' `agents_allowed`). While agents may, the window serves them on
 //! loopback and publishes where in the settings folder (craft-libs' `AgentLink`, `src/agents.rs`
 //! in the shell). Before every tool call the shared live client ([`Live`]) reads that file and
@@ -28,9 +28,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// SnipeMotion's id in the ArtCraft Launcher's catalog: the launcher's switch names it.
+/// SnipeMotion's id in the Snipe Hub's catalog: the launcher's switch names it.
 pub const APP_ID: &str = "snipemotion";
-/// SnipeMotion's name in messages and its default agent folder (`Documents/ArtCraft/Agents/SnipeMotion`).
+/// SnipeMotion's name in messages and its default agent folder (`Documents/Snipe/Agents/SnipeMotion`).
 pub const APP_NAME: &str = "SnipeMotion";
 /// The agent settings in the settings folder: the control port, the folders agents may open
 /// from and save to, and the closed-app choice (`craft_control::agents::AgentSettings`, camelCase).

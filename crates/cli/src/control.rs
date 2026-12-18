@@ -219,7 +219,7 @@ pub struct Request {
     roots: Arc<Roots>,
     deadline: Instant,
     reply: Reply,
-    /// It came through the agents link (the ArtCraft Launcher's switch), not the control port.
+    /// It came through the agents link (the Snipe Hub's switch), not the control port.
     agent: bool,
 }
 

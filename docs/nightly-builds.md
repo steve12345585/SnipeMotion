@@ -1,6 +1,6 @@
 # SnipeMotion Nightly builds
 
-The Nightly flavor is the preview channel the ArtCraft Launcher installs beside stable SnipeMotion:
+The Nightly flavor is the preview channel the Snipe Hub installs beside stable SnipeMotion:
 one app, two channels, no shared state. Everything here is switched off in CI (no schedule, no
 release branch, no signing); this page describes what exists and how to exercise it.
 

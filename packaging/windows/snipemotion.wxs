@@ -23,7 +23,7 @@
     <Property Id="ARPHELPLINK" Value="https://github.com/steve12345585/SnipeMotion/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="ArtCraft">
+      <Directory Id="CraftSuiteFolder" Name="Snipe">
         <Directory Id="INSTALLFOLDER" Name="SnipeMotion" />
       </Directory>
     </StandardDirectory>

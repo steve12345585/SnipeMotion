@@ -45,7 +45,7 @@ the `release` branch (and by hand from the Actions tab):
 Every installer registers `.snipemotion` (SnipeMotion is its default app) and offers SnipeMotion for
 `.fla` and `.xfl` under "Open with" without taking them over; installs the app icon, the
 `snipemotion-cli` next to the app, and our licences and notices. The Windows MSI installs for the
-current account by default (`%LOCALAPPDATA%\Programs\ArtCraft\SnipeMotion`, no admin prompt) and
+current account by default (`%LOCALAPPDATA%\Programs\Snipe\SnipeMotion`, no admin prompt) and
 for everyone on request; see `packaging/windows/INSTALLATION.md`. Each script runs on its own OS
 and writes to `dist/release/`; without signing secrets it warns and builds unsigned (Windows) or
 ad-hoc-signed (macOS) artifacts, which is how to try the packaging locally.

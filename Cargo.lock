@@ -6246,7 +6246,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "arboard",
  "cpal",
@@ -6285,7 +6285,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-actions"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -6293,14 +6293,14 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-audio"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-audio",
 ]
 
 [[package]]
 name = "snipemotion-cli"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "clap",
  "clap_complete",
@@ -6321,7 +6321,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-doc"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-image-codecs",
  "craft-mime",
@@ -6335,7 +6335,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-engine"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-anicraft-format",
  "craft-csv",
@@ -6366,7 +6366,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-fla"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-cfb",
  "craft-xfl",
@@ -6381,7 +6381,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-flamedia"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-audio",
  "miniz_oxide 0.8.9",
@@ -6390,7 +6390,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-geom"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "i_overlay",
  "serde",
@@ -6399,7 +6399,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-gpu"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "bytemuck",
  "naga",
@@ -6415,7 +6415,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-guide"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-html",
  "pulldown-cmark",
@@ -6424,7 +6424,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-lottie"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-lottie",
  "serde_json",
@@ -6435,7 +6435,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-plugins"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -6446,7 +6446,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-render"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "boa_engine",
  "craft-html",
@@ -6462,7 +6462,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-svg"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-svg",
  "snipemotion-doc",
@@ -6474,7 +6474,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-text"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-text",
  "fontdb",
@@ -6485,7 +6485,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-xfl"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-image-codecs",
  "craft-video",
@@ -6502,7 +6502,7 @@ dependencies = [
 
 [[package]]
 name = "snipemotion-xml"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "craft-xfl",
  "craft-xml",
@@ -8812,4 +8812,5 @@ dependencies = [
  "syn 3.0.10",
  "winnow",
 ]
+
 

@@ -5004,11 +5004,12 @@ impl App {
                 ui.label(tr!("Version {version}", version = env!("SNIPEMOTION_BUILT_VERSION")));
                 let commit = env!("SNIPEMOTION_BUILD_SHA");
                 ui.label(tr!("Built from commit {commit}", commit = &commit[..12.min(commit.len())]));
-                ui.label(tr!("This preview build is managed by ArtCraft Launcher; its updates come from there."));
+                ui.label(tr!("This preview build is managed by Snipe Hub; its updates come from there."));
             } else {
                 ui.label(tr!("Version {version} · {stage}", version = env!("SNIPEMOTION_BUILT_VERSION"), stage = crate::i18n::t(RELEASE_STAGE)));
             }
             ui.label(tr!("Open-source 2D vector animation studio, written in Rust."));
+            ui.hyperlink_to(tr!("Support Forums"), "https://snipesearch.proboards.com/board/19/snipemotion");
             ui.label(trn!("{n} engine command — all available headless via snipemotion-cli.", "{n} engine commands — all available headless via snipemotion-cli.", commands().len()));
             ui.colored_label(T.text_dim, "MIT OR Apache-2.0"); // i18n-exempt: licence identifiers
             ui.label(theme::text(theme::Type::Caption, tr!("Typefaces: {fonts}", fonts = theme::font_summary())));

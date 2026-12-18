@@ -260,7 +260,7 @@ mod tests {
         assert_eq!(snipemotion_cli::control::control_file(), platform::config_dir().map(|d| d.join("control.json")));
     }
 
-    // ----- agents in the open window (the ArtCraft Launcher's switch) -----
+    // ----- agents in the open window (the Snipe Hub's switch) -----
 
     use craft_automation::agents::{AgentSwitch, LinkProblem};
     use craft_control::agents::{AgentSettings, CONNECTION_FILE, Consent, TOKEN_FILE};

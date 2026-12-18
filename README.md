@@ -2,7 +2,7 @@
   <a href="https://snipebrowser.com/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/snipe-logo-white.png">
-      <img alt="ArtCraft" src="docs/brand/snipe-logo.png" width="200">
+      <img alt="Snipe" src="docs/brand/snipe-logo.png" width="200">
     </picture>
   </a>
 </p>
@@ -21,7 +21,7 @@
 <p align="center">
   A native 2D vector animation editor with timeline, layers, keyframes, classic and shape tweens,
   onion skinning, and an egui stage. It runs natively on macOS, Windows, Linux and FreeBSD,
-  and in the browser via WebAssembly. Built by the ArtCraft team.
+  and in the browser via WebAssembly. Built by the Snipe team.
 </p>
 
 <p align="center">
@@ -36,12 +36,12 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the Snipe community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="https://snipebrowser.com"><b>SnipeMotion on snipebrowser.com</b></a> ·
-  <a href="https://snipebrowser.com/">ArtCraft</a> ·
+  <a href="https://snipebrowser.com/">Snipe</a> ·
   <a href="https://snipebrowser.com">All Crafting Apps</a>
 </p>
 
@@ -53,7 +53,7 @@
 </p>
 
 > [!NOTE]
-> **ArtCraft is a community of artists from all walks of life.** Painters, animators, filmmakers,
+> **Snipe is a community of artists from all walks of life.** Painters, animators, filmmakers,
 > illustrators, game makers &mdash; if you make things, you're one of us. **[Come say hi on Discord](https://discord.gg/vs3eh5YhX).**
 
 <p align="center">
@@ -286,7 +286,7 @@ FreeBSD 15.1-STABLE; older FreeBSD releases are not supported by these binaries.
 ## The Crafting Apps
 
 SnipeMotion is one of the **Crafting Apps**: free, open-source creative tools from the
-[ArtCraft](https://snipebrowser.com/) team, each written from scratch in Rust and each able to
+[Snipe](https://snipebrowser.com/) team, each written from scratch in Rust and each able to
 stand on its own.
 
 | | App | What it's for | Code | Learn more |
@@ -309,12 +309,12 @@ stand on its own.
 | <img src="assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipemotion.png" alt="" width="32" height="32"> | **SnipeMotion** | **2D vector animation · you are here** | [GitHub](https://github.com/steve12345585/SnipeMotion) | [Website](https://snipebrowser.com) |
 | <img src="https://raw.githubusercontent.com/tangency-labs/solidcraft/main/assets/icons/app/linux/exports/hicolor/64x64/apps/io.tangencylabs.solidcraft.png" alt="" width="32" height="32"> | **SolidCraft** | Parametric 3D CAD by Tangency Labs (community app) | [GitHub](https://github.com/tangency-labs/solidcraft) | |
 
-And [**ArtCraft**](https://snipebrowser.com/) itself, our AI image and video studio for artists who want real control.
+And [**Snipe**](https://snipebrowser.com/) itself, our AI image and video studio for artists who want real control.
 
 <br>
 
 <p align="center">
-  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the Snipe community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <h3 align="center">Come make things with us</h3>
@@ -340,7 +340,7 @@ And [**ArtCraft**](https://snipebrowser.com/) itself, our AI image and video stu
 ## License and credits
 
 SnipeMotion is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
-Copyright (c) 2026 ArtCraft Team and the SnipeMotion contributors. Required notices are in [NOTICE](NOTICE).
+Copyright (c) 2026 Snipe Team and the SnipeMotion contributors. Required notices are in [NOTICE](NOTICE).
 
 Bundled fonts, icons, images and other assets keep their own open licenses; each one is listed
 with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
@@ -348,14 +348,14 @@ with its author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
 The app icon (an engraved rabbit on SnipeMotion yellow, `#dac604`) is the owner's original artwork; its
 palette and files are in [`assets/app-icon/`](assets/app-icon/README.md).
 
-The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
+The Snipe name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
+Snipe Team and are not covered by this license. They may be used only unmodified, and only as
 part of this repository and SnipeMotion, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
 Forks and modified versions must remove them.
 
 <sub>Adobe, Animate and Flash are trademarks or registered trademarks of Adobe Inc. in the United States and/or other countries. SnipeMotion is an independent, open-source project and is not affiliated with, sponsored by or endorsed by Adobe Inc.; these names are used only to describe the workflows and file formats it is compatible with.</sub>
 
 <p align="center">
-  <a href="https://snipebrowser.com/"><img alt="ArtCraft" src="docs/brand/snipe-mark.png" width="28"></a><br>
-  <sub>Made by the <a href="https://snipebrowser.com/">ArtCraft</a> team and community.</sub>
+  <a href="https://snipebrowser.com/"><img alt="Snipe" src="docs/brand/snipe-mark.png" width="28"></a><br>
+  <sub>Made by the <a href="https://snipebrowser.com/">Snipe</a> team and community.</sub>
 </p>

@@ -57,17 +57,17 @@ fn extra_forbidden_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf>
     #[cfg(target_os = "windows")]
     {
         let mut roots = Vec::new();
-        // The MSI's default folder (packaging/windows/snipemotion.wxs): ProgramFiles64\ArtCraft\
-        // SnipeMotion, which a per-user install makes %LOCALAPPDATA%\Programs\ArtCraft\SnipeMotion.
+        // The MSI's default folder (packaging/windows/snipemotion.wxs): ProgramFiles64\Snipe\
+        // SnipeMotion, which a per-user install makes %LOCALAPPDATA%\Programs\Snipe\SnipeMotion.
         if let Some(local) = non_empty_abs(&env, "LOCALAPPDATA") {
-            roots.push(local.join("Programs").join("ArtCraft").join("SnipeMotion")); // i18n-exempt: a path component
-            roots.push(local.join("Programs").join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
+            roots.push(local.join("Programs").join("Snipe").join("SnipeMotion")); // i18n-exempt: a path component
+            roots.push(local.join("Programs").join("Snipe").join("AniCraft")); // i18n-exempt: a path component
         }
         // i18n-exempt: these are Windows environment variable names.
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs(&env, key) {
-                roots.push(base.join("ArtCraft").join("SnipeMotion")); // i18n-exempt: a path component
-                roots.push(base.join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
+                roots.push(base.join("Snipe").join("SnipeMotion")); // i18n-exempt: a path component
+                roots.push(base.join("Snipe").join("AniCraft")); // i18n-exempt: a path component
             }
         }
         roots

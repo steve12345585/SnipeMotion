@@ -28,6 +28,6 @@ jobs:
     with:
       app-name: snipemotion
       app-dir: SnipeMotion
-      # A silent install goes to the current account, in the family's ArtCraft folder (ADR 0026).
-      install-relative-path: Programs/ArtCraft/SnipeMotion
+      # A silent install goes to the current account, in the family's Snipe folder (ADR 0026).
+      install-relative-path: Programs/Snipe/SnipeMotion
       install-scope: perUser

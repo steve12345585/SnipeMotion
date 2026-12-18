@@ -25,11 +25,11 @@
   strokes and gradients, precompositions as graphic symbols, and layers that move as motion
   tweens that keep each key's ease and holds. What doesn't come across yet (animated paths,
   mattes, images, text, trim paths and other modifiers, expressions) is named in the report.
-* **AI agents in the open window** (#818). With the ArtCraft Launcher's AI agents switch on, an
+* **AI agents in the open window** (#818). With the Snipe Hub's AI agents switch on, an
   agent such as Claude edits the SnipeMotion window you have open, through plain
   `snipemotion-cli mcp`, with no port or token to set up; while SnipeMotion is closed it starts it,
   works headless or says so (`--when-closed`). Agents open and save files only in the agent
-  folders (`Documents/ArtCraft/Agents/SnipeMotion` unless `agents.json` names others), which the new
+  folders (`Documents/Snipe/Agents/SnipeMotion` unless `agents.json` names others), which the new
   `agent_folders` tool names. The status bar says "AI agents on". `mcp --bridge` is deprecated
   and goes in a later release; `--headless` keeps a document of its own. Every craft-libs crate is
   now at one revision, with egui on the storytold fork craft-libs builds on.

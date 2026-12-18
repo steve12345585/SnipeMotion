@@ -411,7 +411,7 @@ class Template(unittest.TestCase):
         self.assertEqual(self.query()[-1], "--version", "the template never forwards -V")
 
     def test_the_launchers_own_profile_line_passes_through_untouched(self):
-        # The ArtCraft Launcher starts the entry point with its own profile pair and per-install root;
+        # The Snipe Hub starts the entry point with its own profile pair and per-install root;
         # the template hands that line to the GUI unchanged and the app's parser validates it.
         managed = str(self.root / "launcher root")
         for supplied in (["--launch-profile", "nightly-v1", "--profile-root", managed, "--"],

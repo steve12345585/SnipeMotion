@@ -9,7 +9,7 @@ They hold SnipeMotion's function names (release builds carry no source line tabl
 what a profiler needs to show where the time goes. SnipeMotion doesn't need them to run.
 
 To use them, either copy both files next to snipemotion.exe (the installer's folder, by default
-%LOCALAPPDATA%\Programs\ArtCraft\SnipeMotion, or C:\Program Files\ArtCraft\SnipeMotion when
+%LOCALAPPDATA%\Programs\Snipe\SnipeMotion, or C:\Program Files\Snipe\SnipeMotion when
 installed for everyone), or add this folder to the profiler's symbol path:
 
   Windows Performance Analyzer: Trace > Configure Symbol Paths, add this folder, then

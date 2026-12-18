@@ -43,7 +43,7 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright © 2026 ArtCraft Team and the SnipeMotion contributors. MIT OR Apache-2.0.</string>
+  <string>Copyright © 2026 Snipe Team and the SnipeMotion contributors. MIT OR Apache-2.0.</string>
 
   <!-- SnipeMotion's own format: a JSON document (crates/engine/src/format.rs). -->
   <key>UTExportedTypeDeclarations</key>

@@ -44,7 +44,7 @@ their required fields once they exist.
 
 ## Nightly
 
-The preview channel the ArtCraft Launcher installs beside stable SnipeMotion has its own scripts,
+The preview channel the Snipe Hub installs beside stable SnipeMotion has its own scripts,
 which the stable ones never source: `nightly-common.sh` (the four `SNIPEMOTION_*` values and the
 frozen, clean tree), `linux/nightly.sh` with `linux/nightly-launch.sh` (the plain nightly tar's
 launcher: craft-common-actions's canonical template, rendered for this app; `snipemotion` is the

@@ -35,7 +35,7 @@ prompt they didn't ask for.
    `src/packaging_tests.rs` fails `cargo test` if any of them drifts.
 3. **What each OS gets.**
    * **Windows:** a WiX v5 MSI (x64 and arm64) with the family install policy: per-user into
-     `%LOCALAPPDATA%\Programs\ArtCraft\SnipeMotion` by default with no admin prompt, "everyone"
+     `%LOCALAPPDATA%\Programs\Snipe\SnipeMotion` by default with no admin prompt, "everyone"
      (Program Files, elevated) as an explicit choice on the first page, upgrades in place,
      cross-scope duplicates refused (`install-policy.wxi`, checked on the compiled MSI by
      `check-install-policy.ps1`, and on fixture builds in Packaging lint). Start menu shortcut,
