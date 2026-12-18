@@ -6,8 +6,8 @@ use crate::array_gizmo::{Endpoints, Geometry, GizmoDrag, GridGeometry, RADIAL_FI
 use crate::colour_panel::PropertyStop;
 use crate::dock::{Panel, Place};
 use crate::theme::{FORM_LABEL_DIALOG, FORM_LABEL_DOCK, Section, T, Type, form_row, section, text, with_type};
-use anicraft_engine::{ArrayEaseMode, ArrayEasing, ArrayPropertyStop, CLOSED_SWEEP_LIMIT, GridPropertyDistribution, GridStagger, GridStaggerAxis, MAX_ARRAY_INSTANCES, RadialDistribution as Radial, Session};
-use anicraft_engine::doc::{ColorEffect, Easing, Element, ElementId, ElementKind, Filter, FilterEntry, LayerId, Rgba};
+use snipemotion_engine::{ArrayEaseMode, ArrayEasing, ArrayPropertyStop, CLOSED_SWEEP_LIMIT, GridPropertyDistribution, GridStagger, GridStaggerAxis, MAX_ARRAY_INSTANCES, RadialDistribution as Radial, Session};
+use snipemotion_engine::doc::{ColorEffect, Easing, Element, ElementId, ElementKind, Filter, FilterEntry, LayerId, Rgba};
 use egui::{Id, Key, Modifiers, Ui};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
@@ -33,7 +33,7 @@ struct TimelineConfig {
     frames: u32,
     hold: bool,
     quit: bool,
-    error: Option<anicraft_engine::EngineError>,
+    error: Option<snipemotion_engine::EngineError>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -141,7 +141,7 @@ impl Settings {
                     "color_effect": s.value.color,
                     "filters": s.value.filters,
                     "scale_x": s.value.scale[0], "scale_y": s.value.scale[1], "rotation": s.value.rotation,
-                    "outbound_ease": anicraft_engine::params::easing_json(s.value.outbound.as_ref().unwrap_or(&Easing::Linear)),
+                    "outbound_ease": snipemotion_engine::params::easing_json(s.value.outbound.as_ref().unwrap_or(&Easing::Linear)),
                 })
             })
             .collect();
@@ -185,7 +185,7 @@ impl Settings {
         params["source_values"] = json!(true);
         params["property_stops"] = json!(property_stops);
         params["easing"] = json!({
-            "mode": self.easing.mode.key(), "preset": anicraft_engine::params::easing_json(&self.easing.preset),
+            "mode": self.easing.mode.key(), "preset": snipemotion_engine::params::easing_json(&self.easing.preset),
             "distribution": self.easing.distribution, "transform": self.easing.transform,
             "colour_effect": self.easing.colour_effect,
             "filters": self.easing.filters,
@@ -223,7 +223,7 @@ impl EditHistory {
     fn record(&mut self, before: Configuration) {
         self.redo.clear();
         self.undo.push_back(before);
-        if self.undo.len() > anicraft_engine::history::MAX_STEPS {
+        if self.undo.len() > snipemotion_engine::history::MAX_STEPS {
             self.undo.pop_front();
         }
     }
@@ -358,7 +358,7 @@ impl State {
         if self.settings.as_ref().is_some_and(|settings| settings.commit_as == CommitAs::Timeline) {
             self.timeline_config = Some(TimelineConfig {
                 position: None,
-                frames: self.timeline_frames.unwrap_or_else(|| anicraft_engine::array_timeline_default_duration(s.doc.stage.fps, s.frame)),
+                frames: self.timeline_frames.unwrap_or_else(|| snipemotion_engine::array_timeline_default_duration(s.doc.stage.fps, s.frame)),
                 hold: false,
                 quit,
                 error: None,
@@ -372,13 +372,13 @@ impl State {
         self.timeline_config.is_some()
     }
 
-    fn create_timeline(&mut self, s: &mut Session, config: &TimelineConfig) -> anicraft_engine::Result<()> {
+    fn create_timeline(&mut self, s: &mut Session, config: &TimelineConfig) -> snipemotion_engine::Result<()> {
         let settings = self.settings.as_ref()
             // i18n-exempt: an engine-style message, translated where it is shown
-            .ok_or_else(|| anicraft_engine::EngineError::State("The Array draft is unavailable.".into()))?;
+            .ok_or_else(|| snipemotion_engine::EngineError::State("The Array draft is unavailable.".into()))?;
         let mode = self.timeline_mode()
             // i18n-exempt: an engine-style message, translated where it is shown
-            .ok_or_else(|| anicraft_engine::EngineError::State("Timeline Animation is available for Linear and Radial Arrays only.".into()))?;
+            .ok_or_else(|| snipemotion_engine::EngineError::State("Timeline Animation is available for Linear and Radial Arrays only.".into()))?;
         let mut params = settings.params(mode);
         params["duration"] = json!(config.frames);
         if mode == Mode::Radial {
@@ -770,7 +770,7 @@ pub(crate) fn show_timeline_modal(app: &mut App, ctx: &egui::Context) {
         );
         ui.add_space(8.0);
         form_row(ui, FORM_LABEL_DIALOG, tr!("Duration (frames)"), |ui| {
-            let max = (anicraft_engine::MAX_FRAME + 1).saturating_sub(app.s.frame).max(2);
+            let max = (snipemotion_engine::MAX_FRAME + 1).saturating_sub(app.s.frame).max(2);
             if with_type(ui, Type::Data, |ui| ui.add(
                 egui::DragValue::new(&mut config.frames).range(2..=max).max_decimals(0)
             )).named(tr!("Duration (frames)")).changed() {
@@ -806,7 +806,7 @@ pub(crate) fn show_timeline_modal(app: &mut App, ctx: &egui::Context) {
                 ui.label(text(Type::Caption, crate::i18n::t_dyn(&error.to_string())));
             });
         }
-        if let Some(anicraft_engine::EngineError::ArrayDuration { suggested: Some(frames), .. }) = config.error.as_ref()
+        if let Some(snipemotion_engine::EngineError::ArrayDuration { suggested: Some(frames), .. }) = config.error.as_ref()
             && ui.button(tr!("Use {frames} frames", frames = frames)).clicked()
         {
             // The engine checked every required key at this exact duration.
@@ -1163,7 +1163,7 @@ pub(crate) fn screenshot(app: &mut App, view: &str) {
                 }
             }
             "array-colour-advanced" => {
-                let transform = anicraft_engine::doc::ColorTransform {
+                let transform = snipemotion_engine::doc::ColorTransform {
                     mul: [0.65, 0.85, 0.45, 1.0], add: [20.0, -15.0, 145.0, 24.0].map(|v| v / 255.0),
                 };
                 for (stop, color) in settings.stops.iter_mut().zip([
@@ -2295,18 +2295,17 @@ mod tests {
 
     #[cfg(gpu_stage)]
     pub(crate) fn test_window_device() -> eframe::egui_wgpu::RenderState {
-        use eframe::egui_wgpu::{RenderState, Renderer, wgpu};
+        use eframe::egui_wgpu::{RenderState, WgpuConfiguration, wgpu};
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).unwrap();
-        let info = adapter.get_info();
-        assert_ne!(info.device_type, wgpu::DeviceType::Cpu);
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).unwrap();
-        let target_format = wgpu::TextureFormat::Rgba8Unorm;
-        let renderer = Renderer::new(&device, target_format, Default::default());
-        RenderState {
-            adapter, instance, device: device.clone(), queue, target_format, available_adapters: vec![],
-            renderer: Arc::new(egui::mutex::RwLock::new(renderer)),
-        }
+        let state = pollster::block_on(RenderState::create_without_surface(
+            &WgpuConfiguration::default(),
+            &instance,
+            |_| wgpu::TextureFormat::Rgba8Unorm,
+            Default::default(),
+        ))
+        .unwrap();
+        assert_ne!(state.adapter.get_info().device_type, wgpu::DeviceType::Cpu);
+        state
     }
 
     #[cfg(gpu_stage)]
@@ -2532,8 +2531,8 @@ mod tests {
 
     #[test]
     fn filtered_linear_drag_tracks_reversals_and_settles_to_exact_tiles() {
-        use anicraft_engine::geom::Affine;
-        use anicraft_engine::render_service::{make_job, render_job};
+        use snipemotion_engine::geom::Affine;
+        use snipemotion_engine::render_service::{make_job, render_job};
 
         let (mut app, ctx) = filtered_app(10);
         let mut ends = app.array_panel.gizmo_endpoints().unwrap();
@@ -2566,18 +2565,18 @@ mod tests {
             ids.sort_unstable();
             ids
         };
-        let view = anicraft_render::View { transform: Affine::scale(app.view.zoom, app.view.zoom), width: 416, height: 260, background: Some(app.s.doc.stage.background) };
+        let view = snipemotion_render::View { transform: Affine::scale(app.view.zoom, app.view.zoom), width: 416, height: 260, background: Some(app.s.doc.stage.background) };
         let job = make_job(app.s.state, &app.s.doc, 0, view, None).dim_around(Some(selection.into())).preview_tile(true);
         let shown = app.stage_cache.service.as_ref().unwrap().cached(job.key).unwrap();
         assert_eq!(shown.rgba_premul, render_job(&job).rgba_premul);
 
         let preview = app.s.doc.clone();
-        let before_commit = anicraft_render::render_frame(&preview, 0, 1.0).unwrap().to_rgba8();
+        let before_commit = snipemotion_render::render_frame(&preview, 0, 1.0).unwrap().to_rgba8();
         let commit = commit_control(&ctx, &mut app, "Commit");
         click(&ctx, &mut app, &commit);
         assert!(!app.s.array_preview_active() && !app.stage_cache.filtered_array_warmed());
         assert_eq!(app.s.history_len(), history + 1);
-        assert_eq!(before_commit, anicraft_render::render_frame(&app.s.doc, 0, 1.0).unwrap().to_rgba8());
+        assert_eq!(before_commit, snipemotion_render::render_frame(&app.s.doc, 0, 1.0).unwrap().to_rgba8());
     }
 
     #[test]
@@ -2629,7 +2628,7 @@ mod tests {
 
     #[test]
     fn filter_stop_edits_invalidate_warmed_blur_and_active_effects_use_exact_tiles() {
-        use anicraft_engine::doc::FilterParam;
+        use snipemotion_engine::doc::FilterParam;
         let (mut app, ctx) = filtered_app(10);
         app.array_panel.finish(&mut app.s, false);
         let mut filters = json!([
@@ -2805,7 +2804,7 @@ mod tests {
             app.array_panel.set_endpoints(&mut app.s, ends);
             let from = blur_x_grip(&ctx, &mut app);
             drag(&mut app, &ctx, count, "Blur X", from, vec2(3.0, 0.0), true);
-            assert!(app.array_panel.settings.as_ref().unwrap().stops[1].value.filters[0].param(anicraft_engine::doc::FilterParam::BlurX) > Some(22.0));
+            assert!(app.array_panel.settings.as_ref().unwrap().stops[1].value.filters[0].param(snipemotion_engine::doc::FilterParam::BlurX) > Some(22.0));
         }
 
         eprintln!("Filtered Array CPU Auto, 60 Hz pointer moves with one repaint between moves");
@@ -2894,8 +2893,8 @@ mod tests {
     #[test]
     #[ignore = "local cached Blur translation probe against the CPU oracle"]
     fn measure_cached_blur_translation() {
-        use anicraft_engine::geom::Affine;
-        use anicraft_render::{Pixmap, View, render};
+        use snipemotion_engine::geom::Affine;
+        use snipemotion_render::{Pixmap, View, render};
         use std::time::Instant;
 
         const WIDTH: u32 = 640;
@@ -3317,7 +3316,7 @@ mod tests {
 
     #[test]
     fn array_history_coalesces_stage_drags_and_commits_one_document_step() {
-        use anicraft_engine::geom::Vec2 as Point;
+        use snipemotion_engine::geom::Vec2 as Point;
         let (mut app, ctx) = linear_app();
         let (base, source, steps) = (app.s.doc.clone(), app.s.selection.clone(), app.s.history_len());
         app.array_panel.select_mode(&mut app.s, Some(Mode::Linear));
@@ -3517,7 +3516,7 @@ mod tests {
         let bounds = x.bounds().unwrap();
         let from = pos2(((bounds.x0 + bounds.x1) / 2.0) as f32, ((bounds.y0 + bounds.y1) / 2.0) as f32);
         drag_gizmo(&ctx, &mut app, from, vec2(16.0, 0.0), false);
-        assert!(first_blur(&app).param(anicraft_engine::doc::FilterParam::BlurX) > Some(12.0));
+        assert!(first_blur(&app).param(snipemotion_engine::doc::FilterParam::BlurX) > Some(12.0));
         let to = from + vec2(32.0, 0.0);
         frame(&ctx, &mut app, vec![Event::PointerMoved(to)]);
         frame(&ctx, &mut app, vec![pointer_button(to, false)]);
@@ -3529,7 +3528,7 @@ mod tests {
         assert_eq!(state(&app), dragged);
         let y = node(&mut app, Some(Role::SpinButton), "Blur 1 blur Y").0;
         set_number(&ctx, &mut app, y, 40.0);
-        assert_eq!(first_blur(&app).param(anicraft_engine::doc::FilterParam::BlurY), Some(40.0));
+        assert_eq!(first_blur(&app).param(snipemotion_engine::doc::FilterParam::BlurY), Some(40.0));
         let left = &mut app.array_panel.settings.as_mut().unwrap().stops[0].value;
         left.scale = [0.5, 1.75];
         left.rotation = 52.0;
@@ -3572,7 +3571,7 @@ mod tests {
 
     #[test]
     fn shadow_glow_controls_group_gestures_and_inherit_the_left_stop() {
-        use anicraft_engine::doc::{FilterColor, FilterParam};
+        use snipemotion_engine::doc::{FilterColor, FilterParam};
         let (mut app, ctx) = linear_app();
         app.dock.right.size = Some(450.0);
         app.s.execute("symbol.set_kind", &json!({"kind": "movie_clip"})).unwrap();
@@ -3675,7 +3674,7 @@ mod tests {
         let doc_steps = app.s.history_len();
         let state = |app: &App| app.array_panel.settings.clone().unwrap();
         let steps = |app: &App| app.array_panel.active.as_ref().unwrap().history.undo.len();
-        let pixels = |app: &App| anicraft_render::render_frame(&app.s.doc, 0, 1.0).unwrap().to_rgba8();
+        let pixels = |app: &App| snipemotion_render::render_frame(&app.s.doc, 0, 1.0).unwrap().to_rgba8();
         let find = |app: &mut App, label: &str| nodes(&ctx, app).into_iter()
             .find(|(_, n)| n.label() == Some(label)).unwrap_or_else(|| panic!("missing {label}"));
         let press = |app: &mut App, label: &str| {
@@ -3771,7 +3770,7 @@ mod tests {
     }
 
     fn edit_array_gradient_card(kind: &str, title: &str) {
-        use anicraft_engine::doc::GradientStop;
+        use snipemotion_engine::doc::GradientStop;
         let (mut app, ctx) = linear_app();
         app.dock.right.size = Some(450.0);
         app.s.execute("symbol.set_kind", &json!({"kind": "movie_clip"})).unwrap();
@@ -3799,7 +3798,7 @@ mod tests {
             stops.clone()
         };
         let steps = |app: &App| app.array_panel.active.as_ref().unwrap().history.undo.len();
-        let render = |app: &App| anicraft_render::render_frame(&app.s.doc, 0, 1.0).unwrap().data;
+        let render = |app: &App| snipemotion_render::render_frame(&app.s.doc, 0, 1.0).unwrap().data;
         let set_offset = |app: &mut App, pct| {
             let field = find(app, &format!("{title} stop position")).0;
             set_number(&ctx, app, field, pct);
@@ -3903,7 +3902,7 @@ mod tests {
 
     #[test]
     fn linear_array_opens_the_source_bevel_editor_and_commits_the_edited_preview() {
-        use anicraft_engine::doc::FilterParam;
+        use snipemotion_engine::doc::FilterParam;
         let (mut app, ctx) = linear_app();
         app.dock.right.size = Some(450.0);
         app.s.execute("symbol.set_kind", &json!({"kind": "movie_clip"})).unwrap();
@@ -3920,7 +3919,7 @@ mod tests {
             let (_, node) = nodes(&ctx, app).into_iter().find(|(_, n)| n.label().is_some_and(|label| label.starts_with(prefix))).unwrap();
             click(&ctx, app, &node);
         };
-        let pixels = |app: &App| anicraft_engine::render::render_frame(&app.s.doc, 0, 1.0).unwrap().data;
+        let pixels = |app: &App| snipemotion_engine::render::render_frame(&app.s.doc, 0, 1.0).unwrap().data;
 
         press(&mut app, "Array type");
         press(&mut app, "Linear");
@@ -3970,7 +3969,7 @@ mod tests {
 
     #[test]
     fn bevel_controls_keep_rgba_picker_gestures_and_left_stop_inheritance() {
-        use anicraft_engine::doc::{FilterColor, FilterParam, FilterSide};
+        use snipemotion_engine::doc::{FilterColor, FilterParam, FilterSide};
         let (mut app, ctx) = linear_app();
         app.dock.right.size = Some(450.0);
         app.s.execute("symbol.set_kind", &json!({"kind": "movie_clip"})).unwrap();
@@ -4491,7 +4490,7 @@ mod tests {
 
     fn preview_ends(app: &App, ends: Endpoints) {
         let selected = app.s.selected_elements();
-        let point = |e: &(_, std::sync::Arc<anicraft_engine::doc::Element>)| [e.1.transform.m[4], e.1.transform.m[5]];
+        let point = |e: &(_, std::sync::Arc<snipemotion_engine::doc::Element>)| [e.1.transform.m[4], e.1.transform.m[5]];
         near(point(selected.first().unwrap()), ends.start);
         near(point(selected.last().unwrap()), ends.end);
     }
@@ -4630,7 +4629,7 @@ mod tests {
 
     #[test]
     fn radial_stage_handles_update_fields_and_keep_cancel_commit_and_undo() {
-        use anicraft_engine::geom::Vec2 as Point;
+        use snipemotion_engine::geom::Vec2 as Point;
         let (mut app, ctx) = linear_app();
         let doc = app.s.doc.clone();
         let selection = app.s.selection.clone();

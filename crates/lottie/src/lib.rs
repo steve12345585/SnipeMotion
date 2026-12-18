@@ -1,8 +1,8 @@
-//! AniCraft Lottie import (layer L2): a Lottie or dotLottie animation as an editable document
+//! SnipeMotion Lottie import (layer L2): a Lottie or dotLottie animation as an editable document
 //! (ADR 0146).
 //!
 //! The file is read by craft-libs' `craft-lottie` (bounded, written from the public lottie-spec);
-//! this crate maps its object model onto AniCraft's, as structure an artist can edit rather
+//! this crate maps its object model onto SnipeMotion's, as structure an artist can edit rather
 //! than a picture of every frame:
 //!
 //! * the composition's size, frame rate and frames become the stage and the timeline;
@@ -14,14 +14,14 @@
 //!   key, each segment's ease kept as a cubic Bézier, holds kept as holds;
 //! * a precomposition becomes a graphic symbol with its own timeline.
 //!
-//! What has no AniCraft equivalent yet is named in the [`Report`], never dropped silently.
+//! What has no SnipeMotion equivalent yet is named in the [`Report`], never dropped silently.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-use anicraft_doc::{
+use snipemotion_doc::{
     Document, Easing, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LoopMode, MotionTween, Property, PropertyKey, Rgba, Symbol,
     SymbolId, SymbolKind, Timeline, Track,
 };
-use anicraft_geom::{Affine, Decomposed, Vec2};
+use snipemotion_geom::{Affine, Decomposed, Vec2};
 use craft_lottie::{Animated, Animation, Json, LayerContent, PropValue, Tangents};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -120,14 +120,14 @@ fn import_json(bytes: &[u8]) -> Result<(Document, Report), LottieImportError> {
     let anim = Animation::read(bytes).map_err(|e| LottieImportError::Format(e.to_string()))?;
     let (Some(w), Some(h)) = (anim.width, anim.height) else { return Err(LottieImportError::Format("no size".into())) };
     let mut doc = Document::default();
-    let edge = |v: f64| (v.round().clamp(1.0, f64::from(anicraft_doc::MAX_STAGE_EDGE))) as u32;
+    let edge = |v: f64| (v.round().clamp(1.0, f64::from(snipemotion_doc::MAX_STAGE_EDGE))) as u32;
     doc.stage.width = edge(w);
     doc.stage.height = edge(h);
     let fps = anim.frame_rate.filter(|f| f.is_finite() && *f > 0.0).unwrap_or(30.0);
     doc.stage.fps = fps.clamp(1.0, 120.0) as f32;
     let ip = anim.in_point.filter(|v| v.is_finite()).unwrap_or(0.0);
     let op = anim.out_point.filter(|v| v.is_finite() && *v > ip).unwrap_or(ip + fps);
-    let frames = ((op - ip).ceil().clamp(1.0, f64::from(anicraft_doc::MAX_FRAME))) as u32;
+    let frames = ((op - ip).ceil().clamp(1.0, f64::from(snipemotion_doc::MAX_FRAME))) as u32;
     let odd_rate = (fps - f64::from(doc.stage.fps)).abs() > 1e-3;
     let mut cx = Cx { doc, report: Report::default(), assets: HashMap::new(), anim: &anim, depth: 0 };
     if odd_rate {
@@ -205,7 +205,7 @@ impl<'a> Xf<'a> {
     }
 }
 
-/// `translate(p) · rotate(r) · scale(s)`, as AniCraft composes an instance's transform.
+/// `translate(p) · rotate(r) · scale(s)`, as SnipeMotion composes an instance's transform.
 fn placed(p: Vec2, s: Vec2, r: f32) -> Affine {
     Decomposed { tx: p.x, ty: p.y, sx: s.x, sy: s.y, rotation: r.to_radians(), skew: 0.0 }.compose()
 }
@@ -240,7 +240,7 @@ impl Cx<'_> {
     }
 
     /// The layers of the composition (or of a precomposition), topmost first as in the file and
-    /// in AniCraft, over `frames` frames from the file's frame `ip`.
+    /// in SnipeMotion, over `frames` frames from the file's frame `ip`.
     fn timeline(&mut self, layers: &[craft_lottie::Layer], ip: f64, frames: u32) -> Timeline {
         let mut tl = Timeline::default();
         let by_index: HashMap<i64, &craft_lottie::Layer> = layers.iter().filter_map(|l| l.index.map(|i| (i, l))).collect();
@@ -287,7 +287,7 @@ impl Cx<'_> {
                 Vec::new()
             }
             LayerContent::Other(_) => {
-                self.report.note("layers of a kind AniCraft doesn't know");
+                self.report.note("layers of a kind SnipeMotion doesn't know");
                 Vec::new()
             }
         };
@@ -358,7 +358,7 @@ impl Cx<'_> {
                     kind: symbol_kind(symbol),
                 };
                 if opacity < 1.0 {
-                    el.color = anicraft_doc::ColorEffect::Alpha(opacity);
+                    el.color = snipemotion_doc::ColorEffect::Alpha(opacity);
                 }
                 let mut motion = MotionTween::new(id);
                 motion.tracks = self.tracks(&xf, ip + f64::from(start), offset);
@@ -524,7 +524,7 @@ impl Cx<'_> {
         let layers = asset.layers.as_ref()?;
         self.depth += 1;
         let ip = anim.in_point.unwrap_or(0.0);
-        let frames = ((anim.out_point.unwrap_or(ip + 1.0) - ip).ceil().clamp(1.0, f64::from(anicraft_doc::MAX_FRAME))) as u32;
+        let frames = ((anim.out_point.unwrap_or(ip + 1.0) - ip).ceil().clamp(1.0, f64::from(snipemotion_doc::MAX_FRAME))) as u32;
         let tl = self.timeline(layers, ip, frames);
         self.depth -= 1;
         let name = asset.name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| id.to_string());

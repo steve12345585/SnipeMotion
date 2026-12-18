@@ -2,11 +2,11 @@
 //! still come from the usual stage jobs, including after a pause or release.
 
 use super::TileSpec;
-use anicraft_engine::doc::{DisplayList, Element, ElementId, Filter, Group, LayerId, Stroke};
-use anicraft_engine::geom::{Affine, Rect as ArtRect, Vec2};
-use anicraft_engine::render::View;
-use anicraft_engine::render_service::{FrameJob, RenderService, frame_key, make_job};
-use anicraft_engine::StateId;
+use snipemotion_engine::doc::{DisplayList, Element, ElementId, Filter, Group, LayerId, Stroke};
+use snipemotion_engine::geom::{Affine, Rect as ArtRect, Vec2};
+use snipemotion_engine::render::View;
+use snipemotion_engine::render_service::{FrameJob, RenderService, frame_key, make_job};
+use snipemotion_engine::StateId;
 use egui::{Color32, Context, Painter, Pos2, Rect, TextureHandle, pos2};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -166,7 +166,7 @@ impl Plan {
             let (view, rect) = patch_view(items, &groups, at, scene.scale)?;
             add_pixels(&mut pixels, &view)?;
             let list = DisplayList {
-                items: items.iter().map(|i| anicraft_engine::doc::DisplayItem {
+                items: items.iter().map(|i| snipemotion_engine::doc::DisplayItem {
                     group: i.group.and_then(|g| remap.get(g as usize).copied().flatten()), ..i.clone()
                 }).collect(),
                 groups,
@@ -247,7 +247,7 @@ fn isolate(list: &DisplayList, positions: &HashMap<ElementId, usize>) -> Option<
     Some(Runs { split, groups, remap })
 }
 
-fn patch_view(items: &[anicraft_engine::doc::DisplayItem], groups: &[Group], at: Vec2, scale: f32) -> Option<(View, [f32; 4])> {
+fn patch_view(items: &[snipemotion_engine::doc::DisplayItem], groups: &[Group], at: Vec2, scale: f32) -> Option<(View, [f32; 4])> {
     let mut bounds = ArtRect::EMPTY;
     for item in items {
         let pad = item.stroke.as_ref().map_or(0.0, Stroke::reach) + 1.0;
@@ -276,8 +276,8 @@ fn add_pixels(total: &mut u64, view: &View) -> Option<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::doc::BlendMode;
-    use anicraft_engine::Session;
+    use snipemotion_engine::doc::BlendMode;
+    use snipemotion_engine::Session;
     use serde_json::json;
 
     #[test]

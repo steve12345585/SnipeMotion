@@ -3,8 +3,8 @@
 //! filtered as one.
 
 use crate::{View, render};
-use anicraft_doc::{BlendMode, ColorEffect, Document, Effects, Element, ElementId, ElementKind, Filter, Keyframe, Layer, LayerId, Paint, Rgba, Shape, Stage, evaluate};
-use anicraft_geom::{Affine, Path};
+use snipemotion_doc::{BlendMode, ColorEffect, Document, Effects, Element, ElementId, ElementKind, Filter, Keyframe, Layer, LayerId, Paint, Rgba, Shape, Stage, evaluate};
+use snipemotion_geom::{Affine, Path};
 use std::sync::Arc;
 
 fn rect(id: u64, x: f32, w: f32, colour: Rgba) -> Arc<Element> {

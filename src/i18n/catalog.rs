@@ -1,5 +1,5 @@
 //! Interface catalogs in the craft-i18n format (`docs/catalog-format.md` in
-//! storytold/craft-i18n): one row per string, `context<TAB>English<TAB>translation`, keyed by the
+//! steve12345585/Snipe-i18n): one row per string, `context<TAB>English<TAB>translation`, keyed by the
 //! English source text. Read here by our own small parser, so the app depends on no outside
 //! crate for it, and a row it can't use is skipped (that string shows in English), never an
 //! error.

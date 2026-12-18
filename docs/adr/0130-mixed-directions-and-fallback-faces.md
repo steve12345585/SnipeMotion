@@ -34,7 +34,7 @@ its text is edited there.
 1. **The order of work is the bidi algorithm's** (Unicode Standard Annex #9). Embedding levels
    are resolved once for the text; text is shaped and broken into lines in reading order; each
    line is then put in the order it is displayed. Levels and reordering come from the shared
-   `craft-text` crate's `bidi` module (storytold/craft-libs, on `unicode-bidi`), not from an
+   `craft-text` crate's `bidi` module (steve12345585/snipe-libs, on `unicode-bidi`), not from an
    app copy. A paragraph's direction is its first strong character's (rules P2 and P3).
 2. **A run is shaped in stretches of one direction and one script.** Each stretch gets its
    direction from its level and its script from its letters; characters every script shares

@@ -17,8 +17,8 @@ use crate::app::{App, Drag, LibraryItem, StageView};
 use crate::autosave::DocSaver;
 use crate::platform;
 use crate::theme::{self, T, Type, font};
-use anicraft_engine::{Session, StateId};
-use anicraft_engine::doc::{Document, ElementId, LayerId};
+use snipemotion_engine::{Session, StateId};
+use snipemotion_engine::doc::{Document, ElementId, LayerId};
 use egui::{Id, Rect, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -74,21 +74,21 @@ doc_view! { app;
     explorer: crate::movie_explorer::ExplorerView = Default::default(),
     actions: crate::actions_panel::State = Default::default(),
     points: Vec<crate::pathtools::PointRef> = Vec::new(),
-    raw_anchors: Vec<anicraft_engine::geom::Vec2> = Vec::new(),
-    raw_ends: Vec<anicraft_engine::geom::Vec2> = Vec::new(),
+    raw_anchors: Vec<snipemotion_engine::geom::Vec2> = Vec::new(),
+    raw_ends: Vec<snipemotion_engine::geom::Vec2> = Vec::new(),
     width_sel: Option<(ElementId, usize)> = None,
-    bone_sel: Option<anicraft_engine::doc::BoneId> = None,
-    warp_pin: Option<(ElementId, anicraft_engine::doc::warp::PinId)> = None,
+    bone_sel: Option<snipemotion_engine::doc::BoneId> = None,
+    warp_pin: Option<(ElementId, snipemotion_engine::doc::warp::PinId)> = None,
     motion_anchors: Vec<usize> = Vec::new(),
     xf: crate::xform::State = Default::default(),
     envelope_open: bool = false,
-    me_prop: anicraft_engine::doc::Property = anicraft_engine::doc::Property::X,
+    me_prop: snipemotion_engine::doc::Property = snipemotion_engine::doc::Property::X,
     me_key: Option<u32> = None,
-    me_sel: Vec<(anicraft_engine::doc::Property, u32)> = Vec::new(),
+    me_sel: Vec<(snipemotion_engine::doc::Property, u32)> = Vec::new(),
     me_sel_at: (u64, u32) = (0, 0),
     me_vscroll: f32 = 0.0,
-    me_styles: Vec<anicraft_engine::doc::ColorStyle> = Vec::new(),
-    me_open: Vec<(u8, anicraft_engine::doc::FilterColor)> = Vec::new(),
+    me_styles: Vec<snipemotion_engine::doc::ColorStyle> = Vec::new(),
+    me_open: Vec<(u8, snipemotion_engine::doc::FilterColor)> = Vec::new(),
 }
 
 /// An open document that isn't the one being edited.
@@ -254,7 +254,7 @@ pub fn window_title(app: &App) -> String {
         Some(t) => t.name,
         None => tr!("Untitled").to_string(),
     };
-    format!("AniCraft — {name}{}", if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
+    format!("SnipeMotion — {name}{}", if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
 }
 
 /// Whether any open document has unsaved changes.
@@ -448,7 +448,7 @@ fn already_open(app: &App, id: &str, params: &Value) -> Option<usize> {
     // An unsaved import of the same Animate document counts too, whether its XFL folder or the
     // .xfl in it was opened. Not in a browser: an upload is known only by its name there, and
     // two different files may share one.
-    let package = anicraft_engine::import_package(&path);
+    let package = snipemotion_engine::import_package(&path);
     (0..app.tabs.len()).find(|i| {
         session(app, *i).is_some_and(|s| match (&s.path, &s.imported) {
             (Some(p), _) => same_file(p, &path),
@@ -888,7 +888,7 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
             }
             let place = match (&t.path, &t.imported) {
                 (Some(path), _) => path.display().to_string(),
-                (None, Some(from)) => tr!("Imported from {path}. Saving makes a new AniCraft document; the original is never changed.", path = from.display().to_string()),
+                (None, Some(from)) => tr!("Imported from {path}. Saving makes a new SnipeMotion document; the original is never changed.", path = from.display().to_string()),
                 (None, None) => tr!("Not saved yet").to_string(),
             };
             let tip = if cut { format!("{}\n{place}", t.name) } else { place };
@@ -960,9 +960,9 @@ pub fn sample(app: &mut App) {
         app.s.mark_saved();
     };
     app.tabs.keep_first();
-    name(app, "walk-cycle.anicraft");
+    name(app, "walk-cycle.snipemotion");
     app.perform("file.new", crate::start::new_params(1280, 720, 24.0));
-    name(app, "title-card.anicraft");
+    name(app, "title-card.snipemotion");
     app.perform("file.new_sample", json!({}));
     app.run("draw.rect", json!({"x": 420, "y": 250, "w": 160, "h": 100, "fill": "#f2b134", "stroke": null}));
     let _ = app.s.execute("edit.deselect", &json!({}));

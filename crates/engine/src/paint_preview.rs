@@ -10,7 +10,7 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use anicraft_doc::{Document, ElementKind, Paint, Rgba};
+use snipemotion_doc::{Document, ElementKind, Paint, Rgba};
 
 use crate::Session;
 
@@ -98,7 +98,7 @@ mod tests {
     }
 
     fn fill_of(doc: &Document) -> Option<Paint> {
-        let dl = anicraft_doc::evaluate(doc, 0);
+        let dl = snipemotion_doc::evaluate(doc, 0);
         dl.items.first().and_then(|i| i.fill.clone())
     }
 

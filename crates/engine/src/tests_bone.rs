@@ -3,9 +3,9 @@
 //! the file format, refusals, analytic renders and plug-in policy.
 
 use super::*;
-use anicraft_doc::{BlendMode, ColorEffect, Document, ElementKind, LoopMode, Paint, Rgba, Shape, Stage, Symbol, SymbolId, SymbolKind, Timeline};
-use anicraft_geom::{Affine, Path};
-use anicraft_render::render_frame;
+use snipemotion_doc::{BlendMode, ColorEffect, Document, ElementKind, LoopMode, Paint, Rgba, Shape, Stage, Symbol, SymbolId, SymbolKind, Timeline};
+use snipemotion_geom::{Affine, Path};
+use snipemotion_render::render_frame;
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {

@@ -4,7 +4,7 @@
 //! `element.set_loop`.
 
 use crate::Session;
-use anicraft_doc::{BlendMode, ColorEffect, ElementKind, LayerId, LoopMode};
+use snipemotion_doc::{BlendMode, ColorEffect, ElementKind, LayerId, LoopMode};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -28,7 +28,7 @@ fn three() -> (Session, [LayerId; 3]) {
     (s, [a, b, c])
 }
 
-fn layer(s: &Session, id: LayerId) -> &anicraft_doc::Layer {
+fn layer(s: &Session, id: LayerId) -> &snipemotion_doc::Layer {
     s.timeline().layer(id).unwrap()
 }
 
@@ -97,7 +97,7 @@ fn the_filter_commands_reach_a_layers_and_a_keyframes_list() {
     run(&mut s, "layer.select", json!({"layer": a.0}));
     run(&mut s, "layer.select", json!({"layer": b.0, "add": "toggle"}));
     run(&mut s, "layer.set_effects", json!({"filters": [BLUR(1.0), BLUR(2.0), BLUR(3.0)]}));
-    let widths = |s: &Session, id: LayerId| -> Vec<(f32, bool)> { layer(s, id).effects.filters.iter().map(|f| (f.filter.param(anicraft_doc::FilterParam::BlurX).unwrap(), f.enabled)).collect() };
+    let widths = |s: &Session, id: LayerId| -> Vec<(f32, bool)> { layer(s, id).effects.filters.iter().map(|f| (f.filter.param(snipemotion_doc::FilterParam::BlurX).unwrap(), f.enabled)).collect() };
     run(&mut s, "filter.move", json!({"of": "layer", "from": 2, "to": 0}));
     run(&mut s, "filter.enable", json!({"of": "layer", "index": 1, "enabled": false}));
     for id in [a, b] {

@@ -3,16 +3,16 @@
 //!
 //! ```sh
 //! CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
-//!     cargo test -p anicraft-engine --target wasm32-unknown-unknown --test wasm
+//!     cargo test -p snipemotion-engine --target wasm32-unknown-unknown --test wasm
 //! ```
 //!
 //! A build can't catch what traps at run time (a clock or thread call that compiles but isn't
 //! there); these do. Natively this file is empty.
 #![cfg(target_arch = "wasm32")]
 
-use anicraft_engine::plugins::{Host, Limits, Plugin};
-use anicraft_engine::render_service::RenderService;
-use anicraft_engine::{Session, vfs};
+use snipemotion_engine::plugins::{Host, Limits, Plugin};
+use snipemotion_engine::render_service::RenderService;
+use snipemotion_engine::{Session, vfs};
 use serde_json::{Map, Value, json};
 use std::path::Path;
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -24,13 +24,13 @@ fn names() -> Vec<String> {
 #[wasm_bindgen_test]
 fn saves_opens_and_exports_through_memory() {
     assert!(vfs::in_memory(), "the browser has no disk: files live in memory");
-    let mut s = Session::new(anicraft_engine::doc::sample::demo());
-    s.execute("file.save", &json!({"path": "walk.anicraft"})).unwrap();
+    let mut s = Session::new(snipemotion_engine::doc::sample::demo());
+    s.execute("file.save", &json!({"path": "walk.snipemotion"})).unwrap();
     let saved = vfs::take_written();
     assert_eq!(saved.len(), 1);
-    vfs::put(Path::new("walk.anicraft"), saved[0].1.clone()).unwrap();
+    vfs::put(Path::new("walk.snipemotion"), saved[0].1.clone()).unwrap();
     let mut t = Session::default();
-    t.execute("file.open", &json!({"path": "walk.anicraft"})).unwrap();
+    t.execute("file.open", &json!({"path": "walk.snipemotion"})).unwrap();
     assert_eq!(t.frame_count(), s.frame_count());
     // Parallel renders (rayon on the one thread), timing (web clock), encoders.
     s.execute("file.export_png", &json!({"path": "f.png"})).unwrap();
@@ -43,9 +43,9 @@ fn saves_opens_and_exports_through_memory() {
 
 #[wasm_bindgen_test]
 fn the_stage_renders_without_a_thread() {
-    let s = Session::new(anicraft_engine::doc::sample::demo());
+    let s = Session::new(snipemotion_engine::doc::sample::demo());
     let svc = RenderService::new(64 << 20, None);
-    let view = anicraft_engine::render::View::stage(&s.doc, 0.5);
+    let view = snipemotion_engine::render::View::stage(&s.doc, 0.5);
     // No worker thread can start, so a request renders right away.
     let img = svc.request(svc.job(s.state, &s.doc, 3, view, None)).expect("rendered on this thread");
     assert!(img.error.is_none() && img.width > 0 && img.rgba_premul.iter().any(|&b| b != 0));
@@ -63,8 +63,8 @@ fn plugins_run_in_the_browser_too() {
     let manifest = r#"{"id":"org.test.web","name":"Web","version":"1.0.0","kind":"command","author":"Tests"}"#;
     let text = format!(
         r#"(module
-  (import "anicraft" "call" (func (param i32 i32) (result i32)))
-  (import "anicraft" "response" (func (param i32 i32) (result i32)))
+  (import "snipemotion" "call" (func (param i32 i32) (result i32)))
+  (import "snipemotion" "response" (func (param i32 i32) (result i32)))
   (memory (export "memory") 1)
   (data (i32.const 1024) "{manifest}")
   (func (export "ac_abi_version") (result i32) i32.const 1)
@@ -81,8 +81,8 @@ fn plugins_run_in_the_browser_too() {
 
 #[wasm_bindgen_test]
 fn exports_and_reimports_svg_and_lottie_in_memory() {
-    use anicraft_engine::doc::{Document, Element, ElementId, ElementKind, GradientStop, Paint, Rgba, Shape, Stage};
-    use anicraft_engine::geom::{Affine, Path as GeomPath, Vec2};
+    use snipemotion_engine::doc::{Document, Element, ElementId, ElementKind, GradientStop, Paint, Rgba, Shape, Stage};
+    use snipemotion_engine::geom::{Affine, Path as GeomPath, Vec2};
     use std::sync::Arc;
 
     let mut doc = Document { stage: Stage { width: 120, height: 80, ..Default::default() }, ..Default::default() };
@@ -120,13 +120,13 @@ fn exports_and_reimports_svg_and_lottie_in_memory() {
     let mut imported = Session::new(imported_doc);
     imported.execute("file.import", &json!({"path": "frame.svg", "x": 0, "y": 0})).unwrap();
 
-    let want = anicraft_engine::render::render_frame(&s.doc, 0, 1.0).unwrap().to_rgba8();
-    let got = anicraft_engine::render::render_frame(&imported.doc, 0, 1.0).unwrap().to_rgba8();
+    let want = snipemotion_engine::render::render_frame(&s.doc, 0, 1.0).unwrap().to_rgba8();
+    let got = snipemotion_engine::render::render_frame(&imported.doc, 0, 1.0).unwrap().to_rgba8();
     let worst = want.iter().zip(&got).map(|(x, y)| (i32::from(*x) - i32::from(*y)).unsigned_abs()).max().unwrap_or(0);
     assert!(worst <= 2, "WASM SVG export/reimport pixel diff worst={worst}");
 
     // Animated Lottie export in WASM.
-    let mut anim = Session::new(anicraft_engine::doc::sample::demo());
+    let mut anim = Session::new(snipemotion_engine::doc::sample::demo());
     anim.execute("file.export_lottie", &json!({"path": "movie.json"})).unwrap();
     let lottie_bytes = vfs::take_written().into_iter().find(|(p, _)| p == Path::new("movie.json")).unwrap().1;
     let lottie: Value = serde_json::from_slice(&lottie_bytes).unwrap();
@@ -146,9 +146,9 @@ fn memory_mb() -> f64 {
 /// when it is asked for within a budget, since there is no thread to draw it.
 #[wasm_bindgen_test]
 fn a_long_drag_does_not_grow_the_memory() {
-    use anicraft_engine::geom::Affine;
-    use anicraft_engine::render::View;
-    let mut s = Session::new(anicraft_engine::doc::sample::demo());
+    use snipemotion_engine::geom::Affine;
+    use snipemotion_engine::render::View;
+    let mut s = Session::new(snipemotion_engine::doc::sample::demo());
     s.execute("edit.select_all", &json!({})).unwrap();
     let svc = RenderService::new(256 << 20, None);
     assert!(!svc.has_thread());

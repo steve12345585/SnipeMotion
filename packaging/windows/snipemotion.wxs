@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SnipeMotion's Windows installer (WiX v5). Built by package.ps1; the scope, folder and upgrade rules
+  are the Craft family's (install-policy.wxi, checked by check-install-policy.ps1 against
+  install-policy.json). Never change the UpgradeCode or the SnipeMotionApp component GUID: Windows
+  uses them to find the installed copy on upgrade.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="SnipeMotion" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="95D4D208-47EF-42CD-9127-28D9A7BA88A2" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="SnipeMotion 2D animation studio" Manufacturer="Learning Machines LLC" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
+    <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
+         (MSI versions are numeric, so 0.2.0-rc.1 and 0.2.0-rc.2 are both 0.2.0). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of SnipeMotion is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- MSI caches this icon using its Id as the file name. Advertised shortcuts to an .exe need
+         an .exe icon identifier (ICE50), even when the source is an ICO. -->
+    <Icon Id="SnipeMotionIcon.exe" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="SnipeMotionIcon.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://snipebrowser.com" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://snipebrowser.com" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/steve12345585/SnipeMotion/issues" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="CraftSuiteFolder" Name="ArtCraft">
+        <Directory Id="INSTALLFOLDER" Name="SnipeMotion" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="SnipeMotion" Level="1">
+      <ComponentGroupRef Id="SnipeMotionNotices" />
+      <ComponentGroupRef Id="SnipeMotionFiles" />
+    </Feature>
+
+    <!-- The setup wizard: WixUI_InstallDir without its licence page (the code is MIT OR
+         Apache-2.0; there is nothing to accept). A later NewDialog on the same button wins. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchSnipeMotion" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <!-- Our own art, drawn by package.ps1 from the app icon (not WiX's stock bitmaps). -->
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
+
+    <!-- The full version (Version is numeric, so it drops a pre-release tag), shown on the
+         wizard's pages through snipemotion.en-us.wxl. -->
+    <Property Id="SnipeMotionVersion" Value="$(var.DisplayVersion)" />
+
+    <!-- Finish page: say where to find the app, and offer to start it (ticked by default). -->
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="SnipeMotion $(var.DisplayVersion) is installed. You can start it any time from the Start menu, or by opening an .snipemotion file." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch SnipeMotion" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#SnipeMotionExe]" />
+    <!-- Runs in the wizard's own (unelevated) process, so the app starts as the user, not as admin. -->
+    <CustomAction Id="LaunchSnipeMotion" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixShellExec" Impersonate="yes" Return="ignore" />
+  </Package>
+
+  <Fragment>
+    <!-- Licences and notices: ours, the dependencies' (NOTICE, ATTRIBUTION.md) and the OFL
+         licences of the embedded craft-fonts typefaces. package.ps1 stages them in DocsDir. -->
+    <ComponentGroup Id="SnipeMotionNotices" Directory="INSTALLFOLDER">
+      <Files Include="$(var.DocsDir)\**" />
+    </ComponentGroup>
+    <ComponentGroup Id="SnipeMotionFiles" Directory="INSTALLFOLDER">
+      <Component Id="SnipeMotionApp" Guid="4E60952D-2A56-4E37-A732-E2768E88CD9B">
+        <File Id="SnipeMotionExe" Source="$(var.BinDir)\snipemotion.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="SnipeMotion" Description="SnipeMotion 2D animation studio" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="SnipeMotionIcon.exe" IconIndex="0" />
+        </File>
+
+        <!-- .snipemotion: SnipeMotion's own format; SnipeMotion is its default app. -->
+        <ProgId Id="SnipeMotion.Document" Description="SnipeMotion Document" Icon="SnipeMotionExe" IconIndex="0">
+          <Extension Id="snipemotion" ContentType="application/x-snipemotion">
+            <Verb Id="open" Command="Open" TargetFile="SnipeMotionExe" Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <!-- FLA and XFL documents: offered under "Open with", never made the default. They open as
+             an untitled import (ADR 0009), so Save never overwrites the original. -->
+        <ProgId Id="SnipeMotion.Import" Description="Animation document" Icon="SnipeMotionExe" IconIndex="0" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SnipeMotion.Import\shell\open\command" Value="&quot;[#SnipeMotionExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.fla\OpenWithProgids" Name="SnipeMotion.Import" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.xfl\OpenWithProgids" Name="SnipeMotion.Import" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\.lottie\OpenWithProgids" Name="SnipeMotion.Import" Value="" Type="string" />
+
+        <!-- The "Open with" app list and the Run dialog (Win+R "snipemotion"). -->
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipemotion.exe" Name="FriendlyAppName" Value="SnipeMotion" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipemotion.exe\shell\open\command" Value="&quot;[#SnipeMotionExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipemotion.exe\SupportedTypes" Name=".snipemotion" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipemotion.exe\SupportedTypes" Name=".fla" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipemotion.exe\SupportedTypes" Name=".xfl" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipemotion.exe\SupportedTypes" Name=".lottie" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\snipemotion.exe" Value="[#SnipeMotionExe]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\SnipeMotion" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <!-- The headless CLI and MCP server, next to the app. -->
+      <Component Id="SnipeMotionCli">
+        <File Id="SnipeMotionCliExe" Source="$(var.BinDir)\snipemotion-cli.exe" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

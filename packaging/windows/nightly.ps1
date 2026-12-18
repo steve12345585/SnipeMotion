@@ -15,21 +15,21 @@ function Get-NightlyArchiveSpec([string] $Version, [string] $Arch) {
   if ($Arch -ne 'x64') { throw 'nightly-v1 supports only Windows x86_64' }
   if (-not $Version -or $Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   return @{
-    Archive = "anicraft-$Version-windows-x86_64-nightly.zip"
-    UnsignedArchive = "anicraft-$Version-windows-x86_64-nightly.unsigned.zip"
-    Executables = @('anicraft.exe')
+    Archive = "snipemotion-$Version-windows-x86_64-nightly.zip"
+    UnsignedArchive = "snipemotion-$Version-windows-x86_64-nightly.unsigned.zip"
+    Executables = @('snipemotion.exe')
     Channel = 'nightly-v1'
-    AppId = 'ai.storyteller.anicraft.nightly-v1'
+    AppId = 'com.snipebrowser.snipemotion.nightly-v1'
   }
 }
 
 # The same source identity the Linux helper enforces (nightly-common.sh): the version names the
 # commit being built, the date is the original run's, and the tree is clean.
 function Assert-NightlySource([string] $Version, [string] $Sha, [string] $BuildDate, [string] $Head, [string] $Status) {
-  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (ANICRAFT_BUILD_SHA)' }
+  if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { throw 'an exact source commit is required (SNIPEMOTION_BUILD_SHA)' }
   if ($Version -cnotmatch '^\d+\.\d+\.\d+-nightly\.\d{8}\.\d+\.\d+\.g[0-9a-f]{12}\z') { throw 'invalid nightly artifact version' }
   if ($Version.Substring($Version.Length - 12) -cne $Sha.Substring(0, 12)) { throw 'version/source commit mismatch' }
-  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (ANICRAFT_BUILD_DATE)' }
+  if ($BuildDate -cnotmatch '^\d{4}-\d{2}-\d{2}\z') { throw 'the original run-created UTC date is required (SNIPEMOTION_BUILD_DATE)' }
   $versionDate = ($Version -split '-nightly\.', 2)[1].Substring(0, 8)
   if ($BuildDate.Replace('-', '') -cne $versionDate) { throw 'version/original-run date mismatch' }
   if ($Head -cne $Sha) { throw 'prepared source is not the checked-out commit' }
@@ -47,8 +47,8 @@ function Get-NightlySourceState([string] $RepositoryRoot) {
 function Assert-NightlyFlavor([string] $ProductName, [string] $VersionOutput, [string] $ExpectedVersion) {
   # The line the flavor prints: the contract's `<App> <version> (nightly-v1)` (src/main.rs,
   # src/build_flavor.rs), which the Launcher and the shared producer parse. The product name, a
-  # separate resource field, is `AniCraft Nightly`.
-  if ($ProductName -ne 'AniCraft Nightly' -or $VersionOutput -cne "AniCraft $ExpectedVersion (nightly-v1)") {
+  # separate resource field, is `SnipeMotion Nightly`.
+  if ($ProductName -ne 'SnipeMotion Nightly' -or $VersionOutput -cne "SnipeMotion $ExpectedVersion (nightly-v1)") {
     throw 'the executable is not the compiled nightly-v1 flavor'
   }
 }
@@ -70,7 +70,7 @@ function Copy-NightlyNotices([string] $RepositoryRoot, [string] $FontRepository,
 }
 
 if ($FunctionsOnly) { return }
-if (-not $env:ANICRAFT_VERSION -or $Version -cne $env:ANICRAFT_VERSION) { throw 'nightly-v1 requires explicit ANICRAFT_VERSION, not the Cargo version fallback' }
+if (-not $env:SNIPEMOTION_VERSION -or $Version -cne $env:SNIPEMOTION_VERSION) { throw 'nightly-v1 requires explicit SNIPEMOTION_VERSION, not the Cargo version fallback' }
 $Spec = Get-NightlyArchiveSpec $Version $Arch
 if ($SkipBuild) { throw 'nightly-v1 forbids -SkipBuild; the executable flavor must be built in this operation' }
 if ($Target -ne 'x86_64-pc-windows-msvc') { throw 'nightly-v1 target must be x86_64-pc-windows-msvc' }
@@ -79,22 +79,22 @@ if (-not $BuildOnly) { throw 'Nightly compilation requires -BuildOnly; final arc
 & (Join-Path $PSScriptRoot 'sign.ps1') -CheckBuildEnvironment
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Source = Get-NightlySourceState $Root
-Assert-NightlySource $Version $env:ANICRAFT_BUILD_SHA $env:ANICRAFT_BUILD_DATE $Source.Head $Source.Status
-$oldChannel = $env:ANICRAFT_BUILD_CHANNEL
+Assert-NightlySource $Version $env:SNIPEMOTION_BUILD_SHA $env:SNIPEMOTION_BUILD_DATE $Source.Head $Source.Status
+$oldChannel = $env:SNIPEMOTION_BUILD_CHANNEL
 try {
-  # build.rs reads ANICRAFT_CHANNEL, ANICRAFT_VERSION and ANICRAFT_BUILD_SHA from the caller.
-  $env:ANICRAFT_BUILD_CHANNEL = 'nightly-v1'
-  $env:ANICRAFT_REQUIRE_WINRES = '1'
+  # build.rs reads SNIPEMOTION_CHANNEL, SNIPEMOTION_VERSION and SNIPEMOTION_BUILD_SHA from the caller.
+  $env:SNIPEMOTION_BUILD_CHANNEL = 'nightly-v1'
+  $env:SNIPEMOTION_REQUIRE_WINRES = '1'
   $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
-  cargo build --release --locked -p anicraft --target $Target
+  cargo build --release --locked -p snipemotion --target $Target
   if ($LASTEXITCODE -ne 0) { throw "nightly cargo build failed: $LASTEXITCODE" }
 } finally {
-  $env:ANICRAFT_BUILD_CHANNEL = $oldChannel
+  $env:SNIPEMOTION_BUILD_CHANNEL = $oldChannel
 }
 $Source = Get-NightlySourceState $Root
-try { Assert-NightlySource $Version $env:ANICRAFT_BUILD_SHA $env:ANICRAFT_BUILD_DATE $Source.Head $Source.Status }
+try { Assert-NightlySource $Version $env:SNIPEMOTION_BUILD_SHA $env:SNIPEMOTION_BUILD_DATE $Source.Head $Source.Status }
 catch { throw "source changed during the build: $_" }
-$Exe = Join-Path $TargetDir "$Target\release\anicraft.exe"
+$Exe = Join-Path $TargetDir "$Target\release\snipemotion.exe"
 $pe = [System.IO.File]::ReadAllBytes($Exe)
 if ($pe.Length -lt 64) { throw 'truncated nightly PE executable' }
 $offset = [BitConverter]::ToInt32($pe, 0x3C)
@@ -106,14 +106,14 @@ $VersionInfo = (Get-Item -LiteralPath $Exe).VersionInfo
 $ProductName = $VersionInfo.ProductName
 if ($VersionInfo.ProductVersion -cne $Version) { throw 'nightly PE ProductVersion differs from the feed identity' }
 # Check the embedded build flavor before invoking even the side-effect-free version query.
-if ($ProductName -ne 'AniCraft Nightly') { throw 'nightly executable is missing the embedded build flavor' }
+if ($ProductName -ne 'SnipeMotion Nightly') { throw 'nightly executable is missing the embedded build flavor' }
 $VersionOutput = (& $Exe --version | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'nightly --version query failed' }
 Assert-NightlyFlavor $ProductName $VersionOutput $Version
 $Stage = Join-Path $TargetDir 'windows-package\nightly-v1-x86_64'
 if (Test-Path -LiteralPath $Stage) { Remove-Item -LiteralPath $Stage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Stage | Out-Null
-Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'anicraft.exe')
+Copy-Item -LiteralPath $Exe -Destination (Join-Path $Stage 'snipemotion.exe')
 # Signing happens only in the separate trusted step, using sign.ps1 -Required.
 # The intermediate's filename cannot satisfy the feed-ready archive contract.
 Copy-NightlyNotices $Root $env:CRAFT_FONTS_DIR $Stage
@@ -127,7 +127,7 @@ Compress-Archive -Path (Join-Path $Stage '*') -DestinationPath $Zip
 $Archive = [System.IO.Compression.ZipFile]::OpenRead($Zip)
 try {
   $Names = @($Archive.Entries | ForEach-Object { $_.FullName })
-  if ('anicraft.exe' -notin $Names -or 'anicraft-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
+  if ('snipemotion.exe' -notin $Names -or 'snipemotion-cli.exe' -in $Names -or 'portable.txt' -in $Names) {
     throw 'nightly ZIP payload violates the GUI-only profile contract'
   }
 } finally { $Archive.Dispose() }

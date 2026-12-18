@@ -40,7 +40,7 @@ jobs:
     # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository. The
     # shared gate pins every action by SHA, runs Harden-Runner first in each leg, and keys
     # rust-cache per OS and architecture (written by pushes to main, read by pull requests).
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       os: '["macos-latest", "windows-latest"]'
       # Same craft-fonts commit as ci.yml, release.yml and freebsd.yml.

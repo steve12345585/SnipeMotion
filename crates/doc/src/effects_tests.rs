@@ -1,6 +1,6 @@
 use super::*;
 use crate::{Document, Easing, Element, ElementId, ElementKind, Keyframe, LayerId, Paint, Rgba, Shape, Tween, evaluate};
-use anicraft_geom::{Affine, Path};
+use snipemotion_geom::{Affine, Path};
 use std::sync::Arc;
 
 const RED: Rgba = Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 };

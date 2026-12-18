@@ -1,92 +1,92 @@
 {
-  "id": "anicraft",
-  "name": "AniCraft",
+  "id": "snipemotion",
+  "name": "SnipeMotion",
   "upgradeCode": "95D4D208-47EF-42CD-9127-28D9A7BA88A2",
   "sources": [
-    "anicraft.wxs"
+    "snipemotion.wxs"
   ],
-  "icon": "assets/app-icon/anicraft.ico",
+  "icon": "assets/app-icon/snipemotion.ico",
   "localization": [
-    "anicraft.en-us.wxl"
+    "snipemotion.en-us.wxl"
   ],
   "extensions": [
     "UI",
     "Util"
   ],
   "payloads": [
-    "anicraft-cli.exe",
-    "anicraft.exe"
+    "snipemotion-cli.exe",
+    "snipemotion.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Anicraft.Import\\shell\\open\\command",
+      "Software\\Classes\\SnipeMotion.Import\\shell\\open\\command",
       "",
-      "\"[#AnicraftExe]\" \"%1\""
+      "\"[#SnipeMotionExe]\" \"%1\""
     ],
     [
       "-1",
       "Software\\Classes\\.fla\\OpenWithProgids",
-      "Anicraft.Import",
+      "SnipeMotion.Import",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.xfl\\OpenWithProgids",
-      "Anicraft.Import",
+      "SnipeMotion.Import",
       ""
     ],
     [
       "-1",
       "Software\\Classes\\.lottie\\OpenWithProgids",
-      "Anicraft.Import",
+      "SnipeMotion.Import",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe",
+      "Software\\Classes\\Applications\\snipemotion.exe",
       "FriendlyAppName",
-      "AniCraft"
+      "SnipeMotion"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\snipemotion.exe\\shell\\open\\command",
       "",
-      "\"[#AnicraftExe]\" \"%1\""
+      "\"[#SnipeMotionExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\SupportedTypes",
-      ".anicraft",
+      "Software\\Classes\\Applications\\snipemotion.exe\\SupportedTypes",
+      ".snipemotion",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipemotion.exe\\SupportedTypes",
       ".fla",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipemotion.exe\\SupportedTypes",
       ".xfl",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\anicraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipemotion.exe\\SupportedTypes",
       ".lottie",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\anicraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\snipemotion.exe",
       "",
-      "[#AnicraftExe]"
+      "[#SnipeMotionExe]"
     ],
     [
       "-1",
-      "Software\\AniCraft",
+      "Software\\SnipeMotion",
       "InstallDir",
       "[INSTALLFOLDER]"
     ]

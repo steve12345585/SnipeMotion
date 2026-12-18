@@ -1,9 +1,9 @@
 //! Adobe Photoshop `.psd` import for Import to Stage, backed by `craft-psd`.
 
 use crate::{EngineError, Result, Session};
-use anicraft_doc::{Bitmap, BitmapId, ElementKind, Paint, Shape};
-use anicraft_geom::{Affine, FillRule, Path};
-use anicraft_svg::ImportedElement;
+use snipemotion_doc::{Bitmap, BitmapId, ElementKind, Paint, Shape};
+use snipemotion_geom::{Affine, FillRule, Path};
+use snipemotion_svg::ImportedElement;
 use craft_psd::layer::{CHANNEL_REAL_USER_MASK, CHANNEL_TRANSPARENCY, CHANNEL_USER_MASK, LayerMask};
 use craft_psd::{BlendMode, ColorMode, GrayImage, LayerNode, LayerRecord, PsdFile, RgbaImage, SectionType};
 use std::sync::Arc;
@@ -112,7 +112,7 @@ fn import_with_budget(s: &mut Session, path: &std::path::Path, bytes: &[u8], bud
     }
 
     if layers.is_empty() {
-        return Err(EngineError::State(format!("{} has no layers AniCraft can import.", path.display())));
+        return Err(EngineError::State(format!("{} has no layers SnipeMotion can import.", path.display())));
     }
 
     let last_bitmap = collector.bitmaps.last().map(|b| b.id.0);
@@ -308,21 +308,21 @@ impl Collector<'_> {
                         self.visit(psd, children, true, 1.0, &mut group_layers)?;
                         if !group_layers.is_empty() {
                             let name = display_name(&rec.name(), "Group", *index);
-                            let member_layers: Vec<Arc<anicraft_doc::Layer>> = group_layers
+                            let member_layers: Vec<Arc<snipemotion_doc::Layer>> = group_layers
                                 .into_iter()
                                 .rev()
                                 .map(|gl| {
-                                    let mut layer = anicraft_doc::Layer::new(anicraft_doc::LayerId(self.s.doc.alloc_id()), gl.name);
+                                    let mut layer = snipemotion_doc::Layer::new(snipemotion_doc::LayerId(self.s.doc.alloc_id()), gl.name);
                                     layer.visible = gl.visible;
-                                    let el_id = anicraft_doc::ElementId(self.s.doc.alloc_id());
-                                    let el = Arc::new(anicraft_doc::Element {
+                                    let el_id = snipemotion_doc::ElementId(self.s.doc.alloc_id());
+                                    let el = Arc::new(snipemotion_doc::Element {
                                         id: el_id,
                                         name: gl.element.name,
                                         transform: gl.element.transform,
-                                        color: anicraft_doc::ColorEffect::opacity(gl.element.alpha),
+                                        color: snipemotion_doc::ColorEffect::opacity(gl.element.alpha),
                                         kind: gl.element.kind,
                                     });
-                                    let mut kf = anicraft_doc::Keyframe::new(0, 1);
+                                    let mut kf = snipemotion_doc::Keyframe::new(0, 1);
                                     kf.elements = vec![el];
                                     layer.keyframes = vec![Arc::new(kf)];
                                     Arc::new(layer)
@@ -333,7 +333,7 @@ impl Collector<'_> {
                                 name: name.clone(),
                                 transform: Affine::IDENTITY,
                                 alpha: group_alpha,
-                                kind: ElementKind::Group { members: anicraft_doc::Timeline { layers: member_layers } },
+                                kind: ElementKind::Group { members: snipemotion_doc::Timeline { layers: member_layers } },
                             };
                             out.push(PsdLayer {
                                 name,
@@ -679,7 +679,7 @@ fn apply_user_mask(img: &mut RgbaImage, mask: &GrayImage, relative: bool, invert
 #[cfg(test)]
 mod tests {
     use crate::Session;
-    use anicraft_doc::LayerKind;
+    use snipemotion_doc::LayerKind;
     use craft_psd::{GroupSpec, LayerSpec, MaskData, MaskSpec, PixelData, PsdBuilder};
     use serde_json::json;
 
@@ -696,11 +696,11 @@ mod tests {
         let bytes = b.to_bytes().unwrap_or_default();
         assert!(!bytes.is_empty());
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-test-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-test-{}.psd", std::process::id()));
         let wrote = std::fs::write(&path, &bytes);
         assert!(wrote.is_ok());
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
 
@@ -726,11 +726,11 @@ mod tests {
         b.composite(PixelData::Rgba8([10, 20, 30, 255].repeat(12)));
         let bytes = b.to_bytes().unwrap_or_default();
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-flat-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-flat-{}.psd", std::process::id()));
         let wrote = std::fs::write(&path, &bytes);
         assert!(wrote.is_ok());
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
 
@@ -757,11 +757,11 @@ mod tests {
         let bytes = b.to_bytes().unwrap_or_default();
         assert!(!bytes.is_empty());
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-deep-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-deep-{}.psd", std::process::id()));
         let wrote = std::fs::write(&path, &bytes);
         assert!(wrote.is_ok());
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
 
@@ -784,13 +784,13 @@ mod tests {
 
         let path = std::path::Path::new("budget.psd");
         // Two 4x4 RGBA layers = 128 bytes total.
-        let mut ok_session = Session::new(anicraft_doc::Document::default());
+        let mut ok_session = Session::new(snipemotion_doc::Document::default());
         let ok_res = super::import_with_budget(&mut ok_session, path, &bytes, 128);
         assert!(ok_res.is_ok());
         assert_eq!(ok_session.doc.bitmaps.len(), 2);
 
         // Budget of 100 bytes admits the first 64-byte layer, then rejects the second before decoding.
-        let mut err_session = Session::new(anicraft_doc::Document::default());
+        let mut err_session = Session::new(snipemotion_doc::Document::default());
         let before_layers = err_session.timeline().layers.len();
         let err_res = super::import_with_budget(&mut err_session, path, &bytes, 100);
         assert!(matches!(err_res, Err(crate::EngineError::Format(ref m)) if m.contains("decoded pixel budget")));
@@ -818,11 +818,11 @@ mod tests {
         let bytes = psd.to_bytes().unwrap_or_default();
         assert!(!bytes.is_empty());
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-budget-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-budget-{}.psd", std::process::id()));
         let wrote = std::fs::write(&path, &bytes);
         assert!(wrote.is_ok());
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let before_layers = s.timeline().layers.len();
         let before_bitmaps = s.doc.bitmaps.len();
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
@@ -850,13 +850,13 @@ mod tests {
 
         let path = std::path::Path::new("masked-budget.psd");
         // 2x2 RGBA (16 bytes) + 2x2 8-bit user mask (4 native + 4 GrayImage = 8 bytes) = 24 bytes total.
-        let mut ok_session = Session::new(anicraft_doc::Document::default());
+        let mut ok_session = Session::new(snipemotion_doc::Document::default());
         assert!(super::import_with_budget(&mut ok_session, path, &bytes, 24).is_ok());
         assert_eq!(ok_session.doc.bitmaps.len(), 1);
 
         // 23 bytes admits the 16-byte layer (and would have admitted a 4-byte 1-bpp-only count)
         // but rejects the 8-byte peak 8-bit mask allocation.
-        let mut err_session = Session::new(anicraft_doc::Document::default());
+        let mut err_session = Session::new(snipemotion_doc::Document::default());
         let before_layers = err_session.timeline().layers.len();
         let err_res = super::import_with_budget(&mut err_session, path, &bytes, 23);
         assert!(matches!(err_res, Err(crate::EngineError::Format(ref m)) if m.contains("decoded pixel budget")));
@@ -937,11 +937,11 @@ mod tests {
         let bytes = psd.to_bytes().unwrap_or_default();
         assert!(!bytes.is_empty());
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-32bit-mask-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-32bit-mask-{}.psd", std::process::id()));
         let wrote = std::fs::write(&path, &bytes);
         assert!(wrote.is_ok());
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let before_layers = s.timeline().layers.len();
         let before_bitmaps = s.doc.bitmaps.len();
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
@@ -979,11 +979,11 @@ mod tests {
         let bytes = psd.to_bytes().unwrap_or_default();
         assert!(!bytes.is_empty());
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-huge-mask-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-huge-mask-{}.psd", std::process::id()));
         let wrote = std::fs::write(&path, &bytes);
         assert!(wrote.is_ok());
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let before_layers = s.timeline().layers.len();
         let before_bitmaps = s.doc.bitmaps.len();
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
@@ -997,11 +997,11 @@ mod tests {
     fn render_psd_pixel(bytes: &[u8]) -> [u8; 4] {
         use std::sync::atomic::{AtomicU64, Ordering};
         static SEQ: AtomicU64 = AtomicU64::new(0);
-        let mut doc = anicraft_doc::Document::default();
+        let mut doc = snipemotion_doc::Document::default();
         doc.stage.width = 4;
         doc.stage.height = 4;
         let path = std::env::temp_dir().join(format!(
-            "anicraft-psd-render-{}-{}.psd",
+            "snipemotion-psd-render-{}-{}.psd",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -1013,10 +1013,10 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         assert!(res.is_ok());
 
-        let dl = anicraft_doc::evaluate(&s.doc, 0);
-        let mut view = anicraft_render::View::stage(&s.doc, 1.0);
+        let dl = snipemotion_doc::evaluate(&s.doc, 0);
+        let mut view = snipemotion_render::View::stage(&s.doc, 1.0);
         view.background = None;
-        let rendered = anicraft_render::render(&dl, &view);
+        let rendered = snipemotion_render::render(&dl, &view);
         assert!(rendered.is_ok());
         let Ok((pm, _)) = rendered else {
             return [0; 4];
@@ -1092,7 +1092,7 @@ mod tests {
         assert!(b.end_group().is_ok());
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = super::import(&mut s, std::path::Path::new("pass.psd"), &b.to_bytes().unwrap_or_default());
         assert!(res.is_ok());
         if let Ok(psd) = res {
@@ -1115,7 +1115,7 @@ mod tests {
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
         let bytes = b.to_bytes().unwrap_or_default();
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = super::import(&mut s, std::path::Path::new("vis.psd"), &bytes);
         assert!(res.is_ok());
         if let Ok(psd) = res {
@@ -1129,22 +1129,22 @@ mod tests {
 
     #[test]
     fn import_single_hidden_and_visible_psd_layer_onto_active_layer_preserves_visibility() {
-        let mut doc = anicraft_doc::Document::default();
+        let mut doc = snipemotion_doc::Document::default();
         doc.stage.width = 4;
         doc.stage.height = 4;
         let mut s = Session::new(doc);
         // Pre-existing visible green artwork on the active layer.
-        let existing_id = anicraft_doc::ElementId(s.doc.alloc_id());
-        let existing = std::sync::Arc::new(anicraft_doc::Element {
+        let existing_id = snipemotion_doc::ElementId(s.doc.alloc_id());
+        let existing = std::sync::Arc::new(snipemotion_doc::Element {
             id: existing_id,
             name: "ExistingGreen".into(),
-            transform: anicraft_geom::Affine::IDENTITY,
-            color: anicraft_doc::ColorEffect::default(),
-            kind: anicraft_doc::ElementKind::Shape(anicraft_doc::Shape {
-                path: std::sync::Arc::new(anicraft_geom::Path::rect(0.0, 0.0, 4.0, 4.0)),
-                fill: Some(anicraft_doc::Paint::Solid(anicraft_doc::Rgba::new(0.0, 1.0, 0.0, 1.0))),
+            transform: snipemotion_geom::Affine::IDENTITY,
+            color: snipemotion_doc::ColorEffect::default(),
+            kind: snipemotion_doc::ElementKind::Shape(snipemotion_doc::Shape {
+                path: std::sync::Arc::new(snipemotion_geom::Path::rect(0.0, 0.0, 4.0, 4.0)),
+                fill: Some(snipemotion_doc::Paint::Solid(snipemotion_doc::Rgba::new(0.0, 1.0, 0.0, 1.0))),
                 stroke: None,
-                fill_rule: anicraft_geom::FillRule::NonZero,
+                fill_rule: snipemotion_geom::FillRule::NonZero,
                 merge: false,
                 warp: None,
                 primitive: None,
@@ -1164,17 +1164,17 @@ mod tests {
             b.to_bytes().unwrap_or_default()
         };
 
-        let hidden_path = std::env::temp_dir().join(format!("anicraft-psd-active-hidden-{}.psd", std::process::id()));
+        let hidden_path = std::env::temp_dir().join(format!("snipemotion-psd-active-hidden-{}.psd", std::process::id()));
         assert!(std::fs::write(&hidden_path, make_single(false)).is_ok());
         let res = s.execute("file.import", &json!({"path": hidden_path.display().to_string(), "x": 0.0, "y": 0.0, "layer": "active"}));
         let _ = std::fs::remove_file(&hidden_path);
         assert!(res.is_ok());
         assert!(s.timeline().layers.iter().all(|l| l.visible), "active layer must stay visible");
 
-        let dl = anicraft_doc::evaluate(&s.doc, 0);
-        let mut view = anicraft_render::View::stage(&s.doc, 1.0);
+        let dl = snipemotion_doc::evaluate(&s.doc, 0);
+        let mut view = snipemotion_render::View::stage(&s.doc, 1.0);
         view.background = None;
-        let rendered = anicraft_render::render(&dl, &view);
+        let rendered = snipemotion_render::render(&dl, &view);
         assert!(rendered.is_ok());
         if let Ok((pm, _)) = rendered {
             let rgba = pm.to_rgba8();
@@ -1182,14 +1182,14 @@ mod tests {
         }
 
         // Importing a visible single-layer PSD onto the active layer draws it normally.
-        let visible_path = std::env::temp_dir().join(format!("anicraft-psd-active-visible-{}.psd", std::process::id()));
+        let visible_path = std::env::temp_dir().join(format!("snipemotion-psd-active-visible-{}.psd", std::process::id()));
         assert!(std::fs::write(&visible_path, make_single(true)).is_ok());
         let res2 = s.execute("file.import", &json!({"path": visible_path.display().to_string(), "x": 0.0, "y": 0.0, "layer": "active"}));
         let _ = std::fs::remove_file(&visible_path);
         assert!(res2.is_ok());
 
-        let dl2 = anicraft_doc::evaluate(&s.doc, 0);
-        let rendered2 = anicraft_render::render(&dl2, &view);
+        let dl2 = snipemotion_doc::evaluate(&s.doc, 0);
+        let rendered2 = snipemotion_render::render(&dl2, &view);
         assert!(rendered2.is_ok());
         if let Ok((pm2, _)) = rendered2 {
             let rgba2 = pm2.to_rgba8();
@@ -1200,11 +1200,11 @@ mod tests {
     fn render_psd_bytes(bytes: &[u8]) -> Vec<u8> {
         use std::sync::atomic::{AtomicU64, Ordering};
         static SEQ: AtomicU64 = AtomicU64::new(0);
-        let mut doc = anicraft_doc::Document::default();
+        let mut doc = snipemotion_doc::Document::default();
         doc.stage.width = 4;
         doc.stage.height = 4;
         let path = std::env::temp_dir().join(format!(
-            "anicraft-psd-mask-pos-{}-{}.psd",
+            "snipemotion-psd-mask-pos-{}-{}.psd",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -1214,10 +1214,10 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         assert!(res.is_ok());
 
-        let dl = anicraft_doc::evaluate(&s.doc, 0);
-        let mut view = anicraft_render::View::stage(&s.doc, 1.0);
+        let dl = snipemotion_doc::evaluate(&s.doc, 0);
+        let mut view = snipemotion_render::View::stage(&s.doc, 1.0);
         view.background = None;
-        let rendered = anicraft_render::render(&dl, &view);
+        let rendered = snipemotion_render::render(&dl, &view);
         assert!(rendered.is_ok());
         rendered.map(|(pm, _)| pm.to_rgba8()).unwrap_or_default()
     }
@@ -1323,9 +1323,9 @@ mod tests {
         assert!(orphan.end_group().is_ok());
         orphan.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
         let bytes = orphan.to_bytes().unwrap_or_default();
-        let path = std::env::temp_dir().join(format!("anicraft-psd-orphan-clip-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-orphan-clip-{}.psd", std::process::id()));
         assert!(std::fs::write(&path, &bytes).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
         assert!(res.is_ok());
@@ -1480,9 +1480,9 @@ mod tests {
         ordinary.push_layer(LayerSpec::new("LayerA", 0, 0, 2, 2, PixelData::Rgba8([255, 0, 0, 255].repeat(4))));
         ordinary.push_layer(LayerSpec::new("LayerB", 1, 1, 2, 2, PixelData::Rgba8([0, 255, 0, 255].repeat(4))));
         ordinary.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
-        let ordinary_path = std::env::temp_dir().join(format!("anicraft-psd-ordinary-{}.psd", std::process::id()));
+        let ordinary_path = std::env::temp_dir().join(format!("snipemotion-psd-ordinary-{}.psd", std::process::id()));
         assert!(std::fs::write(&ordinary_path, ordinary.to_bytes().unwrap_or_default()).is_ok());
-        let mut s_ord = Session::new(anicraft_doc::Document::default());
+        let mut s_ord = Session::new(snipemotion_doc::Document::default());
         let res_ord = s_ord.execute("file.import", &json!({"path": ordinary_path.display().to_string(), "x": 0.0, "y": 0.0}));
         let _ = std::fs::remove_file(&ordinary_path);
         assert!(res_ord.is_ok());
@@ -1507,9 +1507,9 @@ mod tests {
         b.push_layer(LayerSpec::new("TopSibling", 2, 2, 1, 1, PixelData::Rgba8(vec![255, 255, 0, 255])));
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
-        let clipped_path = std::env::temp_dir().join(format!("anicraft-psd-clipped-report-{}.psd", std::process::id()));
+        let clipped_path = std::env::temp_dir().join(format!("snipemotion-psd-clipped-report-{}.psd", std::process::id()));
         assert!(std::fs::write(&clipped_path, b.to_bytes().unwrap_or_default()).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": clipped_path.display().to_string(), "x": 0.0, "y": 0.0}));
         let _ = std::fs::remove_file(&clipped_path);
         assert!(res.is_ok());
@@ -1629,7 +1629,7 @@ mod tests {
         }
 
         let bytes = psd.to_bytes().unwrap_or_default();
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = super::import(&mut s, std::path::Path::new("corrupt_mask.psd"), &bytes);
         assert!(res.is_ok());
         if let Ok(imp) = res {
@@ -1666,7 +1666,7 @@ mod tests {
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
         let bytes = b.to_bytes().unwrap_or_default();
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = super::import(&mut s, std::path::Path::new("group_blend.psd"), &bytes);
         assert!(res.is_ok());
         if let Ok(imp) = res {
@@ -1687,7 +1687,7 @@ mod tests {
 
         let named_path = std::env::temp_dir().join(format!("ignored_filename_{}.psd", std::process::id()));
         assert!(std::fs::write(&named_path, &named_bytes).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": named_path.display().to_string(), "x": 0.0, "y": 0.0}));
         let _ = std::fs::remove_file(&named_path);
         assert!(res.is_ok());
@@ -1700,7 +1700,7 @@ mod tests {
         let flat_stem = format!("flat_canvas_{}", std::process::id());
         let flat_path = std::env::temp_dir().join(format!("{flat_stem}.psd"));
         assert!(std::fs::write(&flat_path, &flat_bytes).is_ok());
-        let mut s_flat = Session::new(anicraft_doc::Document::default());
+        let mut s_flat = Session::new(snipemotion_doc::Document::default());
         let res_flat = s_flat.execute("file.import", &json!({"path": flat_path.display().to_string(), "x": 0.0, "y": 0.0}));
         let _ = std::fs::remove_file(&flat_path);
         assert!(res_flat.is_ok());
@@ -1754,9 +1754,9 @@ mod tests {
         };
         attach_group_user_mask(&mut psd, "MaskedGroup", false);
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-group-mask-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-group-mask-{}.psd", std::process::id()));
         assert!(std::fs::write(&path, psd.to_bytes().unwrap_or_default()).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string(), "x": 0.0, "y": 0.0}));
         let _ = std::fs::remove_file(&path);
         assert!(res.is_ok());
@@ -1787,9 +1787,9 @@ mod tests {
         assert!(built_dis.is_ok());
         if let Ok(mut psd_dis) = built_dis {
             attach_group_user_mask(&mut psd_dis, "DisabledMaskGroup", true);
-            let path = std::env::temp_dir().join(format!("anicraft-psd-group-dis-mask-{}.psd", std::process::id()));
+            let path = std::env::temp_dir().join(format!("snipemotion-psd-group-dis-mask-{}.psd", std::process::id()));
             assert!(std::fs::write(&path, psd_dis.to_bytes().unwrap_or_default()).is_ok());
-            let mut s = Session::new(anicraft_doc::Document::default());
+            let mut s = Session::new(snipemotion_doc::Document::default());
             let res = s.execute("file.import", &json!({"path": path.display().to_string(), "x": 0.0, "y": 0.0}));
             let _ = std::fs::remove_file(&path);
             assert!(res.is_ok());
@@ -1811,9 +1811,9 @@ mod tests {
         assert!(b_none.end_group().is_ok());
         b_none.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-group-no-mask-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-group-no-mask-{}.psd", std::process::id()));
         assert!(std::fs::write(&path, b_none.to_bytes().unwrap_or_default()).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string(), "x": 0.0, "y": 0.0}));
         let _ = std::fs::remove_file(&path);
         assert!(res.is_ok());
@@ -1845,13 +1845,13 @@ mod tests {
         let bytes = b.to_bytes().unwrap_or_default();
 
         // Budget that fits the 64 B RGBA8 output alone (128 B) must reject before decoding.
-        let mut s_small = Session::new(anicraft_doc::Document::default());
+        let mut s_small = Session::new(snipemotion_doc::Document::default());
         let err = super::import_with_budget(&mut s_small, std::path::Path::new("flat16.psd"), &bytes, 128);
         assert!(err.is_err(), "flattened 16-bit PSD whose native planes exceed budget must be rejected");
         assert!(s_small.doc.bitmaps.is_empty(), "rejected composite import must not leave bitmaps behind");
 
         // Budget that covers native + conversion + output (256 B) succeeds.
-        let mut s_ok = Session::new(anicraft_doc::Document::default());
+        let mut s_ok = Session::new(snipemotion_doc::Document::default());
         let ok = super::import_with_budget(&mut s_ok, std::path::Path::new("flat16.psd"), &bytes, 256);
         assert!(ok.is_ok(), "flattened 16-bit PSD within full composite budget should import");
     }
@@ -1874,10 +1874,10 @@ mod tests {
         let bytes = psd.to_bytes().unwrap_or_default();
         assert!(!bytes.is_empty());
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-transient-peak-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-transient-peak-{}.psd", std::process::id()));
         assert!(std::fs::write(&path, &bytes).is_ok());
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let before_layers = s.timeline().layers.len();
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
@@ -1917,9 +1917,9 @@ mod tests {
         // Genuinely flattened PSD produces an empty report.
         let mut flat = PsdBuilder::new(4, 4);
         flat.composite(PixelData::Rgba8([10, 20, 30, 255].repeat(16)));
-        let flat_path = std::env::temp_dir().join(format!("anicraft-psd-gen-flat-{}.psd", std::process::id()));
+        let flat_path = std::env::temp_dir().join(format!("snipemotion-psd-gen-flat-{}.psd", std::process::id()));
         assert!(std::fs::write(&flat_path, flat.to_bytes().unwrap_or_default()).is_ok());
-        let mut s_flat = Session::new(anicraft_doc::Document::default());
+        let mut s_flat = Session::new(snipemotion_doc::Document::default());
         let res_flat = s_flat.execute("file.import", &json!({"path": flat_path.display().to_string()}));
         let _ = std::fs::remove_file(&flat_path);
         assert!(res_flat.is_ok());
@@ -1940,9 +1940,9 @@ mod tests {
             padding: None,
             stored: None,
         });
-        let lr16_path = std::env::temp_dir().join(format!("anicraft-psd-unreadable-lr16-{}.psd", std::process::id()));
+        let lr16_path = std::env::temp_dir().join(format!("snipemotion-psd-unreadable-lr16-{}.psd", std::process::id()));
         assert!(std::fs::write(&lr16_path, psd.to_bytes().unwrap_or_default()).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": lr16_path.display().to_string()}));
         let _ = std::fs::remove_file(&lr16_path);
         assert!(res.is_ok());
@@ -1980,9 +1980,9 @@ mod tests {
             m.rect = craft_psd::Rect { top: 0, left: 0, bottom: 25000, right: 25000 };
         }
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-orphan-mask-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-orphan-mask-{}.psd", std::process::id()));
         assert!(std::fs::write(&path, psd.to_bytes().unwrap_or_default()).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
 
@@ -2003,9 +2003,9 @@ mod tests {
         b.push_layer(mul);
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-layer-blend-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-layer-blend-{}.psd", std::process::id()));
         assert!(std::fs::write(&path, b.to_bytes().unwrap_or_default()).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
 
@@ -2043,9 +2043,9 @@ mod tests {
             m.rect = craft_psd::Rect { top: 0, left: 0, bottom: 25000, right: 25000 };
         }
 
-        let path = std::env::temp_dir().join(format!("anicraft-psd-hidden-clip-mask-{}.psd", std::process::id()));
+        let path = std::env::temp_dir().join(format!("snipemotion-psd-hidden-clip-mask-{}.psd", std::process::id()));
         assert!(std::fs::write(&path, psd.to_bytes().unwrap_or_default()).is_ok());
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = s.execute("file.import", &json!({"path": path.display().to_string()}));
         let _ = std::fs::remove_file(&path);
 
@@ -2113,7 +2113,7 @@ mod tests {
         b.push_layer(clipped);
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let imp = super::import(&mut s, std::path::Path::new("sibling_zero.psd"), &b.to_bytes().unwrap_or_default());
         assert!(imp.is_ok());
         if let Ok(imp) = imp {
@@ -2141,7 +2141,7 @@ mod tests {
         b.push_layer(LayerSpec::new("ValidSibling", 0, 1, 2, 2, PixelData::Rgba8([0, 255, 0, 255].repeat(4))));
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(9000 * 4)));
 
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let imp = super::import(&mut s, std::path::Path::new("wide_stack.psd"), &b.to_bytes().unwrap_or_default());
         assert!(imp.is_ok());
         if let Ok(imp) = imp {
@@ -2176,7 +2176,7 @@ mod tests {
         b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(16)));
 
         let bytes = b.to_bytes().unwrap_or_default();
-        let mut s = Session::new(anicraft_doc::Document::default());
+        let mut s = Session::new(snipemotion_doc::Document::default());
         let res = super::import_with_budget(&mut s, std::path::Path::new("many_clipped.psd"), &bytes, 160);
         assert!(res.is_ok(), "clipped layers should release their budget charge after compositing into the stack");
         if let Ok(imp) = res {
@@ -2195,7 +2195,7 @@ mod tests {
         b1.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(9000 * 4)));
         let bytes1 = b1.to_bytes().unwrap_or_default();
 
-        let mut s1 = Session::new(anicraft_doc::Document::default());
+        let mut s1 = Session::new(snipemotion_doc::Document::default());
         let res1 = super::import_with_budget(&mut s1, std::path::Path::new("standalone_release.psd"), &bytes1, 36_020);
         assert!(res1.is_ok(), "standalone storage failure must release its budget charge");
         if let Ok(imp) = res1 {
@@ -2215,7 +2215,7 @@ mod tests {
         b2.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(9000 * 4)));
         let bytes2 = b2.to_bytes().unwrap_or_default();
 
-        let mut s2 = Session::new(anicraft_doc::Document::default());
+        let mut s2 = Session::new(snipemotion_doc::Document::default());
         let res2 = super::import_with_budget(&mut s2, std::path::Path::new("stack_release.psd"), &bytes2, 36_020);
         assert!(res2.is_ok(), "clipping stack storage failure must release its base budget charge");
         if let Ok(imp) = res2 {

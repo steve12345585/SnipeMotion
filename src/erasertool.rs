@@ -6,10 +6,10 @@ use crate::app::{App, Drag, Tool};
 use crate::brushtool::{BrushOptions, draw_sweep, draw_tip, points, shape_key};
 use crate::pathtools::Xf;
 use crate::theme::to_color32;
-use anicraft_engine::cmds_erase::EraseMode;
-use anicraft_engine::doc::ElementKind;
-use anicraft_engine::geom::Vec2;
-use anicraft_engine::geom::brush::TipShape;
+use snipemotion_engine::cmds_erase::EraseMode;
+use snipemotion_engine::doc::ElementKind;
+use snipemotion_engine::geom::Vec2;
+use snipemotion_engine::geom::brush::TipShape;
 use egui::Pos2;
 use serde_json::json;
 
@@ -109,7 +109,7 @@ pub fn draw_overlay(app: &App, painter: &egui::Painter, xf: Xf, hover: Option<Po
     }
     let tip = app.eraser.tip(&app.brush);
     if app.drag == Drag::Eraser {
-        let bg = to_color32(anicraft_engine::doc::Rgba { a: 1.0, ..app.s.doc.stage.background });
+        let bg = to_color32(snipemotion_engine::doc::Rgba { a: 1.0, ..app.s.doc.stage.background });
         draw_sweep(painter, xf, &tip, &app.brush_samples, bg);
     }
     if let Some(h) = hover
@@ -176,8 +176,8 @@ pub fn picker_dropper(app: &mut App, ui: &egui::Ui, resp: &egui::Response, picke
     // changes.
     let scale = (zoom * ctx.pixels_per_point()).clamp(0.01, 64.0);
     let key = (app.s.state, p.x.to_bits(), p.y.to_bits(), scale.to_bits());
-    let cache = egui::Id::unique("anicraft.stage.picker_dropper");
-    type Sampled = ((anicraft_engine::StateId, u32, u32, u32), [u8; 3]);
+    let cache = egui::Id::unique("snipemotion.stage.picker_dropper");
+    type Sampled = ((snipemotion_engine::StateId, u32, u32, u32), [u8; 3]);
     let known: Option<Sampled> = ctx.data(|d| d.get_temp(cache));
     let rgb = match known.filter(|(k, _)| *k == key) {
         Some((_, rgb)) => Some(rgb),
@@ -196,7 +196,7 @@ pub fn picker_dropper(app: &mut App, ui: &egui::Ui, resp: &egui::Response, picke
     // The chip: the colour that a click takes, below and right of the pointer.
     let chip = egui::Rect::from_min_size(screen + egui::vec2(14.0, 14.0), egui::vec2(20.0, 20.0));
     let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, cache));
-    let colour = anicraft_engine::doc::Rgba::new(f32::from(rgb[0]) / 255.0, f32::from(rgb[1]) / 255.0, f32::from(rgb[2]) / 255.0, 1.0);
+    let colour = snipemotion_engine::doc::Rgba::new(f32::from(rgb[0]) / 255.0, f32::from(rgb[1]) / 255.0, f32::from(rgb[2]) / 255.0, 1.0);
     painter.rect_filled(chip.expand(1.0), crate::theme::T.rc(), crate::theme::T.text);
     painter.rect_filled(chip, crate::theme::T.rc(), to_color32(colour));
     painter.rect_stroke(chip, crate::theme::T.rc(), egui::Stroke::new(1.0, crate::theme::T.panel), egui::StrokeKind::Inside);
@@ -214,7 +214,7 @@ mod tests {
     /// horizontal gap cut between the two remaining halves.
     fn erased_gap(configure: impl FnOnce(&mut App)) -> f32 {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.run("layer.new", json!({"name": "Ink"}));
         app.run("draw.object_drawing", json!({"on": false}));
         app.run("draw.rect", json!({"x": 100, "y": 100, "w": 300, "h": 200, "fill": "#336699", "stroke": null}));
@@ -273,7 +273,7 @@ mod tests {
 
         // The on-stage tip preview follows the Brush's size when matched.
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.tool = Tool::Eraser;
         app.eraser.size = 10.0;
         app.brush.size = 60.0;
@@ -298,7 +298,7 @@ mod tests {
     #[test]
     fn size_keys_follow_match_brush() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.tool = Tool::Eraser;
         app.eraser.size = 15.0;
         app.brush.size = 40.0;

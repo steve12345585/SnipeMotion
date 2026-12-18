@@ -1,4 +1,4 @@
-//! AniCraft's [`craft_nightly::AppProfileSpec`] configuration for nightly profile isolation.
+//! SnipeMotion's [`craft_nightly::AppProfileSpec`] configuration for nightly profile isolation.
 //!
 //! Nightly keeps every piece of user state in one private folder: `prefs.json`, `Recovery`,
 //! `Logs`, `plugins`, `Templates`, `Commands`, `themes`, `Thumbnails`, the user guide's cache, and
@@ -8,13 +8,15 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-/// Directory names used by the stable AniCraft build under OS config/data/cache directories.
-pub const STABLE_DIR_NAMES: &[&str] = &["anicraft", "AniCraft"];
+/// Directory names used by the stable SnipeMotion build under OS config/data/cache directories.
+/// The AniCraft-era names stay forbidden too: nightly must never read or write them.
+pub const STABLE_DIR_NAMES: &[&str] = &["snipemotion", "SnipeMotion", "anicraft", "AniCraft"];
 
-/// Environment variables that would redirect one of AniCraft's profile folders outside the
+/// Environment variables that would redirect one of SnipeMotion's profile folders outside the
 /// isolated nightly profile root.
 pub const FORBIDDEN_ENV_VARS: &[&str] =
-    &["ANICRAFT_RECOVERY_DIR", "ANICRAFT_TEMPLATES_DIR", "ANICRAFT_COMMANDS_DIR", "ANICRAFT_THEMES_DIR", "ANICRAFT_LOG_DIR", "ANICRAFT_PLUGINS"];
+    &["SNIPEMOTION_RECOVERY_DIR", "SNIPEMOTION_TEMPLATES_DIR", "SNIPEMOTION_COMMANDS_DIR", "SNIPEMOTION_THEMES_DIR", "SNIPEMOTION_LOG_DIR", "SNIPEMOTION_PLUGINS",
+      "ANICRAFT_RECOVERY_DIR", "ANICRAFT_TEMPLATES_DIR", "ANICRAFT_COMMANDS_DIR", "ANICRAFT_THEMES_DIR", "ANICRAFT_LOG_DIR", "ANICRAFT_PLUGINS"];
 
 /// Filenames next to the executable that indicate portable mode (unsupported in nightly builds).
 pub const PORTABLE_MARKERS: &[&str] = &[crate::platform::PORTABLE_MARKER];
@@ -23,11 +25,11 @@ pub const PORTABLE_MARKERS: &[&str] = &[crate::platform::PORTABLE_MARKER];
 // i18n-exempt: these are fixed on-disk profile directory names.
 pub const FOLDER_ONLY_ENTRIES: &[&str] = &["Recovery", "Logs", "plugins", "Templates", "Commands", "themes", "Thumbnails"];
 
-/// Builds AniCraft's [`craft_nightly::AppProfileSpec`].
+/// Builds SnipeMotion's [`craft_nightly::AppProfileSpec`].
 pub fn app_profile_spec() -> craft_nightly::AppProfileSpec {
     craft_nightly::AppProfileSpec {
-        app_id: "anicraft",
-        display_name: "AniCraft",
+        app_id: "snipemotion",
+        display_name: "SnipeMotion",
         stable_dir_names: STABLE_DIR_NAMES,
         stable_package_id: crate::platform::APP_ID,
         nightly_package_id: crate::platform::APP_ID_NIGHTLY_PACKAGE,
@@ -55,14 +57,16 @@ fn extra_forbidden_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf>
     #[cfg(target_os = "windows")]
     {
         let mut roots = Vec::new();
-        // The MSI's default folder (packaging/windows/anicraft.wxs): ProgramFiles64\ArtCraft\
-        // AniCraft, which a per-user install makes %LOCALAPPDATA%\Programs\ArtCraft\AniCraft.
+        // The MSI's default folder (packaging/windows/snipemotion.wxs): ProgramFiles64\ArtCraft\
+        // SnipeMotion, which a per-user install makes %LOCALAPPDATA%\Programs\ArtCraft\SnipeMotion.
         if let Some(local) = non_empty_abs(&env, "LOCALAPPDATA") {
+            roots.push(local.join("Programs").join("ArtCraft").join("SnipeMotion")); // i18n-exempt: a path component
             roots.push(local.join("Programs").join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
         }
         // i18n-exempt: these are Windows environment variable names.
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs(&env, key) {
+                roots.push(base.join("ArtCraft").join("SnipeMotion")); // i18n-exempt: a path component
                 roots.push(base.join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
             }
         }
@@ -71,20 +75,24 @@ fn extra_forbidden_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf>
 
     #[cfg(target_os = "linux")]
     {
-        let mut roots = vec![PathBuf::from("/usr/bin/anicraft"), PathBuf::from("/usr/local/bin/anicraft"), PathBuf::from("/opt/anicraft")];
+        let mut roots = vec![PathBuf::from("/usr/bin/snipemotion"), PathBuf::from("/usr/local/bin/snipemotion"), PathBuf::from("/opt/snipemotion"), PathBuf::from("/usr/bin/anicraft"), PathBuf::from("/usr/local/bin/anicraft"), PathBuf::from("/opt/anicraft")];
         if let Some(home) = non_empty_abs(&env, "HOME") {
-            roots.push(home.join(".var/app/ai.storyteller.anicraft"));
+            roots.push(home.join(".var/app/com.snipebrowser.snipemotion"));
+            roots.push(home.join(".var/app/ai.storyteller.anicraft")); // i18n-exempt: a flatpak id
         }
         roots
     }
 
     #[cfg(target_os = "macos")]
     {
-        let mut roots = vec![PathBuf::from("/Applications").join("AniCraft.app")];
+        let mut roots = vec![PathBuf::from("/Applications").join("SnipeMotion.app"), PathBuf::from("/Applications").join("AniCraft.app")];
         if let Some(home) = non_empty_abs(&env, "HOME") {
             let library = home.join("Library"); // i18n-exempt: a path component
+            roots.push(library.join("Preferences").join("com.snipebrowser.snipemotion.plist")); // i18n-exempt: a path component
             roots.push(library.join("Preferences").join("ai.storyteller.anicraft.plist")); // i18n-exempt: a path component
+            roots.push(library.join("Saved Application State").join("com.snipebrowser.snipemotion.savedState")); // i18n-exempt: a path component
             roots.push(library.join("Saved Application State").join("ai.storyteller.anicraft.savedState")); // i18n-exempt: a path component
+            roots.push(home.join("Applications").join("SnipeMotion.app")); // i18n-exempt: a path component
             roots.push(home.join("Applications").join("AniCraft.app")); // i18n-exempt: a path component
         }
         roots
@@ -112,7 +120,7 @@ mod tests {
             static NEXT: AtomicU64 = AtomicU64::new(0);
             let base = std::fs::canonicalize(std::env::temp_dir()).unwrap_or_else(|_| std::env::temp_dir());
             let path = loop {
-                let candidate = base.join(format!("anicraft-profile-spec-{label}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+                let candidate = base.join(format!("snipemotion-profile-spec-{label}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
                 match std::fs::create_dir(&candidate) {
                     Ok(()) => break std::fs::canonicalize(candidate).unwrap(),
                     Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -134,14 +142,14 @@ mod tests {
     }
 
     #[test]
-    fn app_profile_spec_matches_anicraft_contract() {
+    fn app_profile_spec_matches_snipemotion_contract() {
         let spec = app_profile_spec();
-        assert_eq!(spec.app_id, "anicraft");
-        assert_eq!(spec.display_name, "AniCraft");
+        assert_eq!(spec.app_id, "snipemotion");
+        assert_eq!(spec.display_name, "SnipeMotion");
         assert_eq!(spec.stable_dir_names, STABLE_DIR_NAMES);
         assert_eq!(spec.stable_package_id, crate::platform::APP_ID);
         assert_eq!(spec.nightly_package_id, crate::platform::APP_ID_NIGHTLY_PACKAGE);
-        assert_eq!(spec.profile_root_env, Some("ANICRAFT_PROFILE_ROOT"));
+        assert_eq!(spec.profile_root_env, Some("SNIPEMOTION_PROFILE_ROOT"));
         assert_eq!(spec.forbidden_env_vars, FORBIDDEN_ENV_VARS);
         assert_eq!(spec.portable_markers, &[crate::platform::PORTABLE_MARKER]);
         assert_eq!(spec.folder_only_entries, FOLDER_ONLY_ENTRIES);

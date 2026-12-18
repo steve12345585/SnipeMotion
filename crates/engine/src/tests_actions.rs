@@ -5,9 +5,9 @@
 use crate::plugin_tests::{plugin, plugin_then};
 use crate::player::{Movie, ScriptRunner};
 use crate::{Session, format};
-use anicraft_doc::actions::{Action, FrameScript};
-use anicraft_doc::{ElementKind, SymbolKind, sample};
-use anicraft_plugins::Limits;
+use snipemotion_doc::actions::{Action, FrameScript};
+use snipemotion_doc::{ElementKind, SymbolKind, sample};
+use snipemotion_plugins::Limits;
 use serde_json::{Value, json};
 
 /// A session with a movie clip instance named on the active layer, selected.
@@ -55,7 +55,7 @@ fn movie_clip_timelines_take_actions_by_symbol() {
     let spinner = s.doc.library.iter().find(|x| x.kind == SymbolKind::MovieClip).unwrap().id.0;
     let button = s.doc.library.iter().find(|x| x.kind == SymbolKind::Button).unwrap().id.0;
     s.execute("actions.set", &json!({"symbol": spinner, "frame": 6, "actions": [{"op": "stop"}]})).unwrap();
-    assert!(s.doc.symbol(anicraft_doc::SymbolId(spinner)).unwrap().timeline.layers[0].keyframes[0].script.is_some());
+    assert!(s.doc.symbol(snipemotion_doc::SymbolId(spinner)).unwrap().timeline.layers[0].keyframes[0].script.is_some());
     let e = s.execute("actions.set", &json!({"symbol": button, "actions": [{"op": "stop"}]})).unwrap_err().to_string();
     assert!(e.contains("not a movie clip"), "{e}");
 }
@@ -84,7 +84,7 @@ fn instances_get_names_and_event_handlers() {
     assert!(g.execute("actions.set", &json!({"element": shape, "event": "click", "actions": []})).is_err());
 }
 
-/// A `.anicraft` text from its JSON, the path table first (as the reader streams it).
+/// A `.snipemotion` text from its JSON, the path table first (as the reader streams it).
 fn file(v: &Value) -> String {
     format!(r#"{{"format":{},"version":{},"paths":{},"document":{}}}"#, v["format"], v["version"], v["paths"], v["document"])
 }

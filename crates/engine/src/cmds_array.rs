@@ -7,8 +7,8 @@
 
 use crate::params::{opt_bool, opt_f32, opt_str, opt_u32};
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{ColorEffect, ColorStyle, Document, Easing, Element, ElementId, ElementKind, Filter, FilterEntry, FilterParam, GradientStop, LibraryEntry, LibraryItem, MAX_BLUR, REST_SNAP, SymbolId, pinned_stop};
-use anicraft_geom::{Affine, Decomposed, Vec2};
+use snipemotion_doc::{ColorEffect, ColorStyle, Document, Easing, Element, ElementId, ElementKind, Filter, FilterEntry, FilterParam, GradientStop, LibraryEntry, LibraryItem, MAX_BLUR, REST_SNAP, SymbolId, pinned_stop};
+use snipemotion_geom::{Affine, Decomposed, Vec2};
 use serde_json::{Value, json};
 use std::cmp::Ordering;
 use std::num::NonZeroU32;
@@ -459,7 +459,7 @@ fn stop_color_style(color: ColorEffect) -> ColorEffect {
 }
 
 fn alpha_min(color: ColorEffect) -> f32 {
-    if matches!(color, ColorEffect::Advanced(_)) { *anicraft_doc::ADVANCED_MUL.start() } else { 0.0 }
+    if matches!(color, ColorEffect::Advanced(_)) { *snipemotion_doc::ADVANCED_MUL.start() } else { 0.0 }
 }
 
 impl Session {
@@ -635,7 +635,7 @@ impl PositionPreview {
             let base = s.gesture.as_ref()?;
             let (layer, id) = base.selection.first()?;
             let layer = crate::editing::edited(&base.doc, base.scene, &base.editing).layer(layer)?;
-            let (_, elements) = anicraft_doc::evaluate_layer_elements(layer, base.frame)?;
+            let (_, elements) = snipemotion_doc::evaluate_layer_elements(layer, base.frame)?;
             Some(ArrayPropertyStop::from_source(elements.iter().find(|element| element.id == id)?))
         } else {
             None
@@ -1113,7 +1113,7 @@ fn unique_symbol_names(doc: &Document, id: SymbolId, count: u32) -> Result<Vec<S
         }
         if carry { suffix.insert(0, b'1'); }
         let number: String = suffix.iter().copied().map(char::from).collect();
-        anicraft_doc::library::clean_name(&format!("{stem}_{number}"))
+        snipemotion_doc::library::clean_name(&format!("{stem}_{number}"))
             .map_err(|error| EngineError::Param(error.to_string()))
     }).collect()
 }
@@ -1268,7 +1268,7 @@ fn posed_element(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::{ColorTransform, Rgba};
+    use snipemotion_doc::{ColorTransform, Rgba};
 
     fn st(p: f32, alpha: f32) -> ArrayPropertyStop { ArrayPropertyStop::new(p, alpha) }
 
@@ -1328,13 +1328,13 @@ mod tests {
         let colour = ColorEffect::Brightness(0.4);
         let params = json!({"count": 3, "start_x": 56, "start_y": 56, "dx": 120,
             "property_stops": [{"offset": 0}, {"offset": 1, "filters": edited, "color_effect": colour}]});
-        let render = |s: &Session| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().to_rgba8();
+        let render = |s: &Session| snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap().to_rgba8();
         s.preview_array(&params).unwrap();
         let copies = s.selected_elements();
         assert_eq!(copies[0].1.kind.filters().unwrap(), source_stack);
         for copy in &copies {
             let stack = copy.1.kind.filters().unwrap();
-            assert!(anicraft_doc::filters_pair_up(stack, &source_stack));
+            assert!(snipemotion_doc::filters_pair_up(stack, &source_stack));
             assert!(stack.iter().zip(&source_stack).all(|(entry, source)| entry.enabled == source.enabled));
             assert_eq!(stack[8], source_stack[8]);
         }
@@ -1449,7 +1449,7 @@ mod tests {
         stops[0].outbound = Some(Easing::BackOut);
         let overshot = segment.properties(&stops, 0.25);
         assert!(overshot.filters[0].param(FilterParam::BlurX) > Some(30.0));
-        let c = overshot.filters[0].color(anicraft_doc::FilterColor::Color).unwrap();
+        let c = overshot.filters[0].color(snipemotion_doc::FilterColor::Color).unwrap();
         assert_eq!([c.r, c.g, c.b], [0.0, 0.0, 1.0]);
         assert!(c.a > 0.75 && c.a <= 1.0);
         for (f, expected) in overshot.filters.iter().zip(&stops[0].filters) {
@@ -1459,7 +1459,7 @@ mod tests {
 
     #[test]
     fn gradient_glow_eases_rgba_and_positions_and_holds_discrete_settings() {
-        use anicraft_doc::{FilterSide, GradientStop};
+        use snipemotion_doc::{FilterSide, GradientStop};
         let make = |offset, end: bool| {
             let stops = if end {
                 [(0.0, [1.0, 0.0, 0.0, 0.0]), (0.5, [0.25, 0.75, 1.0, 0.625]), (0.5, [1.0, 0.25, 0.75, 0.75])]
@@ -1529,7 +1529,7 @@ mod tests {
             Filter::GradientGlow { stops, .. } => stops.clone(),
             _ => panic!("expected Gradient Glow"),
         };
-        assert_eq!(stops(&source[4]), anicraft_doc::default_glow_ramp());
+        assert_eq!(stops(&source[4]), snipemotion_doc::default_glow_ramp());
         let p = json!({"count": 3, "start_x": 64, "start_y": 70, "dx": 100,
             "property_stops": [{"offset": 0}, {"offset": 1, "filters": [blur,
                 {"type": "gradient_glow", "quality": 3, "blur_x": 16, "blur_y": 11, "stops": edited_ramp, "distance": 18, "enabled": false},
@@ -1548,7 +1548,7 @@ mod tests {
         inherited["property_stops"][1]["filters"][1].as_object_mut().unwrap().remove("stops");
         s.preview_array(&inherited).unwrap();
         assert_eq!(stops(&s.selected_elements()[2].1.kind.filters().unwrap()[1]), stops(&source[1]));
-        let render = |s: &Session| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().data;
+        let render = |s: &Session| snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap().data;
         let baseline = render(&s);
         s.finish_array_preview(false);
         assert_eq!(s.doc, base);
@@ -1557,7 +1557,7 @@ mod tests {
         assert_eq!(copies[0].1.kind.filters().unwrap(), source);
         for copy in &copies {
             let stack = copy.1.kind.filters().unwrap();
-            assert!(anicraft_doc::filters_pair_up(stack, &source));
+            assert!(snipemotion_doc::filters_pair_up(stack, &source));
             for index in [0, 2, 3] { assert_eq!(stack[index], source[index]); }
             assert!(stack.iter().zip(&source).all(|(entry, original)| entry.enabled == original.enabled));
             assert_eq!(stops(&stack[4]), stops(&source[4]));
@@ -1579,7 +1579,7 @@ mod tests {
 
     #[test]
     fn gradient_bevel_eases_both_halves_but_keeps_the_midpoint_and_steps() {
-        use anicraft_doc::FilterSide;
+        use snipemotion_doc::FilterSide;
         let make = |offset, end| {
             let (left, right) = if end { (0.484375, 0.515625) } else { (0.015625, 0.984375) };
             let (l, pin, r) = if end {
@@ -1650,7 +1650,7 @@ mod tests {
             Filter::GradientBevel { stops, .. } => stops.clone(),
             _ => panic!("expected Gradient Bevel"),
         };
-        assert_eq!(ramp(&source[3]), anicraft_doc::default_bevel_ramp());
+        assert_eq!(ramp(&source[3]), snipemotion_doc::default_bevel_ramp());
         let params = json!({"count": 3, "start_x": 56, "start_y": 56, "dx": 100,
             "property_stops": [{"offset": 0}, {"offset": 1, "filters": [bevel(&edited_ramp), glow,
                 {"type": "gradient_bevel", "strength": 3, "enabled": true}]}]});
@@ -1663,14 +1663,14 @@ mod tests {
         let mut invalid = params.clone();
         invalid["property_stops"][1]["filters"][0]["stops"].as_array_mut().unwrap().pop();
         assert!(s.preview_array(&invalid).is_err());
-        let render = |s: &Session| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().data;
+        let render = |s: &Session| snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap().data;
         let initial = render(&s);
         s.preview_array(&params).unwrap();
         let copies = s.selected_elements();
         assert_eq!(copies[0].1.kind.filters().unwrap(), source);
         for copy in &copies {
             let stack = copy.1.kind.filters().unwrap();
-            assert!(anicraft_doc::filters_pair_up(stack, &source));
+            assert!(snipemotion_doc::filters_pair_up(stack, &source));
             assert!(stack.iter().zip(&source).all(|(entry, original)| entry.enabled == original.enabled));
             assert_eq!(stack[1..3], source[1..3]);
             assert_eq!(ramp(&stack[3]), ramp(&source[3]));
@@ -1695,7 +1695,7 @@ mod tests {
 
     #[test]
     fn bevel_eases_both_rgba_colours_and_all_numbers_but_holds_options() {
-        use anicraft_doc::{FilterColor, FilterSide};
+        use snipemotion_doc::{FilterColor, FilterSide};
         let start = Filter::Bevel {
             blur_x: 4.0, blur_y: 6.0, strength: 2.0, angle: 350.0, distance: -8.0,
             shadow_color: Rgba::new(0.75, 0.25, 0.0, 0.125), highlight_color: Rgba::new(0.0, 0.25, 0.75, 1.0),
@@ -1744,7 +1744,7 @@ mod tests {
 
     #[test]
     fn bevel_arrays_keep_duplicate_entries_and_bake_the_rendered_preview() {
-        use anicraft_doc::FilterSide;
+        use snipemotion_doc::FilterSide;
         let mut s = Session::default();
         s.execute("draw.rect", &json!({"x": 48, "y": 48, "w": 32, "h": 32, "fill": "#778899", "stroke": null})).unwrap();
         s.execute("modify.convert_to_symbol", &json!({"name": "Box", "kind": "movie_clip"})).unwrap();
@@ -1763,7 +1763,7 @@ mod tests {
         stop_filters[1] = json!({"type": "bevel", "angle": 10, "side": "full", "knockout": true, "distance": 13, "quality": 3, "shadow_color": "#e61513", "highlight_color": "#41fb57", "enabled": false});
         stop_filters[4]["distance"] = json!(31);
         stop_filters[4]["enabled"] = json!(true);
-        let render = |s: &Session| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap().data;
+        let render = |s: &Session| snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap().data;
         for mode in ["linear", "radial"] {
             let mut p = json!({"mode": mode, "count": 3, "start_x": 64, "start_y": 70, "dx": 100,
                 "center_x": 180, "center_y": 170, "radius": 48, "closed_loop": false, "sweep_angle": -480,
@@ -1776,7 +1776,7 @@ mod tests {
             assert_eq!(copies[0].1.kind.filters().unwrap(), source);
             for (i, (_, copy)) in copies.iter().enumerate().skip(1) {
                 let stack = copy.kind.filters().unwrap();
-                assert!(anicraft_doc::filters_pair_up(stack, &source));
+                assert!(snipemotion_doc::filters_pair_up(stack, &source));
                 assert!(stack.iter().zip(&source).all(|(entry, original)| entry.enabled == original.enabled));
                 for unchanged in [0, 2, 3, 4] { assert_eq!(stack[unchanged], source[unchanged]); }
                 assert_eq!(stack[5].filter.param(FilterParam::Distance), Some(21.0 + i as f32 * 5.0));
@@ -1833,7 +1833,7 @@ mod tests {
         let middle = copies[1].1.kind.filters().unwrap();
         let last = copies[2].1.kind.filters().unwrap();
         for stack in [middle, last] {
-            assert!(anicraft_doc::filters_pair_up(stack, &source));
+            assert!(snipemotion_doc::filters_pair_up(stack, &source));
             assert!(stack.iter().zip(&source).all(|(entry, authored)| entry.enabled == authored.enabled));
             assert_eq!(stack[1], source[1]);
             assert_eq!(stack[3].filter.param(FilterParam::Quality), Some(2.0));
@@ -1844,14 +1844,14 @@ mod tests {
         assert_eq!(middle[2].filter.param(FilterParam::BlurX), Some(26.0));
         assert_eq!(middle[5].filter.param(FilterParam::BlurX), Some(6.0));
         assert_eq!(last[0].filter.param(FilterParam::HideObject), Some(1.0));
-        let preview = anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+        let preview = snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap();
         let shadow = preview.pixel(96, 58).unwrap();
         assert!(shadow[0] > shadow[1], "the red shadow draws beyond the source bounds");
         let glow = preview.pixel(64, 53).unwrap();
         assert!(glow[1] > glow[0], "the green glow draws around the source");
         assert_eq!(s.committed_document().0, &base);
         s.finish_array_preview(true);
-        let baked = anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+        let baked = snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap();
         assert_eq!(baked.data, preview.data);
         s.undo().unwrap();
         assert_eq!(s.doc, base);
@@ -1878,7 +1878,7 @@ mod tests {
         let base = s.doc.clone();
         let selection = s.selection.clone();
         let steps = s.history_len();
-        let render = |s: &Session| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+        let render = |s: &Session| snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap();
         assert!(s.preview_array(&without_blur).is_err(), "requires both Blur entries");
         for mode in ["linear", "radial"] {
             let mut p = base_params.clone();
@@ -2051,7 +2051,7 @@ mod tests {
         original.execute("element.set_color_effect", &json!({"green_multiplier": 50, "alpha_multiplier": 50})).unwrap();
         let base = original.doc.clone();
         let selection = original.selection.clone();
-        let bake = |s: &Session| anicraft_render::render_frame(&s.doc, 0, 1.0).unwrap();
+        let bake = |s: &Session| snipemotion_render::render_frame(&s.doc, 0, 1.0).unwrap();
         let pixel = |s: &Session, at: [f32; 2]| {
             let pm = bake(s);
             let i = ((at[1] as u32 * pm.width + at[0] as u32) * 4) as usize;
@@ -2331,7 +2331,7 @@ mod tests {
         let source = s.editable_keyframe().unwrap().elements.iter_mut().find(|e| e.id == id).unwrap();
         let source = Arc::make_mut(source);
         source.transform = Affine::rotate(30.0_f32.to_radians()).mul(&Affine::scale(2.0, 0.5));
-        let alpha = anicraft_doc::ColorEffect::Alpha(0.8);
+        let alpha = snipemotion_doc::ColorEffect::Alpha(0.8);
         source.color = alpha;
         s.execute("array.create", &json!({"count": 9, "start_x": 25, "start_y": 60, "dx": 40,
             "property_stops": [{"offset": 0, "alpha": 1}, {"offset": 1, "alpha": 0.25, "scale_x": 2, "scale_y": 0.5, "rotation": 720}]})).unwrap();
@@ -2395,7 +2395,7 @@ mod tests {
 
     fn assert_polar(at: Affine, radius: f32, angle: f32) {
         let (sin, cos) = angle.to_radians().sin_cos();
-        let expected = anicraft_geom::Vec2::new(radius * cos, radius * sin);
+        let expected = snipemotion_geom::Vec2::new(radius * cos, radius * sin);
         assert!(at.translation().distance(expected) < 1e-3, "expected {expected:?}, got {:?}", at.translation());
     }
 
@@ -2683,7 +2683,7 @@ mod tests {
             "rows": 2, "columns": 2, "spacing_x": -50, "spacing_y": -45, "property_distribution": "y",
             "stagger": {"rows": {"enabled": true, "x": 15}},
             "property_stops": stops, "source_values": true, "stacking": "front_to_back"});
-        let render = |session: &Session| anicraft_render::render_frame(&session.doc, 0, 0.35).unwrap().data;
+        let render = |session: &Session| snipemotion_render::render_frame(&session.doc, 0, 0.35).unwrap().data;
         for (mode, closed) in [("linear", true), ("radial", true), ("radial", false), ("grid", true)] {
             p["mode"] = json!(mode);
             p["closed_loop"] = json!(closed);
@@ -3092,11 +3092,11 @@ mod tests {
         s.preview_array(&p).unwrap();
         assert_eq!(s.array_translation_generation(), Some(reflected));
         let preview = s.doc.clone();
-        let pixels = anicraft_render::render_frame(&s.doc, 0, 0.5).unwrap().data;
+        let pixels = snipemotion_render::render_frame(&s.doc, 0, 0.5).unwrap().data;
         s.finish_array_preview(true);
         assert_eq!(s.history_len(), steps + 1);
         assert_eq!(s.doc, preview);
-        assert_eq!(anicraft_render::render_frame(&s.doc, 0, 0.5).unwrap().data, pixels);
+        assert_eq!(snipemotion_render::render_frame(&s.doc, 0, 0.5).unwrap().data, pixels);
         s.undo().unwrap();
         assert_eq!(s.doc, base);
         assert_eq!(s.selection, selection);
@@ -3231,7 +3231,7 @@ mod tests {
             s.set_frame(12);
             s.execute("element.translate", &json!({"dx": 40, "dy": 0})).unwrap();
             let earlier_artwork = |s: &Session| {
-                anicraft_doc::evaluate_layer_elements(s.active_layer().unwrap(), 6).unwrap().1.into_owned()
+                snipemotion_doc::evaluate_layer_elements(s.active_layer().unwrap(), 6).unwrap().1.into_owned()
             };
             let earlier = earlier_artwork(&s);
             let (doc, selection, frame, state) = (s.doc.clone(), s.selection.clone(), s.frame, s.state);

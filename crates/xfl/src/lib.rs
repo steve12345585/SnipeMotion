@@ -1,5 +1,5 @@
-//! AniCraft XFL import (between `doc` and `engine`): opens Animate documents, as an XFL folder
-//! or a `.fla` archive, into the AniCraft document model.
+//! SnipeMotion XFL import (between `doc` and `engine`): opens Animate documents, as an XFL folder
+//! or a `.fla` archive, into the SnipeMotion document model.
 //!
 //! Clean room: written from the publicly documented structure of XFL (an XML package:
 //! `DOMDocument.xml`, `LIBRARY/*.xml`) and the published ZIP format. No Animate code, and no
@@ -12,8 +12,8 @@ pub mod import;
 mod morph_hints;
 pub mod text;
 pub mod video;
-/// The shared XML reader (`anicraft-xml`), under its old path.
-pub use anicraft_xml as xml;
+/// The shared XML reader (`snipemotion-xml`), under its old path.
+pub use snipemotion_xml as xml;
 /// XFL/FLA ZIP package reader, shared with other consumers through `craft-xfl`.
 pub mod zip {
     pub use craft_xfl::{Archive, MAX_DEPTH, MAX_ENTRIES, MAX_ENTRY, MAX_RATIO, MAX_TOTAL, XflPackageRoot, ZipError, crc32};

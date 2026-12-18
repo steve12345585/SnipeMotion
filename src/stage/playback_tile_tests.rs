@@ -61,11 +61,11 @@ fn paints_artwork(app: &App, out: &egui::FullOutput) -> bool {
 fn playback_app(pasteboard: bool, transparent: bool) -> (egui::Context, App) {
     let ctx = egui::Context::default();
     ctx.options_mut(|options| options.max_passes = std::num::NonZeroUsize::MIN);
-    let mut session = anicraft_engine::Session::default();
+    let mut session = snipemotion_engine::Session::default();
     session.doc.stage.width = if pasteboard { TILE } else { 2 * TILE };
     session.doc.stage.height = 256;
     if transparent {
-        session.doc.stage.background = anicraft_engine::doc::Rgba::TRANSPARENT;
+        session.doc.stage.background = snipemotion_engine::doc::Rgba::TRANSPARENT;
     }
     for (command, args) in [
         ("draw.rect", json!({"x": 450, "y": 96, "w": 96, "h": 40, "fill": "#ff0000", "stroke": null})),
@@ -167,7 +167,7 @@ fn playback_holds_one_pose_when_lookahead_finishes_either_tile_first() {
 
 #[test]
 fn playback_finishes_one_worker_pass_even_after_the_playhead_advances() {
-    use anicraft_engine::render_service::Raster;
+    use snipemotion_engine::render_service::Raster;
 
     let (ctx, mut app, mut images) = fixture(false, false);
     let jobs = jobs_at(&app, 1);
@@ -182,7 +182,7 @@ fn playback_finishes_one_worker_pass_even_after_the_playhead_advances() {
         if view.transform == slow_view {
             blocked.lock().unwrap().recv_timeout(Duration::from_secs(10)).map_err(|e| e.to_string())?;
         }
-        let (pixmap, stats) = anicraft_engine::render::render(list, view).map_err(|e| e.to_string())?;
+        let (pixmap, stats) = snipemotion_engine::render::render(list, view).map_err(|e| e.to_string())?;
         Ok((Raster::Premul8(pixmap.to_premul_rgba8()), stats))
     })));
     let raster = service.raster_id();
@@ -252,30 +252,30 @@ fn playback_uses_the_backdrop_when_the_previous_view_is_unavailable() {
 }
 
 /// The shared-device texture path needs a physical GPU. Run with
-/// `ANICRAFT_PLAYBACK_GPU_REQUIRED=1` and `WGPU_BACKEND=vulkan` for the Arc check.
+/// `SNIPEMOTION_PLAYBACK_GPU_REQUIRED=1` and `WGPU_BACKEND=vulkan` for the Arc check.
 #[cfg(gpu_stage)]
 #[test]
 fn native_playback_presents_whole_cold_and_warm_frames() {
-    match std::env::var("ANICRAFT_PLAYBACK_GPU_REQUIRED").as_deref() {
+    match std::env::var("SNIPEMOTION_PLAYBACK_GPU_REQUIRED").as_deref() {
         Ok("1") => {}
         Ok("") | Err(std::env::VarError::NotPresent) => {
-            eprintln!("GPU probe skipped. Set ANICRAFT_PLAYBACK_GPU_REQUIRED=1 on a machine with a physical GPU.");
+            eprintln!("GPU probe skipped. Set SNIPEMOTION_PLAYBACK_GPU_REQUIRED=1 on a machine with a physical GPU.");
             return;
         }
-        _ => panic!("ANICRAFT_PLAYBACK_GPU_REQUIRED must be 1 or unset"),
+        _ => panic!("SNIPEMOTION_PLAYBACK_GPU_REQUIRED must be 1 or unset"),
     }
     let window = crate::array_panel::test_window_device();
     let info = window.adapter.get_info();
     eprintln!("Native playback on {} ({:?}), driver {}", info.name, info.backend, info.driver_info);
-    let renderer = Arc::new(anicraft_gpu::GpuRenderer::shared(&window.adapter, window.device.clone(), window.queue.clone()).unwrap());
+    let renderer = Arc::new(snipemotion_gpu::GpuRenderer::shared(&window.adapter, window.device.clone(), window.queue.clone()).unwrap());
     for transparent in [false, true] {
         assert_native_playback(&window, &renderer, transparent);
     }
 }
 
 #[cfg(gpu_stage)]
-fn assert_native_playback(window: &eframe::egui_wgpu::RenderState, renderer: &Arc<anicraft_gpu::GpuRenderer>, transparent: bool) {
-    use anicraft_engine::render_service::Raster;
+fn assert_native_playback(window: &eframe::egui_wgpu::RenderState, renderer: &Arc<snipemotion_gpu::GpuRenderer>, transparent: bool) {
+    use snipemotion_engine::render_service::Raster;
     use crate::gpu_stage::State;
 
     let (ctx, mut app) = playback_app(false, transparent);
@@ -337,7 +337,7 @@ fn assert_native_playback(window: &eframe::egui_wgpu::RenderState, renderer: &Ar
         let poses = painted_frames_from(app, &out, |tile| {
             assert!(matches!(tile.tex, TileImage::Drawn(_)) && tile.opaque != transparent);
             let image = app.stage_cache.service.as_ref().unwrap().cached(tile.key).unwrap();
-            let native = image.native.as_ref().unwrap().downcast_ref::<anicraft_gpu::GpuTexture>().unwrap();
+            let native = image.native.as_ref().unwrap().downcast_ref::<snipemotion_gpu::GpuTexture>().unwrap();
             (image.width as usize, Cow::Owned(renderer.read_texture(native).unwrap()))
         });
         assert_eq!(poses, [Some(expected); 2], "painted poses at playhead {frame}, transparent={transparent}");

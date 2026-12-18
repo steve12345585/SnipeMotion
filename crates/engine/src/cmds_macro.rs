@@ -8,9 +8,9 @@
 //! may call what a plug-in may (`plugin_may_call`) and never the `macro.*` commands, so it
 //! can't recurse, touch files or the clipboard.
 //!
-//! A saved command is a file `<folder>/<name>.json`: `{"format": "anicraft-command",
+//! A saved command is a file `<folder>/<name>.json`: `{"format": "snipemotion-command",
 //! "version": 1, "steps": [{"cmd", "params", "label"}]}`. The file's name is the command's
-//! name, so a shared file keeps whatever name it is given. `anicraft-cli run` scripts (a bare
+//! name, so a shared file keeps whatever name it is given. `snipemotion-cli run` scripts (a bare
 //! JSON array of `{cmd, params}`) run the same way. Their order in the Commands menu is kept
 //! in `<folder>/.order.json`. The shell passes the folder (its settings folder's `Commands`);
 //! the engine never looks for it, as with templates.
@@ -22,7 +22,7 @@ use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
 
 /// The `format` a saved command's file declares.
-pub const FORMAT: &str = "anicraft-command";
+pub const FORMAT: &str = "snipemotion-command";
 /// The newest file version this build reads and the one it writes.
 pub const VERSION: u64 = 1;
 /// Most steps in one saved command.
@@ -95,7 +95,7 @@ impl Macro {
     }
 
     /// Reads a saved command named `name`: a file's object, or a bare array of steps (an
-    /// `anicraft-cli run` script). Every step is checked: a known command a saved command may
+    /// `snipemotion-cli run` script). Every step is checked: a known command a saved command may
     /// call, with object params.
     pub fn from_json(v: &Value, name: &str) -> Result<Macro> {
         let steps = match v {
@@ -109,7 +109,7 @@ impl Macro {
                 if let Some(v) = o.get("version") {
                     let v = v.as_u64().ok_or_else(|| EngineError::Format("a saved command's version is a whole number".into()))?;
                     if v > VERSION {
-                        return Err(EngineError::Format(format!("this saved command was made by a newer AniCraft (version {v}); update AniCraft to run it")));
+                        return Err(EngineError::Format(format!("this saved command was made by a newer SnipeMotion (version {v}); update SnipeMotion to run it")));
                     }
                 }
                 o.get("steps").and_then(Value::as_array).ok_or_else(|| EngineError::Format("a saved command has a \"steps\" list".into()))?

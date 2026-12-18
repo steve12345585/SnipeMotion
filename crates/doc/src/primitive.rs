@@ -9,7 +9,7 @@
 //! know that primitives exist, and every renderer, exporter and tween reads the outline as it
 //! always did.
 
-use anicraft_geom::{Path, PathCmd, Vec2};
+use snipemotion_geom::{Path, PathCmd, Vec2};
 use serde::{Deserialize, Serialize};
 
 /// The largest side of a primitive, in its own units.

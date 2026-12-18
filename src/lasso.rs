@@ -10,8 +10,8 @@ use crate::app::{App, Drag, Tool};
 use crate::icons::Icon;
 use crate::pathtools::Xf;
 use crate::theme::T;
-use anicraft_engine::cmds_wand::{DEFAULT_THRESHOLD, MAX_THRESHOLD, Smoothing};
-use anicraft_engine::geom::Vec2;
+use snipemotion_engine::cmds_wand::{DEFAULT_THRESHOLD, MAX_THRESHOLD, Smoothing};
+use snipemotion_engine::geom::Vec2;
 use egui::{Key, Modifiers, Pos2, Stroke};
 use serde_json::{Value, json};
 
@@ -243,8 +243,8 @@ pub fn draw_overlay(app: &App, painter: &egui::Painter, xf: Xf, pointer: Option<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::Document;
+    use snipemotion_engine::Session;
+    use snipemotion_engine::doc::Document;
 
     fn app() -> App {
         let ctx = egui::Context::default();

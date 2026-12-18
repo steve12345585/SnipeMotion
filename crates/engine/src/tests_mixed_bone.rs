@@ -4,9 +4,9 @@
 //! the versioned file format (old files unchanged, mixed ones version 4); refusals; renders.
 
 use super::*;
-use anicraft_doc::{BlendMode, BoneId, ColorEffect, Document, ElementKind, LoopMode, Paint, Rgba, Shape, Stage, Symbol, SymbolId, SymbolKind, Timeline, evaluate_guided, evaluate_shown};
-use anicraft_geom::{Affine, Path};
-use anicraft_render::render_frame;
+use snipemotion_doc::{BlendMode, BoneId, ColorEffect, Document, ElementKind, LoopMode, Paint, Rgba, Shape, Stage, Symbol, SymbolId, SymbolKind, Timeline, evaluate_guided, evaluate_shown};
+use snipemotion_geom::{Affine, Path};
+use snipemotion_render::render_frame;
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -105,7 +105,7 @@ fn shown(s: &Session, id: u64, frame: u32) -> Arc<Element> {
 fn points(s: &Session, id: u64, frame: u32) -> Vec<Vec2> {
     let e = shown(s, id, frame);
     match &e.kind {
-        ElementKind::Shape(sh) => anicraft_doc::skin::anchors(&sh.path).into_iter().map(|a| e.transform.apply(a)).collect(),
+        ElementKind::Shape(sh) => snipemotion_doc::skin::anchors(&sh.path).into_iter().map(|a| e.transform.apply(a)).collect(),
         _ => panic!("not a shape"),
     }
 }
@@ -134,7 +134,7 @@ const WAIST: Vec2 = Vec2 { x: 200.0, y: 220.0 };
 #[test]
 fn instances_and_shapes_join_one_armature_as_drawn() {
     let before = render_frame(&parts().doc, 0, 1.0).unwrap().data;
-    let body_drawn: Vec<Vec2> = anicraft_doc::skin::anchors(&bar(20.0, 20.0, 8)).into_iter().map(|p| p + Vec2::new(200.0, 300.0)).collect();
+    let body_drawn: Vec<Vec2> = snipemotion_doc::skin::anchors(&bar(20.0, 20.0, 8)).into_iter().map(|p| p + Vec2::new(200.0, 300.0)).collect();
     let (mut s, r) = character();
     let tl = s.doc.timeline(0);
     assert_eq!(tl.layers.len(), 2, "one armature layer above the layer the parts were on");
@@ -265,9 +265,9 @@ fn a_mixed_pose_tweens_as_one() {
         assert!(close(points(&s, PLUME, frame)[4], turned(turned(Vec2::new(196.0, 50.0), Vec2::new(200.0, 90.0), own), WAIST, deg)), "frame {frame}");
     }
     // The display list every export draws sees the same thing.
-    let dl = anicraft_doc::evaluate(&s.doc, 5);
+    let dl = snipemotion_doc::evaluate(&s.doc, 5);
     let item = dl.items.iter().find(|i| i.element.0 == BODY).unwrap();
-    assert!(close(item.transform.apply(anicraft_doc::skin::anchors(&item.path)[8]), turned(Vec2::new(180.0, 140.0), WAIST, 20.0)));
+    assert!(close(item.transform.apply(snipemotion_doc::skin::anchors(&item.path)[8]), turned(Vec2::new(180.0, 140.0), WAIST, 20.0)));
     assert!(dl.items.iter().any(|i| i.element.0 == HEAD && close(i.transform.apply(Vec2::new(0.0, 0.0)), turned(Vec2::new(200.0, 110.0), WAIST, 20.0))), "the head's artwork is drawn posed");
 }
 
@@ -319,7 +319,7 @@ fn each_bone_binds_the_points_of_its_own_shape() {
     let (mut s, r) = character();
     let skins = |s: &Session| armature_layer(s).armature.as_ref().unwrap().skins.clone();
     let before = skins(&s);
-    assert!(before[1].points.iter().all(|b| b.bones == vec![anicraft_doc::skin::Influence(BoneId(r.feather), 1.0)]), "the plume's points follow its one bone, not the body's");
+    assert!(before[1].points.iter().all(|b| b.bones == vec![snipemotion_doc::skin::Influence(BoneId(r.feather), 1.0)]), "the plume's points follow its one bone, not the body's");
     assert!(before[0].points.iter().all(|b| b.bones.iter().all(|i| i.0.0 == r.spine1 || i.0.0 == r.spine2)));
     // Point indices are those of the bone's shape.
     let v = run(&mut s, "bone.bind", json!({"bone": r.feather, "points": [0, 9], "mode": "remove"}));
@@ -343,7 +343,7 @@ fn each_bone_binds_the_points_of_its_own_shape() {
     run(&mut s, "bone.bind", json!({"bone": r.spine1, "points": [17], "mode": "only"}));
     run(&mut s, "bone.add_in_shape", json!({"parent": r.feather, "tail": [200, 40]}));
     assert!(skins(&s)[0].points[17].manual);
-    assert_eq!(skins(&s)[0].points[17].bones, vec![anicraft_doc::skin::Influence(BoneId(r.spine1), 1.0)]);
+    assert_eq!(skins(&s)[0].points[17].bones, vec![snipemotion_doc::skin::Influence(BoneId(r.spine1), 1.0)]);
 }
 
 #[test]
@@ -402,7 +402,7 @@ fn removing_a_bone_frees_what_it_moved() {
     assert!(crate::confirm::confirmation(&s, "bone.remove", &json!({"bone": r.neck})).is_some());
 }
 
-/// The same text but for the generator line (the version of the AniCraft that wrote it) and
+/// The same text but for the generator line (the version of the SnipeMotion that wrote it) and
 /// line endings (a checkout may rewrite them).
 fn comparable(text: &str) -> String {
     text.lines().filter(|l| !l.contains("\"generator\"")).collect::<Vec<_>>().join("\n")
@@ -410,14 +410,14 @@ fn comparable(text: &str) -> String {
 
 #[test]
 fn files_before_mixed_armatures_load_and_save_unchanged() {
-    for (name, text) in [("instances", include_str!("../tests/fixtures/armature-v3-instances.anicraft")), ("shape", include_str!("../tests/fixtures/armature-v3-shape.anicraft"))] {
+    for (name, text) in [("instances", include_str!("../tests/fixtures/armature-v3-instances.snipemotion")), ("shape", include_str!("../tests/fixtures/armature-v3-shape.snipemotion"))] {
         let doc = crate::format::from_json(text).unwrap();
         let arm = doc.timeline(0).layers.iter().find_map(|l| l.armature.clone()).unwrap();
         assert!(!arm.is_mixed() && !doc.has_mixed_armatures(), "{name}");
         assert_eq!(arm.skins.len(), usize::from(name == "shape"), "{name}");
         assert!(arm.bones.iter().all(|b| b.shape == arm.skins.first().map(|k| k.shape)), "{name}: a shape armature's bones are all inside its shape");
         assert_eq!(crate::format::version_for(&doc), 3, "{name}");
-        // Saved again it is the file an earlier AniCraft wrote, byte for byte.
+        // Saved again it is the file an earlier SnipeMotion wrote, byte for byte.
         let again = crate::format::to_json(&doc).unwrap();
         assert_eq!(comparable(&again), comparable(text), "{name}");
         // And it still plays: the poses it holds evaluate to the outlines and transforms it holds.
@@ -453,11 +453,11 @@ fn mixed_armatures_are_written_as_version_4() {
     let arm = &env["document"]["scenes"][0]["timeline"]["layers"][0]["armature"];
     assert!(arm["skin"].is_object() && arm.get("skins").is_none(), "the first form: {arm}");
     assert!(arm["bones"].as_array().unwrap().iter().all(|b| b.get("shape").is_none()));
-    // A file from a later AniCraft is refused with a message that says why.
+    // A file from a later SnipeMotion is refused with a message that says why.
     let future = crate::format::FORMAT_VERSION + 1;
     let later = text.replacen("\"version\": 4", &format!("\"version\": {future}"), 1);
     let e = crate::format::from_json(&later).unwrap_err().to_string();
-    assert!(e.contains(&format!("file version {future} is newer than this AniCraft")), "{e}");
+    assert!(e.contains(&format!("file version {future} is newer than this SnipeMotion")), "{e}");
     // A mixed armature inside a symbol counts too.
     let (s, _) = character();
     let mut d = s.doc.clone();

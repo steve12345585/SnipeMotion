@@ -24,10 +24,10 @@ permissions:
 jobs:
   windows-arm64:
     # Intentionally tracked at @main (not SHA-pinned) so org-wide CI improvements, security fixes, and build optimizations propagate without PR churn across all craftapp repos.
-    uses: storytold/craft-common-actions/.github/workflows/windows-arm64.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/windows-arm64.yml@main
     with:
-      app-name: anicraft
-      app-dir: AniCraft
+      app-name: snipemotion
+      app-dir: SnipeMotion
       # A silent install goes to the current account, in the family's ArtCraft folder (ADR 0026).
-      install-relative-path: Programs/ArtCraft/AniCraft
+      install-relative-path: Programs/ArtCraft/SnipeMotion
       install-scope: perUser

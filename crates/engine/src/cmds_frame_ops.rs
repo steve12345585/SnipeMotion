@@ -22,7 +22,7 @@
 use crate::cmds_timeline::{count_param, shift_after, target, target_layers};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::{Element, Keyframe, Layer, LayerId, LayerKind, ShapeHint, Tween};
+use snipemotion_doc::{Element, Keyframe, Layer, LayerId, LayerKind, ShapeHint, Tween};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -271,7 +271,7 @@ fn reverse_frames(s: &mut Session, p: &Value) -> Result<Value> {
         let Some(layer) = s.timeline().layer(id) else { continue };
         let Some(range) = range_on(s, p, layer)?.and_then(|(from, to)| reverse_range(layer, from, to)) else { continue };
         if layer.keyframes.iter().skip(range.first).take(range.last - range.first + 1)
-            .any(|k| k.motion.as_ref().is_some_and(anicraft_doc::MotionTween::has_extended_path_options))
+            .any(|k| k.motion.as_ref().is_some_and(snipemotion_doc::MotionTween::has_extended_path_options))
         {
             return Err(EngineError::State("Reverse Frames can't reverse a Motion Tween with explicit path timing or an exact affine path. Select frames that don't touch that tween, or use Convert to Frame-by-Frame Animation first.".into()));
         }
@@ -318,13 +318,13 @@ fn convert_to_frame_by_frame(s: &mut Session, p: &Value) -> Result<Value> {
                 if made > MAX_CONVERTED {
                     return Err(EngineError::State(format!("that would make more than {MAX_CONVERTED} keyframes: convert fewer frames at once, or a keyframe every few frames ('every')")));
                 }
-                let walk = guide.and_then(|g| anicraft_doc::guide_walk(g, f));
+                let walk = guide.and_then(|g| snipemotion_doc::guide_walk(g, f));
                 let mut n = if f == k.start { (**k).clone() } else { Keyframe::new(f, 1) };
                 (n.start, n.duration) = (f, every.min(k.end() - f));
                 (n.tween, n.motion) = (None, None);
                 n.hints.clear();
-                n.elements = anicraft_doc::evaluate_guided(layer, f, walk.as_ref()).map(|(_, e)| e.into_owned()).unwrap_or_default();
-                n.pose = anicraft_doc::armature::pose_at(layer, f).unwrap_or_default();
+                n.elements = snipemotion_doc::evaluate_guided(layer, f, walk.as_ref()).map(|(_, e)| e.into_owned()).unwrap_or_default();
+                n.pose = snipemotion_doc::armature::pose_at(layer, f).unwrap_or_default();
                 keys.push(Arc::new(n));
             }
             spans += 1;
@@ -346,7 +346,7 @@ fn convert_to_frame_by_frame(s: &mut Session, p: &Value) -> Result<Value> {
 fn distribute_to_keyframes(s: &mut Session, _: &Value) -> Result<Value> {
     let frame = s.frame;
     let mut out: Vec<Value> = Vec::new();
-    let mut first: Option<(LayerId, anicraft_doc::ElementId)> = None;
+    let mut first: Option<(LayerId, snipemotion_doc::ElementId)> = None;
     for id in s.selected_layers() {
         let picked = s.selection.on(id);
         let Some(layer) = s.timeline().layer(id) else { continue };

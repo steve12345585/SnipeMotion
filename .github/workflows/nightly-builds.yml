@@ -74,11 +74,11 @@ jobs:
           persist-credentials: false
       # The release's pin (release.yml craft-fonts-ref), so the ZIP's notices match a shipped build.
       - name: Check out craft-fonts
-        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        uses: steve12345585/snipe-common-actions/actions/checkout-craft-fonts@main
         with:
           ref: b076417b5880bd4154bd22f00695b1d28c6bea83
       # The i18n catalogs the interface is built with (ADR 0040).
-      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: steve12345585/snipe-common-actions/actions/checkout-craft-i18n@main
       - name: The Nightly signer and compiler guards
         shell: pwsh
         run: |
@@ -96,13 +96,13 @@ jobs:
           $sha = (git rev-parse HEAD).Trim()
           $date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
           $run = "$env:GITHUB_RUN_NUMBER.$env:GITHUB_RUN_ATTEMPT"
-          "ANICRAFT_BUILD_SHA=$sha" >> $env:GITHUB_ENV
-          "ANICRAFT_BUILD_DATE=$date" >> $env:GITHUB_ENV
-          "ANICRAFT_VERSION=$base-nightly.$($date.Replace('-','')).$run.g$($sha.Substring(0,12))" >> $env:GITHUB_ENV
+          "SNIPEMOTION_BUILD_SHA=$sha" >> $env:GITHUB_ENV
+          "SNIPEMOTION_BUILD_DATE=$date" >> $env:GITHUB_ENV
+          "SNIPEMOTION_VERSION=$base-nightly.$($date.Replace('-','')).$run.g$($sha.Substring(0,12))" >> $env:GITHUB_ENV
       - name: Build the unsigned Nightly GUI
         shell: pwsh
         env:
-          ANICRAFT_BUILD_CHANNEL: nightly-v1
+          SNIPEMOTION_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
@@ -111,26 +111,26 @@ jobs:
       - name: Check the ZIP payload and the version query
         shell: pwsh
         run: |
-          $zip = Join-Path $env:RUNNER_TEMP "nightly-dist\anicraft-$env:ANICRAFT_VERSION-windows-x86_64-nightly.unsigned.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "nightly-dist\snipemotion-$env:SNIPEMOTION_VERSION-windows-x86_64-nightly.unsigned.zip"
           if (-not (Test-Path -LiteralPath $zip)) { throw "missing $zip" }
           $archive = [IO.Compression.ZipFile]::OpenRead($zip)
           try {
             $names = @($archive.Entries | ForEach-Object { $_.FullName })
-            if ('anicraft.exe' -notin $names) { throw 'the ZIP has no anicraft.exe' }
-            foreach ($forbidden in @('anicraft-cli.exe', 'portable.txt')) {
+            if ('snipemotion.exe' -notin $names) { throw 'the ZIP has no snipemotion.exe' }
+            foreach ($forbidden in @('snipemotion-cli.exe', 'portable.txt')) {
               if ($forbidden -in $names) { throw "the Nightly ZIP must not ship $forbidden" }
             }
           } finally { $archive.Dispose() }
-          $stage = Join-Path $env:RUNNER_TEMP 'nightly-targets\windows-package\nightly-v1-x86_64\anicraft.exe'
+          $stage = Join-Path $env:RUNNER_TEMP 'nightly-targets\windows-package\nightly-v1-x86_64\snipemotion.exe'
           $plain = (& $stage --version | Out-String).Trim()
-          if ($plain -cne "AniCraft $env:ANICRAFT_VERSION (nightly-v1)") { throw "the version query reports '$plain'" }
+          if ($plain -cne "SnipeMotion $env:SNIPEMOTION_VERSION (nightly-v1)") { throw "the version query reports '$plain'" }
           $launcher = (& $stage --launch-profile nightly-v1 --profile-root (Join-Path $env:RUNNER_TEMP 'profile') --version | Out-String).Trim()
           if ($launcher -cne $plain) { throw "the Launcher's query reports '$launcher', not '$plain'" }
       - name: Keep the unsigned ZIP
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: anicraft-nightly-windows-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/anicraft-${{ env.ANICRAFT_VERSION }}-windows-x86_64-nightly.unsigned.zip
+          name: snipemotion-nightly-windows-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/snipemotion-${{ env.SNIPEMOTION_VERSION }}-windows-x86_64-nightly.unsigned.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -155,10 +155,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Check out craft-fonts
-        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        uses: steve12345585/snipe-common-actions/actions/checkout-craft-fonts@main
         with:
           ref: b076417b5880bd4154bd22f00695b1d28c6bea83
-      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: steve12345585/snipe-common-actions/actions/checkout-craft-i18n@main
       # The dev packages the crate needs to link (cpal's ALSA, winit's X11/Wayland, rfd's GTK).
       - name: Install the build packages
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev libasound2-dev
@@ -169,13 +169,13 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "ANICRAFT_BUILD_SHA=$sha"
-            echo "ANICRAFT_BUILD_DATE=$date"
-            echo "ANICRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "SNIPEMOTION_BUILD_SHA=$sha"
+            echo "SNIPEMOTION_BUILD_DATE=$date"
+            echo "SNIPEMOTION_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the unsigned Nightly tar
         env:
-          ANICRAFT_BUILD_CHANNEL: nightly-v1
+          SNIPEMOTION_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
@@ -184,34 +184,34 @@ jobs:
       - name: Check the tar as the Launcher unpacks it, and the version query
         run: |
           set -euo pipefail
-          tar="$RUNNER_TEMP/nightly-dist/anicraft-$ANICRAFT_VERSION-linux-x86_64-nightly.tar.gz"
+          tar="$RUNNER_TEMP/nightly-dist/snipemotion-$SNIPEMOTION_VERSION-linux-x86_64-nightly.tar.gz"
           out="$RUNNER_TEMP/unpacked"
           mkdir -p "$out"
           tar -xzf "$tar" -C "$out"
-          # The standard layout: `anicraft` is the launcher and `anicraft-bin` the GUI it starts.
-          test -x "$out/anicraft"
-          test -x "$out/anicraft-bin"
-          test -f "$out/anicraft-nightly.png"
+          # The standard layout: `snipemotion` is the launcher and `snipemotion-bin` the GUI it starts.
+          test -x "$out/snipemotion"
+          test -x "$out/snipemotion-bin"
+          test -f "$out/snipemotion-nightly.png"
           for notice in README.md LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md; do test -f "$out/$notice"; done
           test "$(find "$out" -mindepth 1 -maxdepth 1 | wc -l)" -le 12
-          head -c 4 "$out/anicraft-bin" | od -An -tx1 | tr -d ' \n' | grep -qx 7f454c46
-          expected="AniCraft $ANICRAFT_VERSION (nightly-v1)"
+          head -c 4 "$out/snipemotion-bin" | od -An -tx1 | tr -d ' \n' | grep -qx 7f454c46
+          expected="SnipeMotion $SNIPEMOTION_VERSION (nightly-v1)"
           # The entry point is the launcher: it starts the GUI in its own profile, before any profile
           # exists and exactly as every installed format does.
-          plain="$("$out/anicraft" --version)"
+          plain="$("$out/snipemotion" --version)"
           test "$plain" = "$expected"
-          grep -q -- '--launch-profile nightly-v1 --profile-root' "$out/anicraft"
+          grep -q -- '--launch-profile nightly-v1 --profile-root' "$out/snipemotion"
           profile="$RUNNER_TEMP/does-not-exist/profile"
           test ! -e "$profile"
-          launched="$("$out/anicraft" --launch-profile nightly-v1 --profile-root "$profile" --version)"
+          launched="$("$out/snipemotion" --launch-profile nightly-v1 --profile-root "$profile" --version)"
           test "$launched" = "$expected"
           test ! -e "$profile"
           echo "tar: $plain"
       - name: Keep the unsigned tar
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: anicraft-nightly-linux-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/anicraft-${{ env.ANICRAFT_VERSION }}-linux-x86_64-nightly.tar.gz
+          name: snipemotion-nightly-linux-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/snipemotion-${{ env.SNIPEMOTION_VERSION }}-linux-x86_64-nightly.tar.gz
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
@@ -236,10 +236,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Check out craft-fonts
-        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        uses: steve12345585/snipe-common-actions/actions/checkout-craft-fonts@main
         with:
           ref: b076417b5880bd4154bd22f00695b1d28c6bea83
-      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: steve12345585/snipe-common-actions/actions/checkout-craft-i18n@main
       - name: Add the Apple-silicon target
         run: rustup target add aarch64-apple-darwin
       - name: Prepare a Nightly identity for this commit
@@ -249,25 +249,25 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "ANICRAFT_BUILD_SHA=$sha"
-            echo "ANICRAFT_BUILD_DATE=$date"
-            echo "ANICRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "SNIPEMOTION_BUILD_SHA=$sha"
+            echo "SNIPEMOTION_BUILD_DATE=$date"
+            echo "SNIPEMOTION_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the unsigned Nightly bundle
         env:
-          ANICRAFT_BUILD_CHANNEL: nightly-v1
+          SNIPEMOTION_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: bash packaging/macos/nightly.sh --arch aarch64
       - name: Check the archive and the bundle's version
-        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/anicraft-$ANICRAFT_VERSION-macos-aarch64-nightly.zip"
+        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/snipemotion-$SNIPEMOTION_VERSION-macos-aarch64-nightly.zip"
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: anicraft-nightly-macos-aarch64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/anicraft-${{ env.ANICRAFT_VERSION }}-macos-aarch64-nightly.zip
+          name: snipemotion-nightly-macos-aarch64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/snipemotion-${{ env.SNIPEMOTION_VERSION }}-macos-aarch64-nightly.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

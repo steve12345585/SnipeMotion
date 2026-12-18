@@ -13,7 +13,7 @@
 Artists coming from the reference app select a layer, or a frame on it, and give it a colour
 effect, a blend mode and filters in Properties; the effect shows on everything the layer draws
 (#464, #60). They pose a graphic symbol (a mouth, a hand) by choosing one of its frames from a
-panel of pictures instead of opening the symbol (#452, #656). AniCraft had the three properties
+panel of pictures instead of opening the symbol (#452, #656). SnipeMotion had the three properties
 on instances only, opacity on a layer, and a First frame number field.
 
 Outside PR #619 attempted both inside one commit of twenty features. It could not be merged

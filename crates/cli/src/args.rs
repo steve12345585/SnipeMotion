@@ -14,15 +14,15 @@ use serde_json::Value;
 const EXIT_STATUS: &str = "Exit status:\n  0  success\n  1  a command failed\n  2  usage error\n\nA process ended by a signal exits 128 + the signal number (130 for Ctrl-C), as in the shell.";
 
 /// What a document argument is.
-const DOCUMENT_NOTE: &str = "The document is an .anicraft file, an Animate document (.fla, .xfl) or `--sample`, a built-in sample.";
+const DOCUMENT_NOTE: &str = "The document is an .snipemotion file, an Animate document (.fla, .xfl) or `--sample`, a built-in sample.";
 
 const FRAMES_NOTE: &str = "Frame flags on the command line (--frame, --from, --to) are 1-based, as in the timeline. Frame numbers inside JSON params, scripts and command results are 0-based, as everywhere in the engine.";
 
 const ROOTS_NOTE: &str = "Commands read files only inside the read roots and write only inside the write root: links and `..` are followed first, and a refusal names the root. --automation-read-root may be given several times (docs/mcp.md).";
 
-/// AniCraft without a window: headless animation engine, MCP server and the app's control channel
+/// SnipeMotion without a window: headless animation engine, MCP server and the app's control channel
 #[derive(Parser, Debug)]
-#[command(name = "anicraft-cli", version, propagate_version = true, arg_required_else_help = true, after_help = EXIT_STATUS, after_long_help = format!("{FRAMES_NOTE}\n\n{EXIT_STATUS}"))]
+#[command(name = "snipemotion-cli", version, propagate_version = true, arg_required_else_help = true, after_help = EXIT_STATUS, after_long_help = format!("{FRAMES_NOTE}\n\n{EXIT_STATUS}"))]
 pub(crate) struct Cli {
     #[command(subcommand)]
     pub(crate) command: Command,
@@ -66,13 +66,13 @@ pub(crate) enum Command {
     ///
     /// The steps are one undo step, and nothing changes if one fails. With FILE, the document is
     /// FILE; with --sample, the first argument is the script.
-    #[command(after_help = DOCUMENT_NOTE, override_usage = "anicraft-cli run [OPTIONS] <FILE> <SCRIPT>\n       anicraft-cli run [OPTIONS] --sample <SCRIPT>")]
+    #[command(after_help = DOCUMENT_NOTE, override_usage = "snipemotion-cli run [OPTIONS] <FILE> <SCRIPT>\n       snipemotion-cli run [OPTIONS] --sample <SCRIPT>")]
     Run(RunArgs),
     /// Run one command on a document and print its result
     ///
     /// With FILE, the arguments are FILE, the command id and its JSON params; with --sample, the
     /// command id and its JSON params.
-    #[command(after_help = DOCUMENT_NOTE, override_usage = "anicraft-cli exec [OPTIONS] <FILE> <COMMAND> [PARAMS]\n       anicraft-cli exec [OPTIONS] --sample <COMMAND> [PARAMS]")]
+    #[command(after_help = DOCUMENT_NOTE, override_usage = "snipemotion-cli exec [OPTIONS] <FILE> <COMMAND> [PARAMS]\n       snipemotion-cli exec [OPTIONS] --sample <COMMAND> [PARAMS]")]
     Exec(ExecArgs),
     /// Create an empty document
     New(NewArgs),
@@ -89,14 +89,14 @@ pub(crate) enum Command {
     Serve(ServeArgs),
     /// Serve the Model Context Protocol on stdin and stdout, for AI assistants (docs/mcp.md)
     ///
-    /// While you let AI agents use AniCraft (Preferences › Agents › Let AI agents use this window;
+    /// While you let AI agents use SnipeMotion (Preferences › Agents › Let AI agents use this window;
     /// with the suite's AI-MCP flag, the ArtCraft Launcher's Settings › AI agents), the tools act on
-    /// the AniCraft window you have open and keep to its agent folders; while AniCraft is closed,
+    /// the SnipeMotion window you have open and keep to its agent folders; while SnipeMotion is closed,
     /// --when-closed (or its agent settings) decides. Otherwise, and with --headless, a
     /// document, --sample or --plugins, they act on a document of their own: both roots are then
     /// required, and an assistant's commands read files only inside the read roots and write only
     /// inside the write root. --bridge is the older way to reach a window started with
-    /// `anicraft --control <port>`; it still works for now.
+    /// `snipemotion --control <port>`; it still works for now.
     #[command(after_help = format!("{DOCUMENT_NOTE}\n{ROOTS_NOTE}"))]
     Mcp(McpArgs),
 }
@@ -127,7 +127,7 @@ pub(crate) struct OptionalDocument {
 #[derive(Args, Debug)]
 pub(crate) struct Plugins {
     /// Load the WebAssembly plug-ins in a folder first
-    #[arg(long, value_name = "FOLDER", env = "ANICRAFT_PLUGINS", value_parser = non_empty_path)]
+    #[arg(long, value_name = "FOLDER", env = "SNIPEMOTION_PLUGINS", value_parser = non_empty_path)]
     pub(crate) plugins: Option<PathBuf>,
 }
 
@@ -289,7 +289,7 @@ pub(crate) struct RunArgs {
     #[arg(long)]
     pub(crate) sample: bool,
     /// Save the document afterwards, to this file
-    #[arg(long, value_name = "OUT.ANICRAFT")]
+    #[arg(long, value_name = "OUT.SNIPEMOTION")]
     pub(crate) save: Option<PathBuf>,
     /// Let --save replace the document that was opened
     #[arg(long, requires = "save")]
@@ -313,7 +313,7 @@ pub(crate) struct ExecArgs {
     #[arg(long)]
     pub(crate) sample: bool,
     /// Save the document afterwards, to this file
-    #[arg(long, value_name = "OUT.ANICRAFT")]
+    #[arg(long, value_name = "OUT.SNIPEMOTION")]
     pub(crate) save: Option<PathBuf>,
     /// Let --save replace the document that was opened
     #[arg(long, requires = "save")]
@@ -334,7 +334,7 @@ pub(crate) struct ExecArgs {
 #[derive(Args, Debug)]
 pub(crate) struct NewArgs {
     /// The document to write
-    #[arg(long = "out", value_name = "FILE.ANICRAFT")]
+    #[arg(long = "out", value_name = "FILE.SNIPEMOTION")]
     pub(crate) output: PathBuf,
     /// Stage width in pixels
     #[arg(long, value_name = "W")]
@@ -401,7 +401,7 @@ pub(crate) struct BenchArgs {
     #[arg(long, value_name = "SAMPLES", num_args = 0..=1, default_missing_value = "yes", value_parser = samples, conflicts_with = "stroke_file")]
     pub(crate) stroke: Option<u32>,
     /// The same steps on a document's own artwork
-    #[arg(long, value_name = "FILE.ANICRAFT")]
+    #[arg(long, value_name = "FILE.SNIPEMOTION")]
     pub(crate) stroke_file: Option<PathBuf>,
 }
 
@@ -432,38 +432,38 @@ pub(crate) struct McpArgs {
     pub(crate) document: OptionalDocument,
     #[command(flatten)]
     pub(crate) plugins: Plugins,
-    /// Deprecated: act live on the AniCraft window listening on this port (or host:port); plain
+    /// Deprecated: act live on the SnipeMotion window listening on this port (or host:port); plain
     /// mcp finds the open window by itself
     #[arg(long, value_name = "PORT", conflicts_with_all = ["file", "sample", "headless"])]
     pub(crate) bridge: Option<String>,
     /// Always work on a document of its own, without the open window
     #[arg(long, conflicts_with = "when_closed")]
     pub(crate) headless: bool,
-    /// While agents may use AniCraft but it is closed: start it, work headless, or say so
+    /// While agents may use SnipeMotion but it is closed: start it, work headless, or say so
     /// (default: the agent settings, else launch)
     #[arg(long, value_name = "WHEN", value_parser = ["launch", "headless", "error"], conflicts_with = "bridge")]
     pub(crate) when_closed: Option<String>,
     /// A folder the assistant's commands may read from (repeatable); required unless agents are
-    /// on in AniCraft
+    /// on in SnipeMotion
     #[arg(long = "automation-read-root", value_name = "FOLDER", value_parser = non_empty_path)]
     pub(crate) read_root: Vec<PathBuf>,
     /// The one folder the assistant's commands may write to (it may be a read root too); required
-    /// unless agents are on in AniCraft
+    /// unless agents are on in SnipeMotion
     #[arg(long = "automation-write-root", value_name = "FOLDER", value_parser = non_empty_path)]
     pub(crate) write_root: Option<PathBuf>,
-    /// --plugins was given on the command line (not only ANICRAFT_PLUGINS): set by `parse`.
+    /// --plugins was given on the command line (not only SNIPEMOTION_PLUGINS): set by `parse`.
     #[arg(skip)]
     pub(crate) plugins_given: bool,
-    /// Agents may be on for AniCraft when this run started (the AI-MCP flag, or "Let AI
+    /// Agents may be on for SnipeMotion when this run started (the AI-MCP flag, or "Let AI
     /// agents use this window" saved on): set by `parse`.
     #[arg(skip)]
     pub(crate) agents_on: bool,
 }
 
 impl McpArgs {
-    /// Whether this run serves the open window while agents may use AniCraft (the shared live
+    /// Whether this run serves the open window while agents may use SnipeMotion (the shared live
     /// client): agents may be on (the suite's AI-MCP flag, or Let AI agents use this window saved on in
-    /// AniCraft) and nothing asks for a document of its own.
+    /// SnipeMotion) and nothing asks for a document of its own.
     pub(crate) fn live(&self) -> bool {
         let own_document = self.headless || self.bridge.is_some() || self.document.file.is_some() || self.document.sample || self.plugins_given;
         #[cfg(not(target_arch = "wasm32"))]
@@ -544,7 +544,7 @@ fn split(subcommand: &str, sample: bool, inputs: &[OsString], names: &[&str]) ->
 /// Parses the arguments (without the program name). Help and the version come back as errors too,
 /// which print to stdout and exit 0.
 pub(crate) fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
-    let matches = command().try_get_matches_from(std::iter::once(OsString::from("anicraft-cli")).chain(args.iter().cloned()))?;
+    let matches = command().try_get_matches_from(std::iter::once(OsString::from("snipemotion-cli")).chain(args.iter().cloned()))?;
     let mut cli = Cli::from_arg_matches(&matches)?;
     match &mut cli.command {
         Command::Run(run) => {
@@ -578,19 +578,19 @@ pub(crate) fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
             if roots != (true, true) && (roots != (false, false) || !mcp.live()) {
                 return Err(usage_error(
                     "mcp",
-                    "mcp needs both --automation-read-root and --automation-write-root (they are required unless agents are on and mcp serves the open window: in AniCraft, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the ArtCraft Launcher's Settings › AI agents)",
+                    "mcp needs both --automation-read-root and --automation-write-root (they are required unless agents are on and mcp serves the open window: in SnipeMotion, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the ArtCraft Launcher's Settings › AI agents)",
                 ));
             }
             if mcp.when_closed.is_some() && !mcp.live() {
                 return Err(usage_error(
                     "mcp",
-                    "--when-closed is for the open window: it takes no --headless, document, --sample or --plugins, and needs agents on (in AniCraft, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the ArtCraft Launcher's Settings › AI agents)",
+                    "--when-closed is for the open window: it takes no --headless, document, --sample or --plugins, and needs agents on (in SnipeMotion, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the ArtCraft Launcher's Settings › AI agents)",
                 ));
             }
             if let Some(target) = &mcp.bridge {
                 // The variable alone doesn't conflict: only the flag says this run wants plug-ins.
                 if plugins_given {
-                    return Err(usage_error("mcp", "--bridge acts on the open AniCraft window: it takes no --plugins"));
+                    return Err(usage_error("mcp", "--bridge acts on the open SnipeMotion window: it takes no --plugins"));
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 crate::control::parse_bridge_target(target).map_err(|reason| usage_error("mcp", format!("--bridge {target}: {reason}")))?;

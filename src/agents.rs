@@ -1,18 +1,18 @@
 //! Agents in the open window (docs/mcp.md): while the person lets them, agents edit this window.
-//! Without the suite's `AI-MCP` flag that is AniCraft's own consent (Preferences › Agents › Let AI
+//! Without the suite's `AI-MCP` flag that is SnipeMotion's own consent (Preferences › Agents › Let AI
 //! agents use this window); with the flag, the ArtCraft Launcher's switch (Settings › AI agents).
 //!
 //! The switch, the control server with its token and challenge sign-in, and the connection file
-//! `anicraft-cli mcp` finds the window by are craft-libs' (`AgentSwitch`, `AgentLink`). AniCraft
-//! supplies its agent settings (`agents.json` in the settings folder, `anicraft_cli::agents`),
+//! `snipemotion-cli mcp` finds the window by are craft-libs' (`AgentSwitch`, `AgentLink`). SnipeMotion
+//! supplies its agent settings (`agents.json` in the settings folder, `snipemotion_cli::agents`),
 //! answers its own control methods (`hello`, `tools.list`, `tools.call`, as on the `--control`
 //! port) and keeps every agent call inside the agent folders: the folders in the settings, or
-//! `Documents/ArtCraft/Agents/AniCraft` for an empty one. The person's own work is not limited.
+//! `Documents/ArtCraft/Agents/SnipeMotion` for an empty one. The person's own work is not limited.
 //! Calls run in `remote::poll` with the control port's, so they wait for the person's drag the same
 //! way.
 
-use anicraft_cli::{agents as cli_agents, control, mcp};
-use anicraft_engine::access::Roots;
+use snipemotion_cli::{agents as cli_agents, control, mcp};
+use snipemotion_engine::access::Roots;
 use craft_automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
 use craft_automation::control::{ControlChannel, result_reply};
 use craft_ui::runtime::windows::WindowHost;
@@ -26,7 +26,7 @@ pub struct Agents {
     link: AgentLink,
     switch: AgentSwitch,
     settings: AgentSettings,
-    /// AniCraft's own consent (Let AI agents use this window), which counts without the `AI-MCP` flag.
+    /// SnipeMotion's own consent (Let AI agents use this window), which counts without the `AI-MCP` flag.
     connect_agents: bool,
     /// The settings folder, where Let AI agents use this window is saved.
     settings_dir: Option<PathBuf>,
@@ -44,7 +44,7 @@ impl Agents {
     /// `switch` with `settings`.
     pub fn new(settings_dir: Option<PathBuf>, switch: AgentSwitch, settings: AgentSettings) -> Self {
         // i18n-exempt: the version string in the connection file, read by programs
-        let app = format!("AniCraft {}", env!("CARGO_PKG_VERSION"));
+        let app = format!("SnipeMotion {}", env!("CARGO_PKG_VERSION"));
         Self {
             link: AgentLink::new(settings_dir.clone(), app),
             switch,
@@ -92,10 +92,10 @@ impl Agents {
     }
 
     /// Turns Let AI agents use this window on or off and saves it in the settings folder, where
-    /// `anicraft-cli mcp` reads it; the link follows at the next frame. Nothing changes when it
+    /// `snipemotion-cli mcp` reads it; the link follows at the next frame. Nothing changes when it
     /// can't be saved, and the error says why.
     pub fn set_connect_agents(&mut self, on: bool) -> Result<(), String> {
-        let Some(dir) = self.settings_dir.as_deref() else { return Err(tr!("AniCraft has no settings folder.").to_string()) };
+        let Some(dir) = self.settings_dir.as_deref() else { return Err(tr!("SnipeMotion has no settings folder.").to_string()) };
         cli_agents::save_connect_agents(dir, on)?;
         let saved = cli_agents::read_saved(dir);
         self.settings = saved.settings;
@@ -112,7 +112,7 @@ impl Agents {
     /// Brings the link in line with the switch and the settings: the control server starts, moves
     /// or stops, and the agent folders are opened again when something changed.
     pub fn sync(&mut self, ctx: &egui::Context) {
-        // Without the AI-MCP flag, AniCraft's own consent (Let AI agents use this window) lets agents in.
+        // Without the AI-MCP flag, SnipeMotion's own consent (Let AI agents use this window) lets agents in.
         let allowed = self.switch.allows(self.connect_agents);
         let update = self.link.sync(allowed.then_some(&self.settings), &WindowHost::of(ctx));
         if update.stopped {
@@ -156,7 +156,7 @@ impl Agents {
             match req.method.as_str() {
                 "hello" => {
                     let _ =
-                        reply.send(result_reply(Ok(json!({"app": "AniCraft", "version": env!("CARGO_PKG_VERSION"), "protocol": control::PROTOCOL}))));
+                        reply.send(result_reply(Ok(json!({"app": "SnipeMotion", "version": env!("CARGO_PKG_VERSION"), "protocol": control::PROTOCOL}))));
                 }
                 "tools.list" => {
                     let _ = reply.send(result_reply(Ok(mcp::tools())));

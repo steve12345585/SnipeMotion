@@ -1,5 +1,5 @@
 use super::*;
-use anicraft_doc::data::{MAX_CELLS, MAX_COLUMNS, MAX_ROWS};
+use snipemotion_doc::data::{MAX_CELLS, MAX_COLUMNS, MAX_ROWS};
 
 fn names(p: &Parsed) -> Vec<&str> {
     p.columns.iter().map(|c| c.name.as_str()).collect()

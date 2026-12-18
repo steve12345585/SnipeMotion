@@ -70,7 +70,7 @@ most hostile input the app takes from a script.
    ways: `<b>`, `<i>`, `<u>`, `<font face size color letterspacing>` (a size may be relative,
    `+2`), `<a href>`, `<p align>` (justify reads as left), `<br>`, and the entities `&lt;`,
    `&gt;`, `&amp;`, `&quot;`, `&apos;`, `&nbsp;` and numeric ones. It lives in
-   `anicraft_doc::html_text` as two pure functions, `parse` and `write`.
+   `snipemotion_doc::html_text` as two pure functions, `parse` and `write`.
 8. **Reading is a sanitiser.** Nothing of the input is ever kept as markup: a tag outside the
    subset is dropped and its text kept (as Flash does); `<script>` and `<style>` go with their
    content; comments and declarations go; a link that could run script (`javascript:`,
@@ -134,7 +134,7 @@ most hostile input the app takes from a script.
 ### Embedded fonts in the HTML export
 
 18. **Outlines, not font files.** There is no permissive pure-Rust WOFF2 or font-subset encoder
-    in the tree or in craft-libs, so the page cannot carry a font file. It carries what AniCraft
+    in the tree or in craft-libs, so the page cannot carry a font file. It carries what SnipeMotion
     carries everywhere else: outlines. A dynamic field has **Embed**, a list of characters
     (`TextField::embed`, each once, at most 1,024; Properties offers A–Z, a–z, 0–9, punctuation
     and "the characters in this text"). At export the engine reads those characters' glyphs
@@ -164,7 +164,7 @@ most hostile input the app takes from a script.
   limit a field's characters play in Test Movie and in the HTML page, the same in both.
 * A dynamic field can look the same in every browser for the characters the author chose, when
   the font allows it; the page grows by the outlines embedded.
-* `.anicraft` files without the new settings are byte for byte as before: `on_change` and
+* `.snipemotion` files without the new settings are byte for byte as before: `on_change` and
   `embed` are saved only when set, and text on a path keeps its format (its text now keeps
   its line breaks, which older builds drew as spaces).
 * `ScriptHost::lay_out_field` and the script `World` trait each gained a parameter or a method;

@@ -1,6 +1,6 @@
 use super::*;
 use crate::format;
-use anicraft_doc::{ColorTransform, ElementId, Layer, MotionTween, Rgba, SymbolId, evaluate_layer_elements};
+use snipemotion_doc::{ColorTransform, ElementId, Layer, MotionTween, Rgba, SymbolId, evaluate_layer_elements};
 
 fn source() -> Session {
     let mut s = Session::default();
@@ -97,7 +97,7 @@ fn classic_array_timeline_matches_spatial_source_values_and_independent_eases() 
         let animated = at(&s, frame);
         assert_eq!(animated.id, id.1);
         compare_pose(&animated, pose);
-        assert!(matches!(animated.kind.filters().unwrap().last().unwrap().filter, anicraft_doc::Filter::AdjustColor { hue: 35.0, .. }));
+        assert!(matches!(animated.kind.filters().unwrap().last().unwrap().filter, snipemotion_doc::Filter::AdjustColor { hue: 35.0, .. }));
     }
     assert!(evaluate_layer_elements(layer(&s), 49).is_none());
 
@@ -306,7 +306,7 @@ fn an_untimed_extension_can_be_eased_at_the_timing_boundary_after_reopen() {
     let end = at(&s, 48).transform.translation();
     let layer = s.layer_mut(None).unwrap();
     let key = layer.keyframe_mut(0).unwrap();
-    let base = anicraft_doc::Props::of(&key.elements[0]);
+    let base = snipemotion_doc::Props::of(&key.elements[0]);
     assert!(key.motion.as_mut().unwrap().extend_to(72, end + Vec2::new(100.0, 0.0), &base));
     key.duration = 73;
 
@@ -345,8 +345,8 @@ fn circle_motion_follows_signed_arcs_and_full_loops_at_fractional_frames() {
         assert_eq!(motion.tracks.len(), 2);
         assert!(motion.pins.is_empty());
         let path = motion.path.as_ref().unwrap();
-        assert!(path.cmds.iter().skip(1).all(|cmd| matches!(cmd, anicraft_geom::PathCmd::CubicTo(..))));
-        let walk = motion.on_path(&anicraft_doc::Props::of(key.elements.first().unwrap())).unwrap();
+        assert!(path.cmds.iter().skip(1).all(|cmd| matches!(cmd, snipemotion_geom::PathCmd::CubicTo(..))));
+        let walk = motion.on_path(&snipemotion_doc::Props::of(key.elements.first().unwrap())).unwrap();
         assert_eq!(walk.point(0.0), expected.point(0.0));
         assert_eq!(walk.point(48.0), expected.point(1.0));
         for i in 0..=512 {
@@ -364,7 +364,7 @@ fn circle_motion_follows_signed_arcs_and_full_loops_at_fractional_frames() {
 
 #[test]
 fn circle_motion_preserves_the_matrix_and_custom_pivot_and_supports_signed_rotate() {
-    use anicraft_geom::{Affine, Vec2};
+    use snipemotion_geom::{Affine, Vec2};
     for (sweep, rotate, pivot) in [
         (360.0, false, Some(Vec2::new(18.0, -9.0))),
         (360.0, true, None),
@@ -399,7 +399,7 @@ fn circle_motion_preserves_the_matrix_and_custom_pivot_and_supports_signed_rotat
         }
         let motion = layer(&s).keyframes.first().unwrap().motion.as_ref().unwrap();
         if rotate {
-            let keys = &motion.track(anicraft_doc::Property::Rotation).unwrap().keys;
+            let keys = &motion.track(snipemotion_doc::Property::Rotation).unwrap().keys;
             near(keys.last().unwrap().value - keys.first().unwrap().value, sweep);
         }
         assert!(!motion.orient);
@@ -446,8 +446,8 @@ fn radial_exact_affine_survives_native_span_edits_and_round_trip() {
         let mut reopened = Session::new(format::from_json(&saved).unwrap());
         assert_eq!(pose(&reopened, 10), middle);
         let mut path = layer(&reopened).keyframes[0].motion.as_ref().unwrap().path.clone().unwrap();
-        let handle = path.point(1, anicraft_geom::edit::C1).unwrap();
-        assert!(path.set_point(1, anicraft_geom::edit::C1, handle + Vec2::new(0.0, 60.0)));
+        let handle = path.point(1, snipemotion_geom::edit::C1).unwrap();
+        assert!(path.set_point(1, snipemotion_geom::edit::C1, handle + Vec2::new(0.0, 60.0)));
         reopened.execute("motion.set_path", &json!({"frame": 0, "d": path.to_svg()})).unwrap();
         let edited = pose(&reopened, 10);
         assert!(edited.distance(middle) > 0.1);
@@ -609,8 +609,8 @@ fn circle_rotating_an_offset_pivot_requires_an_explicit_change() {
 
 #[test]
 fn circle_motion_tracks_match_the_spatial_sampler_with_independent_eases_and_rotate() {
-    use anicraft_doc::Property;
-    use anicraft_geom::Affine;
+    use snipemotion_doc::Property;
+    use snipemotion_geom::Affine;
 
     for sweep in [360.0, -360.0] {
         let mut s = source();
@@ -700,7 +700,7 @@ fn circle_property_duration_suggestions_and_incompatible_eases_keep_the_preview(
 
 #[test]
 fn circle_gradient_channels_animate_with_constant_ramp_structure_and_short_filter_angles() {
-    use anicraft_doc::{Filter, FilterProp, Property};
+    use snipemotion_doc::{Filter, FilterProp, Property};
 
     let mut s = source();
     s.execute("symbol.set_kind", &json!({"kind":"movie_clip"})).unwrap();
@@ -778,7 +778,7 @@ fn circle_global_distribution_uses_native_arc_length_for_signed_sweeps() {
 
 #[test]
 fn circle_per_segment_distribution_and_property_eases_match_spatial_preview() {
-    use anicraft_doc::Property;
+    use snipemotion_doc::Property;
     for (distribution, transform) in [(true, false), (false, true), (true, true)] {
         let mut s = source();
         s.execute("symbol.set_kind", &json!({"kind":"movie_clip"})).unwrap();
@@ -827,7 +827,7 @@ fn circle_per_segment_distribution_and_property_eases_match_spatial_preview() {
 
 #[test]
 fn circle_distribution_keeps_unrounded_stop_boundaries_and_survives_native_path_edits() {
-    use anicraft_doc::Props;
+    use snipemotion_doc::Props;
 
     let mut s = source();
     let mut p = circle(360.0);
@@ -852,8 +852,8 @@ fn circle_distribution_keeps_unrounded_stop_boundaries_and_survives_native_path_
     }
 
     let mut path = motion.path.clone().unwrap();
-    let handle = path.point(1, anicraft_geom::edit::C1).unwrap();
-    assert!(path.set_point(1, anicraft_geom::edit::C1, handle + Vec2::new(20.0, -35.0)));
+    let handle = path.point(1, snipemotion_geom::edit::C1).unwrap();
+    assert!(path.set_point(1, snipemotion_geom::edit::C1, handle + Vec2::new(20.0, -35.0)));
     reopened.execute("motion.set_path", &json!({"d":path.to_svg()})).unwrap();
     let updated = layer(&reopened).keyframes[0].motion.as_ref().unwrap();
     assert_ne!(updated.path, motion.path);
@@ -866,8 +866,8 @@ fn circle_distribution_keeps_unrounded_stop_boundaries_and_survives_native_path_
 
 #[test]
 fn spiral_cubics_preserve_spatial_geometry_and_angular_timing() {
-    use anicraft_doc::{Property, Props};
-    use anicraft_geom::{PathCmd, walk::cubic_point};
+    use snipemotion_doc::{Property, Props};
+    use snipemotion_geom::{PathCmd, walk::cubic_point};
     for (sweep, offset, drift) in [
         (360.0, 160.0, [0.0, 0.0]),
         (-360.0, -100.0, [0.0, 0.0]),
@@ -946,7 +946,7 @@ fn open_radial_with_no_offset_or_drift_reuses_circle_conversion() {
 
 #[test]
 fn spiral_uses_signed_angular_rotation_and_editable_property_keys() {
-    use anicraft_doc::{Property, Props};
+    use snipemotion_doc::{Property, Props};
     let mut s = source();
     s.execute("symbol.set_kind", &json!({"kind":"movie_clip"})).unwrap();
     s.execute("element.set_filters", &json!({"filters":[{"type":"blur","blur_x":2,"quality":2}]})).unwrap();
@@ -988,7 +988,7 @@ fn spiral_uses_signed_angular_rotation_and_editable_property_keys() {
     assert_eq!(keys.iter().map(|k| (k.frame, k.value)).collect::<Vec<_>>(), [(0, 0.0), (24, 45.0), (48, 90.0)]);
     compare_pose(&at(&s, 12), &at(&reopened, 12));
     let mut path = motion.path.clone().unwrap();
-    let slot = anicraft_geom::edit::C1;
+    let slot = snipemotion_geom::edit::C1;
     let handle = path.point(1, slot).unwrap();
     assert!(path.set_point(1, slot, handle + Vec2::new(20.0, -40.0)));
     reopened.execute("motion.set_path", &json!({"d":path.to_svg()})).unwrap();
@@ -1031,7 +1031,7 @@ fn spiral_unsupported_conversion_and_duration_collisions_keep_the_draft() {
 
 #[test]
 fn spiral_global_easing_keeps_intersections_and_repeated_sections_in_order() {
-    use anicraft_doc::Props;
+    use snipemotion_doc::Props;
 
     for (sweep, drift, revisit) in [(720.0, 600.0, 12), (-1080.0, 0.0, 16)] {
         let mut p = circle(sweep);
@@ -1111,10 +1111,10 @@ fn spiral_per_segment_distribution_and_rotate_follow_spatial_progress_independen
         let mut reopened = Session::new(format::from_json(&format::to_json(&s.doc).unwrap()).unwrap());
         compare_pose(&at(&s, 12), &at(&reopened, 12));
         let key = &layer(&reopened).keyframes[0];
-        let props = anicraft_doc::Props::of(&key.elements[0]);
+        let props = snipemotion_doc::Props::of(&key.elements[0]);
         let original_motion = key.motion.clone().unwrap();
         let mut path = original_motion.path.clone().unwrap();
-        let handle = anicraft_geom::edit::C1;
+        let handle = snipemotion_geom::edit::C1;
         let from = path.point(1, handle).unwrap();
         assert!(path.set_point(1, handle, from + Vec2::new(22.0, -38.0)));
         reopened.execute("motion.set_path", &json!({"d":path.to_svg()})).unwrap();
@@ -1128,7 +1128,7 @@ fn spiral_per_segment_distribution_and_rotate_follow_spatial_progress_independen
 
 #[test]
 fn inward_multi_turn_spirals_hold_or_follow_drift_after_radius_reaches_zero() {
-    use anicraft_geom::Affine;
+    use snipemotion_geom::Affine;
 
     for (drift, ease) in [([0.0, 0.0], Easing::Linear), ([0.0, 0.0], Easing::QuadIn), ([40.0, -30.0], Easing::QuadOut)] {
         let mut s = source();

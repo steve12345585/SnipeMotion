@@ -362,7 +362,7 @@ mod tests {
         assert!(gpx.at(1, 1)[0] > 0.9 && gpx.at(1, 1)[1] > 0.9 && gpx.at(1, 1)[2] < 0.1, "yellow: {:?}", gpx.at(1, 1));
         assert_eq!(image_to_png(gif[..12].to_vec()).err(), Some(ImageError::Unreadable));
 
-        // Formats craft-image-codecs recognizes that AniCraft doesn't import stay UnknownFormat.
+        // Formats craft-image-codecs recognizes that SnipeMotion doesn't import stay UnknownFormat.
         assert_eq!(image_to_png(b"II*\0\x08\0\0\0".to_vec()).err(), Some(ImageError::UnknownFormat));
     }
 }

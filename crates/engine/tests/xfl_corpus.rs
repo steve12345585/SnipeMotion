@@ -16,9 +16,9 @@ mod golden;
 #[path = "../../xfl/tests/support/fla.rs"]
 mod pack;
 
-use anicraft_engine::Session;
-use anicraft_engine::doc::Document;
-use anicraft_engine::text::Fonts;
+use snipemotion_engine::Session;
+use snipemotion_engine::doc::Document;
+use snipemotion_engine::text::Fonts;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
@@ -169,18 +169,18 @@ const PROBES: &[(&str, u32, f32, f32, u32)] = &[
 
 fn import(case: &str) -> Document {
     let dir = corpus().join(case);
-    let read = |p: &str| -> Result<Option<Vec<u8>>, anicraft_xfl::XflError> {
+    let read = |p: &str| -> Result<Option<Vec<u8>>, snipemotion_xfl::XflError> {
         match std::fs::read(dir.join(p)) {
             Ok(b) => Ok(Some(b)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
     };
-    anicraft_xfl::import_with_fonts(&read, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}")).0
+    snipemotion_xfl::import_with_fonts(&read, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}")).0
 }
 
 fn render(doc: &Document, frame: u32) -> (u32, u32, Vec<u8>) {
-    let pm = anicraft_render::render_frame(doc, frame, SCALE).unwrap();
+    let pm = snipemotion_render::render_frame(doc, frame, SCALE).unwrap();
     (pm.width, pm.height, pm.to_rgba8())
 }
 
@@ -240,7 +240,7 @@ fn every_package_opens_with_file_open_and_round_trips_through_the_file_format() 
         let info = s.execute("file.open", &json!({"path": corpus().join(case).display().to_string()})).unwrap_or_else(|e| panic!("{case}: {e}"));
         assert!(info["imported"].is_string(), "{case}: {info}");
         assert!(s.path.is_none(), "an imported document is untitled");
-        let path = dir.join(format!("{case}.anicraft"));
+        let path = dir.join(format!("{case}.snipemotion"));
         // A rerun saves over the last run's file, which asks first (ADR 0004).
         s.execute("file.save", &json!({"path": path.display().to_string(), "confirm": true})).unwrap();
         let mut t = Session::default();
@@ -260,7 +260,7 @@ fn raw_shapes_open_raw_merged_and_unchanged_to_the_eye() {
     for (case, frames) in FRAMES.iter().filter(|(c, _)| !matches!(*c, "text" | "textfields")) {
         let mut s = Session::default();
         let info = s.execute("file.open", &json!({"path": corpus().join(case).display().to_string()})).unwrap_or_else(|e| panic!("{case}: {e}"));
-        let raw = s.doc.scenes.iter().flat_map(|sc| sc.timeline.layers.iter()).chain(s.doc.library.iter().flat_map(|sym| sym.timeline.layers.iter())).flat_map(|l| l.keyframes.iter()).flat_map(|k| k.elements.iter()).filter(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Shape(sh) if sh.merge)).count();
+        let raw = s.doc.scenes.iter().flat_map(|sc| sc.timeline.layers.iter()).chain(s.doc.library.iter().flat_map(|sym| sym.timeline.layers.iter())).flat_map(|l| l.keyframes.iter()).flat_map(|k| k.elements.iter()).filter(|e| matches!(&e.kind, snipemotion_engine::doc::ElementKind::Shape(sh) if sh.merge)).count();
         raw_total += raw;
         // (Keyframes a tween joins keep their shapes as they came.)
         merged_total += info["merged_keyframes"].as_u64().unwrap_or(0);
@@ -306,7 +306,7 @@ fn every_package_opens_from_a_fla_with_the_same_golden_frames() {
         // The goldens (imported without fonts, as they were made), rendered from the .fla in
         // its most unusual layout.
         let fla = pack::pack(&files, &pack::VARIANTS[pack::VARIANTS.len() - 1]);
-        let (doc, _) = anicraft_xfl::import_fla_with_fonts(&fla, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}"));
+        let (doc, _) = snipemotion_xfl::import_fla_with_fonts(&fla, &Fonts::from_faces(Vec::new())).unwrap_or_else(|e| panic!("{case}: {e}"));
         for &f in *frames {
             let (w, h, rgba) = render(&doc, f);
             let golden = corpus().join(case).join("golden").join(format!("frame-{f:03}.png"));
@@ -327,7 +327,7 @@ fn every_package_opens_from_a_fla_with_the_same_golden_frames() {
 /// `file.open`), an upper-case extension, and a file a web browser hands over (`vfs`).
 #[test]
 fn every_entry_point_opens_the_corpus_as_a_fla() {
-    use anicraft_engine::cmds_drop::{DropAction, DropKind, DropTarget, kind_of, route};
+    use snipemotion_engine::cmds_drop::{DropAction, DropKind, DropTarget, kind_of, route};
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("xfl-corpus-entry-points");
     std::fs::create_dir_all(&dir).unwrap();
     for (case, _) in FRAMES {
@@ -363,8 +363,8 @@ fn every_entry_point_opens_the_corpus_as_a_fla() {
         // In a browser the file arrives in memory, on the thread that opens it (ADR 0036).
         let (name, data, want) = (format!("{case}.fla"), bytes.clone(), s.doc.clone());
         std::thread::spawn(move || {
-            anicraft_engine::vfs::use_memory();
-            anicraft_engine::vfs::put(Path::new(&name), data).unwrap();
+            snipemotion_engine::vfs::use_memory();
+            snipemotion_engine::vfs::put(Path::new(&name), data).unwrap();
             let mut w = Session::default();
             w.execute("file.open", &json!({"path": name})).unwrap_or_else(|e| panic!("{name} in a browser: {e}"));
             assert!(w.doc == want, "{name}: opens differently in a browser");
@@ -381,16 +381,16 @@ fn file_open_names_the_sounds_and_videos_that_did_not_come_across() {
     let mut s = Session::default();
     let got = s.execute("file.open", &json!({"path": corpus().join("sounds").display().to_string()})).unwrap();
     assert_eq!(got["named"]["missing sound files"], json!(["lost.wav"]));
-    assert!(got["report"].as_str().unwrap().contains("2 sounds in formats AniCraft can't decode (theme.aif: AIFF; Sounds/loop: Animate's own sound data)"), "{}", got["report"]);
+    assert!(got["report"].as_str().unwrap().contains("2 sounds in formats SnipeMotion can't decode (theme.aif: AIFF; Sounds/loop: Animate's own sound data)"), "{}", got["report"]);
     assert_eq!(s.doc.sounds.len(), 3);
     assert!(s.doc.sounds.iter().all(|x| x.decoded().is_some_and(|d| d.pcm.frames() > 0)), "waveforms ready to draw");
     let got = s.execute("file.open", &json!({"path": corpus().join("video").display().to_string(), "confirm": true})).unwrap();
-    assert_eq!(got["named"]["videos AniCraft can't play"], json!(["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]));
+    assert_eq!(got["named"]["videos SnipeMotion can't play"], json!(["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]));
 }
 
 /// ADR 0009: an import is called by the Animate file it came from, while Save still asks for a
-/// new name, first suggesting an `.anicraft` of the same name beside the original, whether the
-/// XFL folder, the `.xfl` in it or a `.fla` was opened. Saving makes it the `.anicraft` file.
+/// new name, first suggesting an `.snipemotion` of the same name beside the original, whether the
+/// XFL folder, the `.xfl` in it or a `.fla` was opened. Saving makes it the `.snipemotion` file.
 #[test]
 fn an_import_keeps_its_animate_name_and_save_suggests_one_beside_it() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("xfl-corpus-import-name");
@@ -398,8 +398,8 @@ fn an_import_keeps_its_animate_name_and_save_suggests_one_beside_it() {
     let folder = corpus().join("primitives");
     let fla = dir.join("Walk Cycle.v2.FLA");
     std::fs::write(&fla, pack::pack(&pack::package(&folder), &pack::VARIANTS[0])).unwrap();
-    let beside_folder = corpus().join("primitives.anicraft");
-    for (opened, suggested) in [(folder.clone(), beside_folder.clone()), (folder.join("primitives.xfl"), beside_folder), (fla.clone(), dir.join("Walk Cycle.v2.anicraft"))] {
+    let beside_folder = corpus().join("primitives.snipemotion");
+    for (opened, suggested) in [(folder.clone(), beside_folder.clone()), (folder.join("primitives.xfl"), beside_folder), (fla.clone(), dir.join("Walk Cycle.v2.snipemotion"))] {
         let mut s = Session::default();
         let info = s.execute("file.open", &json!({"path": opened.display().to_string()})).unwrap_or_else(|e| panic!("{}: {e}", opened.display()));
         assert_eq!(s.imported.as_ref().map(|i| i.source.as_path()), Some(opened.as_path()), "the document is called by what was opened");
@@ -407,18 +407,18 @@ fn an_import_keeps_its_animate_name_and_save_suggests_one_beside_it() {
         assert!(s.execute("file.save", &json!({})).is_err(), "Save asks for a name");
         assert_eq!(info["imported"], json!(opened.display().to_string()));
         assert_eq!(info["save_as"], json!(suggested.display().to_string()), "{}", opened.display());
-        assert_eq!(anicraft_engine::Import::of(&opened).save_as, suggested);
-        assert_eq!(anicraft_engine::import_package(&opened), if opened == fla { fla.clone() } else { folder.clone() }, "the folder and its .xfl are one document");
+        assert_eq!(snipemotion_engine::Import::of(&opened).save_as, suggested);
+        assert_eq!(snipemotion_engine::import_package(&opened), if opened == fla { fla.clone() } else { folder.clone() }, "the folder and its .xfl are one document");
         // A new document is no longer the import.
         let mut t = Session::default();
         t.execute("file.open", &json!({"path": opened.display().to_string()})).unwrap();
         t.execute("file.new", &json!({"confirm": true})).unwrap();
         assert!(t.imported.is_none() && t.info()["imported"].is_null());
     }
-    // Saved, it is the .anicraft document: the import's name and suggestion are gone.
+    // Saved, it is the .snipemotion document: the import's name and suggestion are gone.
     let mut s = Session::default();
     s.execute("file.open", &json!({"path": fla.display().to_string()})).unwrap();
-    let saved = dir.join("Walk Cycle.v2.anicraft");
+    let saved = dir.join("Walk Cycle.v2.snipemotion");
     s.execute("file.save", &json!({"path": saved.display().to_string(), "confirm": true})).unwrap();
     assert_eq!((s.path.as_deref(), s.imported.as_ref()), (Some(saved.as_path()), None));
     assert!(s.info()["save_as"].is_null());
@@ -440,7 +440,7 @@ fn an_imports_save_suggestion_outlives_changes_to_its_package_on_disk() {
     s.execute("file.open", &json!({"path": xfl.display().to_string()})).unwrap();
     std::fs::remove_file(folder.join("DOMDocument.xml")).unwrap();
     let info = s.info();
-    assert_eq!(info["save_as"], json!(root.join("Walk.v2.anicraft").display().to_string()), "still beside the folder");
+    assert_eq!(info["save_as"], json!(root.join("Walk.v2.snipemotion").display().to_string()), "still beside the folder");
     assert_eq!(info["imported"], json!(xfl.display().to_string()));
     std::fs::remove_dir_all(&root).ok();
 }
@@ -452,15 +452,15 @@ fn an_imports_package_is_the_folder_itself() {
     let primitives = corpus().join("primitives");
     let up = primitives.join("golden").join("..");
     let real = std::fs::canonicalize(&primitives).unwrap();
-    let import = anicraft_engine::Import::of(&up);
-    assert_eq!((import.source.as_path(), import.save_as), (up.as_path(), real.with_file_name("primitives.anicraft")), "beside the folder, not inside it");
+    let import = snipemotion_engine::Import::of(&up);
+    assert_eq!((import.source.as_path(), import.save_as), (up.as_path(), real.with_file_name("primitives.snipemotion")), "beside the folder, not inside it");
     let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("xfl-corpus-nested-package");
     let inner = root.join("outer").join("inner.xfl");
     std::fs::create_dir_all(&inner).unwrap();
     for dir in [root.join("outer"), inner.clone()] {
         std::fs::copy(primitives.join("DOMDocument.xml"), dir.join("DOMDocument.xml")).unwrap();
     }
-    assert_eq!(anicraft_engine::import_package(&inner), inner, "a folder is never the .xfl file of the one around it");
-    assert_eq!(anicraft_engine::Import::of(&inner).save_as, root.join("outer").join("inner.xfl.anicraft"));
+    assert_eq!(snipemotion_engine::import_package(&inner), inner, "a folder is never the .xfl file of the one around it");
+    assert_eq!(snipemotion_engine::Import::of(&inner).save_as, root.join("outer").join("inner.xfl.snipemotion"));
     std::fs::remove_dir_all(&root).ok();
 }

@@ -1,9 +1,9 @@
-//! AniCraft desktop app.
+//! SnipeMotion desktop app.
 //!
 //! ```text
-//! anicraft [file.anicraft] [--screenshot out.png] [--renderer wgpu|gl] [--open <panel>]
+//! snipemotion [file.snipemotion] [--screenshot out.png] [--renderer wgpu|gl] [--open <panel>]
 //!          [--theme dark|light|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo]
-//! anicraft --version
+//! snipemotion --version
 //! ```
 //! `--screenshot` starts normally, draws ~120 frames, saves the window as PNG and exits.
 //!
@@ -12,7 +12,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 // Release builds are Windows GUI programs, so no console window opens beside the app (the
 // packaging checks the PE subsystem, ADR 0026). Debug builds keep the console for logs; the
-// headless front end is anicraft-cli.
+// headless front end is snipemotion-cli.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 // The browser build leaves out what only the desktop has (screenshot runs, the recovery folder,
 // window chrome, `--open` panels); that code stays compiled for it but unused (ADR 0036).
@@ -132,7 +132,7 @@ mod xform;
 mod workspaces_window;
 
 #[cfg(not(target_arch = "wasm32"))]
-use anicraft_engine::Session;
+use snipemotion_engine::Session;
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Write as _;
 #[cfg(not(target_arch = "wasm32"))]
@@ -142,7 +142,7 @@ use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, PartialEq)]
 enum Opened {
-    /// Nothing to report (no file, or an AniCraft document).
+    /// Nothing to report (no file, or an SnipeMotion document).
     Quiet,
     /// The import report of an Animate document.
     Imported(String),
@@ -156,7 +156,7 @@ enum Opened {
 /// to go nowhere and a double-clicked document seemed to open as the sample).
 #[cfg(not(target_arch = "wasm32"))]
 fn open_session(file: Option<&Path>) -> (Session, Opened) {
-    let Some(p) = file else { return (Session::new(anicraft_engine::doc::sample::demo()), Opened::Quiet) };
+    let Some(p) = file else { return (Session::new(snipemotion_engine::doc::sample::demo()), Opened::Quiet) };
     let mut s = Session::default();
     match s.execute("file.open", &serde_json::json!({"path": p.display().to_string()})) {
         Ok(v) => match v.get("report").and_then(|r| r.as_str()) {
@@ -168,7 +168,7 @@ fn open_session(file: Option<&Path>) -> (Session, Opened) {
         },
         Err(e) => {
             startup::line(&format!("could not open {}: {e}; starting with the sample", p.display()));
-            (Session::new(anicraft_engine::doc::sample::demo()), Opened::Failed(crate::recent::display_name(p), e.to_string()))
+            (Session::new(snipemotion_engine::doc::sample::demo()), Opened::Failed(crate::recent::display_name(p), e.to_string()))
         }
     }
 }
@@ -213,7 +213,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
     });
     // The embedded interface font joins the text library before anything lays text out:
     // opening an Animate document from the command line lays its text out right here.
-    anicraft_engine::text::Fonts::register(theme::embedded_fonts());
+    snipemotion_engine::text::Fonts::register(theme::embedded_fonts());
     // `--lang` before the window exists, so its first status line is in that language too.
     i18n::force(look.lang.as_deref());
     let (session, report) = open_session(file);
@@ -225,7 +225,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
         platform::name(),
         options,
         Box::new(move |cc| {
-            // A document the system hands over while AniCraft is idle wakes it (ADR 0062).
+            // A document the system hands over while SnipeMotion is idle wakes it (ADR 0062).
             platform::wake_on_requests(&cc.egui_ctx);
             startup::log_adapter(cc.wgpu_render_state.as_ref());
             let starting_fresh = file_given.is_none() && shot.is_none();
@@ -233,7 +233,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
             // The previous Nightly session did not finish, or this window cannot record its own:
             // said once, in the status bar, as the recovery notes are.
             if nightly.previous_unclean {
-                a.status_err(tr!("The previous AniCraft Nightly session did not finish normally. The start-up log in Preferences › About says what it did last; no report has been sent."));
+                a.status_err(tr!("The previous SnipeMotion Nightly session did not finish normally. The start-up log in Preferences › About says what it did last; no report has been sent."));
                 // The status bar holds one line, and a document's own report below replaces this one
                 // before the first frame: only a start with nothing to add counts as having said it.
                 if matches!(report, Opened::Quiet) {
@@ -241,7 +241,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
                 }
             } else if nightly.health_warning {
                 a.status_err(tr!(
-                    "AniCraft Nightly could not record its session health in its profile. You can still edit, but an abnormal exit is not noticed."
+                    "SnipeMotion Nightly could not record its session health in its profile. You can still edit, but an abnormal exit is not noticed."
                 ));
             }
             // macOS has no code path after `run_native`: a clean quit finishes here.
@@ -278,7 +278,7 @@ fn run(attempt: startup::Attempt, file: Option<&Path>, shot: Option<PathBuf>, op
             a.open_panel(open.as_deref());
             match report {
                 // An imported document says what came across, as opening it from the menu does.
-                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as an SnipeMotion document.", report = r)),
                 Opened::Failed(name, e) => a.status_err(tr!("Could not open {name}: {e}", name = name, e = e)),
                 Opened::Quiet => {}
             }
@@ -295,7 +295,7 @@ fn main() {
 }
 
 /// What the command line asks for. A plain argument is the document to open: how Windows
-/// (`"%1"` in the MSI's file association) and Linux (`Exec=anicraft %f` in the desktop entry)
+/// (`"%1"` in the MSI's file association) and Linux (`Exec=snipemotion %f` in the desktop entry)
 /// hand over a double-clicked document. macOS sends it as an Apple Event instead (ADR 0062).
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Debug, Default, PartialEq)]
@@ -331,7 +331,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             // i18n-exempt: a console message
             "--open" => out.open = Some(args.next().filter(|value| !value.starts_with('-')).ok_or("--open needs a panel name")?),
             // i18n-exempt: a console message
-            "--control" => out.control = Some(anicraft_cli::control::parse_port(&args.next().unwrap_or_default()).map_err(|e| format!("--control: {e}"))?),
+            "--control" => out.control = Some(snipemotion_cli::control::parse_port(&args.next().unwrap_or_default()).map_err(|e| format!("--control: {e}"))?),
             // i18n-exempt: a console message
             "--renderer" => out.renderer = Some(args.next().filter(|value| !value.starts_with('-')).ok_or("--renderer needs a renderer name")?),
             "--shot-width" => match args.next().and_then(|s| s.parse::<u32>().ok()) {
@@ -382,24 +382,24 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
 /// `--help` (the console's text, in English).
 #[cfg(not(target_arch = "wasm32"))]
 // i18n-exempt: the --help console text
-const HELP: &str = "anicraft [file.anicraft|file.fla|file.xfl] [--version] [--screenshot out.png [--shot-width <px>]] [--renderer gl|wgpu|vulkan|dx12|metal] [--theme dark|light|high-contrast|<file>.json] [--check-theme <file>.json] [--scale <percent>] [--lang <code>|auto|pseudo] [--control <port>] [--open palette|shortcuts|helpbone|lastscene|start|drop|droplibrary|select|selectzoom|about|files|confirm|transform|shapecommands|expandfill|softenfill|tracebitmap|docsettings|origins|pivot|layeropacity|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|rulers|editguides|editgrid|symboledit|groups|combine|nineslice|nineslicedit|brush|brushing|polystar|paintinside|drawingedit|shapeenvelope|distort|primitives|primitivetool|magicwand|polygonlasso|advancedsmooth|brushlibrary|brushcurve|paintbrush|eraser|erasing|erasemerge|tiltbrush|eyedropper|pen|frames|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|bones|springbones|shapebones|shapeweights|mixedbones|layerdepth|layerdepthview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testmovieinside|testscript|textfields|testtext|htmltext|embedfield|richtext|softmask|pathtext|pathedit|button|testhits|exporthtml|publish|publishreport|publishanim|sound|envelope|soundtrim|ease|easepreset|plugineases|pluginexport|pluginexportwindow|library|librarymenu|libraryfolders|colour|layerprops|frameview|layercolour|timelinepolish|layerselect|dock|dockicons|floattabs|docknarrow|workspaces|animator|designer|gradient|gradientbucket|swatches|swatchpanel|video|videoimport|datachart|datatable|framepicker|layereffects|layerpropsmany]\n\
-     --renderer   the window's graphics (also ANICRAFT_RENDERER); default automatic, falling back to OpenGL\n\
+const HELP: &str = "snipemotion [file.snipemotion|file.fla|file.xfl] [--version] [--screenshot out.png [--shot-width <px>]] [--renderer gl|wgpu|vulkan|dx12|metal] [--theme dark|light|high-contrast|<file>.json] [--check-theme <file>.json] [--scale <percent>] [--lang <code>|auto|pseudo] [--control <port>] [--open palette|shortcuts|helpbone|lastscene|start|drop|droplibrary|select|selectzoom|about|files|confirm|transform|shapecommands|expandfill|softenfill|tracebitmap|docsettings|origins|pivot|layeropacity|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|rulers|editguides|editgrid|symboledit|groups|combine|nineslice|nineslicedit|brush|brushing|polystar|paintinside|drawingedit|shapeenvelope|distort|primitives|primitivetool|magicwand|polygonlasso|advancedsmooth|brushlibrary|brushcurve|paintbrush|eraser|erasing|erasemerge|tiltbrush|eyedropper|pen|frames|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|bones|springbones|shapebones|shapeweights|mixedbones|layerdepth|layerdepthview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testmovieinside|testscript|textfields|testtext|htmltext|embedfield|richtext|softmask|pathtext|pathedit|button|testhits|exporthtml|publish|publishreport|publishanim|sound|envelope|soundtrim|ease|easepreset|plugineases|pluginexport|pluginexportwindow|library|librarymenu|libraryfolders|colour|layerprops|frameview|layercolour|timelinepolish|layerselect|dock|dockicons|floattabs|docknarrow|workspaces|animator|designer|gradient|gradientbucket|swatches|swatchpanel|video|videoimport|datachart|datatable|framepicker|layereffects|layerpropsmany]\n\
+     --renderer   the window's graphics (also SNIPEMOTION_RENDERER); default automatic, falling back to OpenGL\n\
      --theme      a built-in look, or a theme file of your own, for this run only\n\
      --check-theme  says whether a theme file would be used (exit 0) or why it is refused (exit 1)\n\
      --open       shows a panel at start (try --open array with --screenshot)\n\
      --shot-width scales the screenshot down to this width (the user guide's pictures)\n\
-     ANICRAFT_STAGE_RENDERER=gpu|cpu  stage renderer (default gpu, falling back to cpu; ADR 0032)\n\
+     SNIPEMOTION_STAGE_RENDERER=gpu|cpu  stage renderer (default gpu, falling back to cpu; ADR 0032)\n\
      --theme      the interface palette for this run (not saved)\n\
      --scale      the interface scale for this run, 75 to 200 (not saved)\n\
      --lang       the interface language for this run (not saved); pseudo tests the layout\n\
      --control    lets an assistant edit this window live through a port on this computer\n\
-                  (also ANICRAFT_CONTROL_PORT; 9878 by convention; see docs/control-protocol.md)\n\
-     Headless use: anicraft-cli --help";
+                  (also SNIPEMOTION_CONTROL_PORT; 9878 by convention; see docs/control-protocol.md)\n\
+     Headless use: snipemotion-cli --help";
 
 /// The version `--version`, About and the Launcher's check print.
 #[cfg(not(target_arch = "wasm32"))]
 fn version_line() -> String {
-    let built = env!("ANICRAFT_BUILT_VERSION");
+    let built = env!("SNIPEMOTION_BUILT_VERSION");
     match build_flavor::COMPILED {
         build_flavor::BuildFlavor::NightlyV1 => build_flavor::version(build_flavor::BuildFlavor::NightlyV1, built),
         build_flavor::BuildFlavor::Stable => format!("{built} ({})", app::RELEASE_STAGE),
@@ -425,17 +425,17 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// show it on. macOS gets the console line only (`refusal_dialog`).
 #[cfg(not(target_arch = "wasm32"))]
 fn report_launch_profile_error(error: &str) {
-    eprintln!("AniCraft launch profile: {error}");
+    eprintln!("SnipeMotion launch profile: {error}");
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_process_identity() {
-            eprintln!("AniCraft launch profile: {error}");
+            eprintln!("SnipeMotion launch profile: {error}");
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title(tr!("AniCraft Nightly"))
+            .set_title(tr!("SnipeMotion Nightly"))
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -454,7 +454,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
         && argv.len() == 1
         && argv.first().is_some_and(|arg| arg == "--version" || arg == "-V")
     {
-        let _ = writeln!(std::io::stdout(), "AniCraft {}", version_line()); // i18n-exempt: console text
+        let _ = writeln!(std::io::stdout(), "SnipeMotion {}", version_line()); // i18n-exempt: console text
         return None;
     }
     let early = launch_profile::prepare_launch(build_flavor::COMPILED, argv).unwrap_or_else(|error| {
@@ -464,7 +464,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // Plain `--version` / `-V`, or the Launcher's `--launch-profile nightly-v1 --profile-root
     // <dir> -- --version`: answered before root validation, process identity, IPC or any window.
     if early.is_version_query() {
-        let _ = writeln!(std::io::stdout(), "AniCraft {}", version_line()); // i18n-exempt: console text
+        let _ = writeln!(std::io::stdout(), "SnipeMotion {}", version_line()); // i18n-exempt: console text
         return None;
     }
     let identity = if early.profile.is_nightly() { platform::LaunchIdentity::NightlyV1 } else { platform::LaunchIdentity::Stable };
@@ -475,16 +475,16 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     Some(early.passthrough_args)
 }
 
-/// `--control <port>` or `ANICRAFT_CONTROL_PORT`; a bad port stops the start, before a window.
+/// `--control <port>` or `SNIPEMOTION_CONTROL_PORT`; a bad port stops the start, before a window.
 #[cfg(not(target_arch = "wasm32"))]
 fn control_port(flag: Option<u16>) -> Option<u16> {
     match flag {
         Some(p) => Some(p),
-        None => match std::env::var(anicraft_cli::control::PORT_ENV).ok().filter(|v| !v.trim().is_empty()) {
-            Some(v) => match anicraft_cli::control::parse_port(&v) {
+        None => match std::env::var(snipemotion_cli::control::PORT_ENV).ok().filter(|v| !v.trim().is_empty()) {
+            Some(v) => match snipemotion_cli::control::parse_port(&v) {
                 Ok(p) => Some(p),
                 Err(e) => {
-                    eprintln!("{}: {e}", anicraft_cli::control::PORT_ENV);
+                    eprintln!("{}: {e}", snipemotion_cli::control::PORT_ENV);
                     std::process::exit(2);
                 }
             },
@@ -517,11 +517,11 @@ fn main() -> eframe::Result {
                 words.push(word);
             }
             // After `--` every word is a file: one that is not Unicode is said and skipped.
-            Err(what) if after_delimiter => eprintln!("AniCraft could not read a file name on the command line: {what:?}"), // i18n-exempt: a console message
+            Err(what) if after_delimiter => eprintln!("SnipeMotion could not read a file name on the command line: {what:?}"), // i18n-exempt: a console message
             // Before it the word could be an option or its value: dropping it would hand the next
             // word to the wrong option (a file name read as `--screenshot`'s output, say).
             Err(what) => {
-                eprintln!("AniCraft cannot read an option or its value that is not Unicode: {what:?}"); // i18n-exempt: a console message
+                eprintln!("SnipeMotion cannot read an option or its value that is not Unicode: {what:?}"); // i18n-exempt: a console message
                 std::process::exit(2);
             }
         }
@@ -535,7 +535,7 @@ fn main() -> eframe::Result {
     };
     match args.print {
         Some(Print::Version) => {
-            println!("AniCraft {}", version_line());
+            println!("SnipeMotion {}", version_line());
             return Ok(());
         }
         Some(Print::Help) => {
@@ -547,7 +547,7 @@ fn main() -> eframe::Result {
             // used, 1 with the reason when it is refused.
             match theme_file::read(&file) {
                 Ok(t) => {
-                    println!("{}: a theme AniCraft can use (base: {})", file.display(), theme_file::base_name(t.base)); // i18n-exempt: a console message
+                    println!("{}: a theme SnipeMotion can use (base: {})", file.display(), theme_file::base_name(t.base)); // i18n-exempt: a console message
                     for n in &t.notes {
                         println!("  low contrast, not refused: {} is {:.2}:1 (3:1 or more reads better)", n.pair, n.ratio); // i18n-exempt: a console message
                     }
@@ -577,8 +577,8 @@ fn main() -> eframe::Result {
     // just whether the last session finished. Stable passes no root and touches nothing.
     let (nightly_record, health_warning) = match nightly_session::Session::begin_with_health(
         launch_profile::current().root(),
-        env!("ANICRAFT_BUILT_VERSION"),
-        Some(env!("ANICRAFT_BUILD_SHA")),
+        env!("SNIPEMOTION_BUILT_VERSION"),
+        Some(env!("SNIPEMOTION_BUILD_SHA")),
     ) {
         Ok(state) => state,
         Err(error) => {
@@ -691,22 +691,22 @@ mod args_tests {
                 assert_eq!(parse_args(args.iter().map(|arg| arg.to_string())).unwrap_err(), expected, "{args:?}");
             }
         }
-        let a = parse(&["--open", "testmovie", "--renderer", "wgpu", "walk.anicraft"]);
+        let a = parse(&["--open", "testmovie", "--renderer", "wgpu", "walk.snipemotion"]);
         assert_eq!((a.open.as_deref(), a.renderer.as_deref()), (Some("testmovie"), Some("wgpu")));
-        assert_eq!(a.file, Some(PathBuf::from("walk.anicraft")));
+        assert_eq!(a.file, Some(PathBuf::from("walk.snipemotion")));
     }
 
     /// Windows (`"%1"`) and Linux (`%f`) hand a double-clicked document over as the one plain
     /// argument, spaces and all; it opens through `file.open`, as File › Open does.
     #[test]
     fn a_double_clicked_document_arrives_on_the_command_line_and_opens() {
-        for path in [r"C:\Users\Ana Lima\My Films\walk cycle.anicraft", "/home/ana/Films/old scene.fla", "/home/ana/Films/Scene/DOMDocument.xfl", "relative.anicraft"] {
+        for path in [r"C:\Users\Ana Lima\My Films\walk cycle.snipemotion", "/home/ana/Films/old scene.fla", "/home/ana/Films/Scene/DOMDocument.xfl", "relative.snipemotion"] {
             assert_eq!(parse(&[path]).file, Some(PathBuf::from(path)), "{path}");
         }
         // The process serial number older macOS added is not a file.
         assert_eq!(parse(&["-psn_0_1234567"]).file, None);
-        let a = parse(&["walk.anicraft", "--screenshot", "shots/x.png", "--open", "testmovie"]);
-        assert_eq!((a.file, a.shot, a.open.as_deref()), (Some(PathBuf::from("walk.anicraft")), Some(PathBuf::from("shots/x.png")), Some("testmovie")));
+        let a = parse(&["walk.snipemotion", "--screenshot", "shots/x.png", "--open", "testmovie"]);
+        assert_eq!((a.file, a.shot, a.open.as_deref()), (Some(PathBuf::from("walk.snipemotion")), Some(PathBuf::from("shots/x.png")), Some("testmovie")));
         assert!(parse_args(["--scale".to_string(), "lots".to_string()]).is_err());
         assert!(parse_args(["--screenshot".to_string()]).is_err());
         assert_eq!(parse(&["--screenshot", "a.png", "--shot-width", "1200"]).look.shot_width, Some(1200));
@@ -723,10 +723,10 @@ mod args_tests {
         assert_eq!((parse(&["--"]).file, parse(&["--"]).print), (None, None));
         let flag_named_file = parse(&["--", "--version"]);
         assert_eq!((flag_named_file.file, flag_named_file.print), (Some(PathBuf::from("--version")), None));
-        assert_eq!(parse(&["--", "a.anicraft"]).file, Some(PathBuf::from("a.anicraft")));
+        assert_eq!(parse(&["--", "a.snipemotion"]).file, Some(PathBuf::from("a.snipemotion")));
         // Files on both sides of the delimiter open in the order the plain arguments always took:
         // the last one named is the one that is opened.
-        assert_eq!(parse(&["--", "a.anicraft", "--other.anicraft"]).file, Some(PathBuf::from("--other.anicraft")));
+        assert_eq!(parse(&["--", "a.snipemotion", "--other.snipemotion"]).file, Some(PathBuf::from("--other.snipemotion")));
         assert_eq!(parse(&["--screenshot", "shot.png", "--"]).file, None);
         // `--control <port>` (ADR 0104): a port from 1 to 65535, or an error before any window.
         assert_eq!(parse(&["--control", "9878"]).control, Some(9878));
@@ -734,21 +734,21 @@ mod args_tests {
             assert!(parse_args(bad.iter().map(|a| a.to_string())).is_err(), "{bad:?}");
         }
         // And the file opens: the session starts with it, not the sample.
-        let dir = std::env::temp_dir().join(format!("anicraft-shell-args-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-shell-args-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("walk cycle.anicraft");
-        let mut s = Session::new(anicraft_engine::doc::sample::interactive());
+        let path = dir.join("walk cycle.snipemotion");
+        let mut s = Session::new(snipemotion_engine::doc::sample::interactive());
         s.execute("file.save", &serde_json::json!({"path": path.display().to_string()})).unwrap();
         let file = parse(&[&path.display().to_string()]).file;
         let (opened, _) = open_session(file.as_deref());
         assert_eq!(opened.path.as_deref(), Some(path.as_path()));
         assert!(opened.doc == s.doc, "the document on the command line, not the sample");
         // A file that isn't there: the sample, never a crash.
-        let (fallback, said) = open_session(Some(&dir.join("missing.anicraft")));
+        let (fallback, said) = open_session(Some(&dir.join("missing.snipemotion")));
         assert!(fallback.path.is_none());
         // #226: and the window says why (a release build has no console to print it on).
-        assert!(matches!(&said, Opened::Failed(name, why) if name == "missing.anicraft" && !why.is_empty()), "{said:?}");
-        // An Animate document double-clicked or opened with AniCraft imports, with its report.
+        assert!(matches!(&said, Opened::Failed(name, why) if name == "missing.snipemotion" && !why.is_empty()), "{said:?}");
+        // An Animate document double-clicked or opened with SnipeMotion imports, with its report.
         let xfl = Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/xfl/tests/corpus/shapes/shapes.xfl");
         let (imported, said) = open_session(Some(&xfl));
         assert!(matches!(said, Opened::Imported(_)), "{said:?}");

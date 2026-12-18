@@ -14,8 +14,8 @@
 use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::theme::{T, Type, text, to_color32, with_type};
-use anicraft_engine::ArrayPropertyStop;
-use anicraft_engine::doc::{ElementKind, GradientStop, MAX_FOCAL, MAX_GRADIENT_STOPS, Paint, Rgba, Spread, ramp_at};
+use snipemotion_engine::ArrayPropertyStop;
+use snipemotion_engine::doc::{ElementKind, GradientStop, MAX_FOCAL, MAX_GRADIENT_STOPS, Paint, Rgba, Spread, ramp_at};
 use egui::{Id, Key, Rect, Response, Sense, Stroke, StrokeKind, Role, pos2, vec2};
 use serde_json::{Value, json};
 
@@ -250,7 +250,7 @@ fn gradient_swatches(ui: &mut egui::Ui, paint: Option<&Paint>) -> Option<FillEdi
     const CELL: f32 = 16.0;
     const PER_ROW: usize = 16;
     let all = crate::swatches_panel::for_pickers(ui.ctx());
-    let grads: Vec<&anicraft_engine::doc::Swatch> = all.iter().filter(|s| s.paint.is_gradient()).take(PER_ROW * 2).collect();
+    let grads: Vec<&snipemotion_engine::doc::Swatch> = all.iter().filter(|s| s.paint.is_gradient()).take(PER_ROW * 2).collect();
     if grads.is_empty() {
         return None;
     }
@@ -635,7 +635,7 @@ fn paint_gradient_strip(p: &egui::Painter, strip: Rect, colour_at: impl Fn(f32) 
 mod tests {
     use super::*;
     use crate::app::Tool;
-    use anicraft_engine::geom::Vec2;
+    use snipemotion_engine::geom::Vec2;
     use std::path::PathBuf;
 
     fn stop(offset: f32, c: u32) -> GradientStop {
@@ -698,7 +698,7 @@ mod tests {
 
     #[test]
     fn a_property_stop_inherits_before_between_and_after_existing_stops() {
-        use anicraft_engine::doc::Easing;
+        use snipemotion_engine::doc::Easing;
         let mut first = PropertyStop::new(0, 0.2, 0.75);
         first.value.outbound = Some(Easing::QuadOut);
         let mut last = PropertyStop::new(1, 0.8, 0.5);
@@ -778,7 +778,7 @@ mod tests {
         use egui::accesskit::{Action, ActionRequest, TreeId};
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(PathBuf::from("unused.png")));
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 40, "h": 30, "fill": "#ff0000", "stroke": null}));
         app.run("paint.set_fill", json!({"type": "linear", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 0.5, "color": "#00ff00"}, {"offset": 1, "color": "#0000ff"}]}));
         app.open_fill_swatch = true;
@@ -825,7 +825,7 @@ mod tests {
         if let Paint::Radial { focal, .. } = &mut radial {
             *focal = 0.4;
         }
-        for p in [None, Some(Paint::Solid(Rgba::hex(0x3d8bfd))), Some(Paint::linear(Vec2::ZERO, Vec2::new(10.0, 0.0), two)), Some(radial), Some(Paint::Bitmap { bitmap: anicraft_engine::doc::BitmapId(7), repeat: true, matrix: anicraft_engine::geom::Affine::IDENTITY })] {
+        for p in [None, Some(Paint::Solid(Rgba::hex(0x3d8bfd))), Some(Paint::linear(Vec2::ZERO, Vec2::new(10.0, 0.0), two)), Some(radial), Some(Paint::Bitmap { bitmap: snipemotion_engine::doc::BitmapId(7), repeat: true, matrix: snipemotion_engine::geom::Affine::IDENTITY })] {
             assert_eq!(picker_once(p.as_ref(), &bitmaps), None, "{p:?}");
         }
     }
@@ -833,7 +833,7 @@ mod tests {
     #[test]
     fn edits_from_the_picker_reach_the_swatch_and_the_selection() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(PathBuf::from("unused.png")));
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 100, "h": 80, "fill": "#ff0000", "stroke": null}));
         app.tool = Tool::Select;
         assert!(matches!(current(&app), (Paint::Solid(_), true)));
@@ -877,7 +877,7 @@ mod tests {
     fn a_fill_keeps_its_alpha_and_the_picker_names_it() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(PathBuf::from("unused.png")));
         app.run("draw.rect", json!({"x": 10, "y": 10, "w": 40, "h": 30, "fill": "#ff000080", "stroke": null}));
         let Paint::Solid(c) = current(&app).0 else { panic!("a solid fill"); };
         assert!((c.a - 128.0 / 255.0).abs() < 1e-3, "{c:?}");
@@ -902,8 +902,8 @@ mod tests {
     /// the tool's fill swatch holds a solid colour (#626).
     #[test]
     fn adding_a_stop_to_a_selected_radial_fill_keeps_it_radial() {
-        use anicraft_engine::doc::{ColorEffect, Element, ElementId, Shape};
-        use anicraft_engine::geom::{Affine, Path};
+        use snipemotion_engine::doc::{ColorEffect, Element, ElementId, Shape};
+        use snipemotion_engine::geom::{Affine, Path};
         use egui::accesskit::{Node, TreeUpdate};
         use egui::{Event, PointerButton, Pos2};
         use std::sync::Arc;
@@ -911,7 +911,7 @@ mod tests {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         crate::theme::apply(&ctx);
-        let mut s = anicraft_engine::Session::default();
+        let mut s = snipemotion_engine::Session::default();
         let original = vec![stop(0.0, 0xfffbe0), stop(0.6, 0xffd36b), stop(1.0, 0xffa94d)];
         let sun_shape = Shape::filled(Path::ellipse(0.0, 0.0, 90.0, 90.0), Paint::radial(Vec2::ZERO, 90.0, original.clone()));
         let sun_id = ElementId(s.doc.alloc_id());

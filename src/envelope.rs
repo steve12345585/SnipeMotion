@@ -15,9 +15,9 @@ use crate::a11y::Named;
 use crate::app::App;
 use crate::icons::Icon;
 use crate::theme::{T, Type, font, text, with_type};
-use anicraft_engine::doc::audio::{Peaks, Voice, VoiceKind};
-use anicraft_engine::doc::sound::{MAX_ENVELOPE_POINTS, MAX_ENVELOPE_SECONDS, clean_points, frame_start};
-use anicraft_engine::doc::{EnvelopePoint, FrameSound, LayerId, Sound, SoundEffect, SoundId};
+use snipemotion_engine::doc::audio::{Peaks, Voice, VoiceKind};
+use snipemotion_engine::doc::sound::{MAX_ENVELOPE_POINTS, MAX_ENVELOPE_SECONDS, clean_points, frame_start};
+use snipemotion_engine::doc::{EnvelopePoint, FrameSound, LayerId, Sound, SoundEffect, SoundId};
 use egui::{Align2, Rect, Sense, Stroke, Role, pos2, vec2};
 use serde_json::json;
 use std::sync::Arc;
@@ -433,7 +433,7 @@ fn body(app: &mut App, ed: &mut EnvelopeEditor, ui: &mut egui::Ui, t: &Target) {
 
 /// Why the sound is heard for as long as it is.
 fn heard_reason(fs: &FrameSound, span: u32, rest: u32) -> String {
-    use anicraft_engine::doc::SoundSync;
+    use snipemotion_engine::doc::SoundSync;
     match (fs.sync, fs.looping) {
         (SoundSync::Stream, true) => trn!("a stream looping over its {n}-frame span", "a stream looping over its {n}-frame span", span),
         (SoundSync::Stream, false) => trn!("a stream, within its {n}-frame span", "a stream, within its {n}-frame span", span),

@@ -2,8 +2,8 @@
 
 use crate::Session;
 use crate::cmds_erase::measure_els;
-use anicraft_doc::{Bitmap, BitmapId, Document, Element, ElementKind, Paint};
-use anicraft_geom::{PathCmd, Vec2};
+use snipemotion_doc::{Bitmap, BitmapId, Document, Element, ElementKind, Paint};
+use snipemotion_geom::{PathCmd, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ fn err(s: &mut Session, id: &str, p: Value) -> String {
     s.execute(id, &p).expect_err("refused").to_string()
 }
 
-fn shape(e: &Element) -> &anicraft_doc::Shape {
+fn shape(e: &Element) -> &snipemotion_doc::Shape {
     match &e.kind {
         ElementKind::Shape(sh) => sh,
         other => panic!("not a shape: {other:?}"),
@@ -25,7 +25,7 @@ fn shape(e: &Element) -> &anicraft_doc::Shape {
 /// The area of an element's outline on the stage.
 fn area(e: &Element) -> f64 {
     let loops: Vec<Vec<Vec2>> = shape(e).path.flatten(&e.transform, 0.005).into_iter().map(|p| p.points).collect();
-    anicraft_geom::polygons::area(&loops).abs()
+    snipemotion_geom::polygons::area(&loops).abs()
 }
 
 // ----- Distort ----------------------------------------------------------------------------------
@@ -91,9 +91,9 @@ fn distort_maps_a_gradient_exactly_or_says_it_stayed() {
     let skew = [[30.0, 0.0], [180.0, 10.0], [160.0, 90.0], [10.0, 80.0]];
     let r = run(&mut s, "modify.distort_move", json!({"corners": skew}));
     assert_eq!((r["exact"].as_bool(), r["fills_kept"].as_u64()), (Some(true), Some(0)), "{r}");
-    let rest = anicraft_geom::Rect::new(10.0, 20.0, 110.0, 70.0);
+    let rest = snipemotion_geom::Rect::new(10.0, 20.0, 110.0, 70.0);
     let quad = skew.map(|[x, y]| Vec2::new(x, y));
-    let xf = anicraft_geom::envelope::quad_affine(&rest, &quad, 0.01).expect("a parallelogram");
+    let xf = snipemotion_geom::envelope::quad_affine(&rest, &quad, 0.01).expect("a parallelogram");
     assert!(gradient_start(&s).distance(xf.apply(before)) < 1e-2, "{:?} vs {:?}", gradient_start(&s), xf.apply(before));
     assert!(before.distance(xf.apply(before)) > 5.0, "the test's matrix moves the gradient");
     // A taper is no matrix: the gradient is where it was before any of this.
@@ -237,7 +237,7 @@ fn the_wand_follows_a_turned_bitmap() {
     assert_eq!(r["pixels"], 400, "{r}");
     assert!((selected_area(&s) - 1600.0).abs() < 32.0, "{}", selected_area(&s));
     let sel = selected(&s);
-    let bounds = sel.iter().fold(anicraft_geom::Rect::EMPTY, |r, e| r.union(&s.element_bounds(e.id)));
+    let bounds = sel.iter().fold(snipemotion_geom::Rect::EMPTY, |r, e| r.union(&s.element_bounds(e.id)));
     assert!(bounds.min.y >= b.center().y - 0.5 && bounds.max.y <= b.max.y + 0.5, "{bounds:?} in the lower half of {b:?}");
 }
 

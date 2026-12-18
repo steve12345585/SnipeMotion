@@ -3,8 +3,8 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::*;
-use anicraft_doc::{Easing, Element, ElementId, ElementKind, Keyframe, LayerId, MotionTween, Paint, Property, Rgba, Shape, ShapeHint, Tween, TweenKind, evaluate_layer_elements};
-use anicraft_geom::{Affine, Path, Vec2};
+use snipemotion_doc::{Easing, Element, ElementId, ElementKind, Keyframe, LayerId, MotionTween, Paint, Property, Rgba, Shape, ShapeHint, Tween, TweenKind, evaluate_layer_elements};
+use snipemotion_geom::{Affine, Path, Vec2};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -62,7 +62,7 @@ fn close(a: &[(u64, [f32; 6])], b: &[(u64, [f32; 6])]) -> bool {
 
 fn motion_with_timing_boundary([from_rotation, to_rotation]: [f32; 2], turn: f32) -> Keyframe {
     let mut k = key(0, 19, vec![el(2, 5.0)]);
-    let base = anicraft_doc::Props::of(&k.elements[0]);
+    let base = snipemotion_doc::Props::of(&k.elements[0]);
     let mut path = Path::new();
     path.move_to(Vec2::new(5.0, 10.0)).line_to(Vec2::new(105.0, 10.0));
     let mut motion = MotionTween::new(ElementId(2));
@@ -120,7 +120,7 @@ fn frame_range_commands_refuse_a_lossy_split_atomically_across_layers() {
     let mut s = session(vec![key(0, 19, vec![el(1, 0.0)])]);
     let ordinary = s.layer;
     let extended = LayerId(s.doc.alloc_id());
-    let mut layer = anicraft_doc::Layer::new(extended, "Explicit timing");
+    let mut layer = snipemotion_doc::Layer::new(extended, "Explicit timing");
     layer.keyframes = vec![Arc::new(motion_with_timing_boundary([99_990.0; 2], 90.0))];
     s.doc.timeline_mut(0).layers.push(Arc::new(layer));
     let saved = s.doc.clone();
@@ -254,7 +254,7 @@ fn reverse_frames_plays_motion_tweens_backwards_inside_their_spans() {
 #[test]
 fn reverse_frames_mirrors_an_ordinary_motion_path() {
     let mut k = key(0, 12, vec![el(1, 5.0)]);
-    let base = anicraft_doc::Props::of(&k.elements[0]);
+    let base = snipemotion_doc::Props::of(&k.elements[0]);
     let mut path = Path::new();
     path.move_to(Vec2::new(5.0, 10.0));
     path.line_to(Vec2::new(105.0, 10.0));
@@ -272,7 +272,7 @@ fn reverse_frames_rejects_extended_paths_across_layers_before_editing() {
     // Cover explicit timing without a boundary, v6 timing, and the affine opt-in alone.
     for (timing, extended, exact) in [(true, false, false), (true, true, false), (false, false, true)] {
         let mut k = key(0, 12, vec![el(2, 5.0)]);
-        let base = anicraft_doc::Props::of(&k.elements[0]);
+        let base = snipemotion_doc::Props::of(&k.elements[0]);
         let mut path = Path::new();
         path.move_to(Vec2::new(5.0, 10.0));
         path.line_to(Vec2::new(105.0, 10.0));
@@ -443,7 +443,7 @@ fn three_layers() -> (Session, [LayerId; 3]) {
     let mut ids = vec![s.layer];
     for keys in [vec![moving(0, 8, 2)], vec![key(0, 3, vec![el(3, 40.0)]), key(3, 5, vec![el(4, 80.0)])]] {
         let id = LayerId(s.doc.alloc_id());
-        let mut l = anicraft_doc::Layer::new(id, format!("L{}", id.0));
+        let mut l = snipemotion_doc::Layer::new(id, format!("L{}", id.0));
         l.keyframes = keys.into_iter().map(Arc::new).collect();
         s.doc.timeline_mut(0).layers.push(Arc::new(l));
         ids.push(id);
@@ -469,7 +469,7 @@ fn layers_become_a_symbol_and_come_back_showing_the_same_frames() {
     assert_eq!((w["layers"].as_array().map(Vec::len), w["frames"].as_u64(), w["left_out"].clone()), (Some(2), Some(8), json!([])));
     let tl = s.doc.timeline(0);
     let folder = tl.layers.iter().find(|l| l.id.0 == w["folder"].as_u64().unwrap()).unwrap();
-    assert_eq!((folder.kind, folder.name.as_str()), (anicraft_doc::LayerKind::Folder, "Walk"));
+    assert_eq!((folder.kind, folder.name.as_str()), (snipemotion_doc::LayerKind::Folder, "Walk"));
     assert!(tl.layers.iter().filter(|l| w["layers"].as_array().unwrap().contains(&json!(l.id.0))).all(|l| l.parent == Some(folder.id)));
     assert_eq!(s.doc.library.len(), 1, "the symbol stays in the Library");
     for f in 0..8 {
@@ -497,7 +497,7 @@ fn a_placed_instance_breaks_apart_where_and_when_it_was() {
         k.start = 3;
         let e = Arc::make_mut(&mut k.elements[0]);
         e.transform = Affine::translate(30.0, -20.0).mul(&Affine::scale(2.0, 2.0));
-        e.color = anicraft_doc::ColorEffect::Alpha(0.5);
+        e.color = snipemotion_doc::ColorEffect::Alpha(0.5);
         l.keyframes.insert(0, Arc::new(Keyframe::new(0, 3)));
     }
     let before: Vec<_> = (0..11).map(|f| drawn(&mut s, f)).collect();
@@ -509,7 +509,7 @@ fn a_placed_instance_breaks_apart_where_and_when_it_was() {
     for f in 0..11 {
         assert!(same_picture(&drawn(&mut s, f), &before[f as usize]), "frame {f}: {:?} vs {:?}", drawn(&mut s, f), before[f as usize]);
     }
-    let faded = s.doc.timeline(0).layers.iter().filter(|l| l.parent.is_some()).flat_map(|l| l.keyframes.iter().flat_map(|k| k.elements.iter())).all(|e| e.color == anicraft_doc::ColorEffect::Alpha(0.5));
+    let faded = s.doc.timeline(0).layers.iter().filter(|l| l.parent.is_some()).flat_map(|l| l.keyframes.iter().flat_map(|k| k.elements.iter())).all(|e| e.color == snipemotion_doc::ColorEffect::Alpha(0.5));
     assert!(faded, "the instance's colour effect goes to each piece");
     // Stretched, a turning motion tween is exact on its keys only: the result says so.
     let (mut s, [_, b, _]) = three_layers();
@@ -532,7 +532,7 @@ fn break_apart_refuses_to_change_explicit_path_timing_and_turn() {
     {
         let l = s.doc.timeline_mut(0).layer_mut(animated).unwrap();
         let k = Arc::make_mut(&mut l.keyframes[0]);
-        let base = anicraft_doc::Props::of(&k.elements[0]);
+        let base = snipemotion_doc::Props::of(&k.elements[0]);
         let m = k.motion.as_mut().unwrap();
         let mut path = Path::new();
         path.move_to(Vec2::new(5.0, 10.0));
@@ -575,7 +575,7 @@ fn symbol_and_layer_conversions_say_why_they_can_t() {
         let l = Arc::make_mut(s.doc.timeline_mut(0).layers.iter_mut().find(|l| l.id == holder).unwrap());
         let e = Arc::make_mut(&mut Arc::make_mut(&mut l.keyframes[0]).elements[0]);
         if let ElementKind::Symbol { blend, .. } = &mut e.kind {
-            *blend = anicraft_doc::BlendMode::Multiply;
+            *blend = snipemotion_doc::BlendMode::Multiply;
         }
     }
     let w = s.execute("modify.break_apart_to_layers", &json!({})).unwrap();

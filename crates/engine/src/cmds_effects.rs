@@ -13,7 +13,7 @@
 use crate::cmds_draw::EffectEdit;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{BlendMode, Effects, FilterEntry, LayerId, takes_effects};
+use snipemotion_doc::{BlendMode, Effects, FilterEntry, LayerId, takes_effects};
 use serde_json::{Value, json};
 
 pub fn specs() -> Vec<CommandSpec> {

@@ -4,25 +4,25 @@
 signer (`nightly-sign.yml`, on the dedicated `nightly-signer` branch) keep only their exact context
 guards and run when one of the reviewed manual actors dispatches them. There is no schedule yet. The
 installed policy [`.github/nightly-signing-policy.json`](../.github/nightly-signing-policy.json) is the
-v3 policy for `storytold/anicraft`. Its `producer_workflow_id` is `nightly.yml`'s registration on
+v3 policy for `steve12345585/SnipeMotion`. Its `producer_workflow_id` is `nightly.yml`'s registration on
 `main`, read with:
 
 ```bash
-gh api repos/storytold/anicraft/actions/workflows/nightly.yml --jq .id
+gh api repos/steve12345585/SnipeMotion/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
 permissions are for its isolated attester; its compiler narrows to contents and Actions read
 only, with no OIDC, attestation write, release environment or platform signing secrets.
 Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the craft-common-actions
-main commit that merged [#371](https://github.com/storytold/craft-common-actions/pull/371) (the
+main commit that merged [#371](https://github.com/steve12345585/snipe-common-actions/pull/371) (the
 candidate is admitted on the built commit's own Sonar analysis, not main's latest) after
-[#370](https://github.com/storytold/craft-common-actions/pull/370) (the Windows and macOS nightly
+[#370](https://github.com/steve12345585/snipe-common-actions/pull/370) (the Windows and macOS nightly
 registry rows for the 14 apps) and
-[#369](https://github.com/storytold/craft-common-actions/pull/369) (shared helper checkouts kept out
+[#369](https://github.com/steve12345585/snipe-common-actions/pull/369) (shared helper checkouts kept out
 of the app's clean-source check, and macOS on `macos-15`), following
-[#364](https://github.com/storytold/craft-common-actions/pull/364) (the signer may run on the
-policy's signer branch) and [#363](https://github.com/storytold/craft-common-actions/pull/363) (the
+[#364](https://github.com/steve12345585/snipe-common-actions/pull/364) (the signer may run on the
+policy's signer branch) and [#363](https://github.com/steve12345585/snipe-common-actions/pull/363) (the
 multi-app pipeline, which makes the signer's `app-name` input required and admits any reviewed
 registry app), with #342 (`a4f6fd51`, policy v3 and the `platforms` input) and #339 (`605d5876`)
 earlier. Both callers name it in `uses` and `tooling-revision`. A pin is reviewed source
@@ -71,19 +71,19 @@ moved (plus any Sonar `debt` if needed) before `nightly-signer` is advanced to i
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1419518094` | `gh api repos/storytold/anicraft --jq .id` |
-| `producer_workflow_id` | `429745835` | `gh api repos/storytold/anicraft/actions/workflows/nightly.yml --jq .id` on `main` |
+| `repository_id` | `1419518094` | `gh api repos/steve12345585/SnipeMotion --jq .id` |
+| `producer_workflow_id` | `429745835` | `gh api repos/steve12345585/SnipeMotion/actions/workflows/nightly.yml --jq .id` on `main` |
 | `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (the exact-analysis admission, #371 after #370 and #369, following #364 on #363) | The callers' pin |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241) members who can push; equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Storytold stable signing identities (`Learning Machines Inc`, Linux OpenPGP fingerprint `2B76741B414AAD6CD33E631213A005C0B9D7C3ED`, Apple Team ID `DJ6XS33FX8`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `409994922`), 2 jobs | Workflow list API; jobs that succeeded on recent `main` push runs |
-| `candidate_policy.sonar` | `storytold` / `storytold_anicraft`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
+| `candidate_policy.sonar` | `storytold` / `storytold_snipemotion`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
 
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `AniCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `SnipeMotion unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level signer registration, enabled for manual dispatch on
   `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual
@@ -91,7 +91,7 @@ moved (plus any Sonar `debt` if needed) before `nightly-signer` is advanced to i
   cancellation is off and `queue: max` must be hosted-qualified. The caller itself passes no
   credentials; only the shared callee's sign jobs bind the `release` environment.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
-  `storytold/craft-common-actions`. Both must resolve to a **real reviewed public immutable
+  `steve12345585/snipe-common-actions`. Both must resolve to a **real reviewed public immutable
   commit**; the defining workflow SHA and tooling input must match.
 - `.github/nightly-linux-signing-key.asc` must be committed with the stable Linux public key
   (`2B76741B414AAD6CD33E631213A005C0B9D7C3ED`) before Linux signing runs on `nightly-signer`.
@@ -99,6 +99,6 @@ moved (plus any Sonar `debt` if needed) before `nightly-signer` is advanced to i
 ## Local regression checks
 
 `python3 packaging/nightly-release-tests.py` verifies the nightly workflow contracts, exact context
-guards, manual actor lists, signer serialization (`anicraft-nightly-release`,
+guards, manual actor lists, signer serialization (`snipemotion-nightly-release`,
 `cancel-in-progress: false`), no-cache/no-platform-secret boundaries, shared tooling pin consistency,
 and `.github/nightly-signing-policy.json` schema and field invariants.

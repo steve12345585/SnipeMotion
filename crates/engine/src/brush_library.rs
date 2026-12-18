@@ -5,15 +5,15 @@
 //! edge). Everything is a parameter: no bitmaps, so a preset is a few numbers, renders at any
 //! size and gives the same outline from the same points every time.
 //!
-//! The built-ins are AniCraft's own, made from these parameters. The user's presets belong to
+//! The built-ins are SnipeMotion's own, made from these parameters. The user's presets belong to
 //! the session (they survive New and Open, like recent files); the desktop app keeps them in
 //! its preferences and puts them back at start, so the engine never reads the settings folder.
 //! A brush set moves between computers as a small JSON file (`brush.preset_export`/`_import`).
 
 use crate::params::*;
 use crate::{EngineError, Result};
-use anicraft_geom::brush::{Shaping, TiltResponse, Tip, TipShape};
-use anicraft_geom::pressure::PressureCurve;
+use snipemotion_geom::brush::{Shaping, TiltResponse, Tip, TipShape};
+use snipemotion_geom::pressure::PressureCurve;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -24,7 +24,7 @@ pub const MAX_NAME: usize = 64;
 /// Largest brush set file read.
 pub const MAX_FILE_BYTES: u64 = 1 << 20;
 /// What a brush set file says it is.
-pub const FILE_FORMAT: &str = "anicraft-brushes";
+pub const FILE_FORMAT: &str = "snipemotion-brushes";
 pub const FILE_VERSION: u32 = 1;
 
 /// A tip shape as a preset stores it.
@@ -437,7 +437,7 @@ impl BrushLibrary {
             return Err(EngineError::Param(format!("not a brush set file (its format is '{}')", f.format.chars().take(40).collect::<String>())));
         }
         if f.version > FILE_VERSION {
-            return Err(EngineError::Param(format!("this brush set is version {}, newer than this AniCraft reads ({FILE_VERSION})", f.version)));
+            return Err(EngineError::Param(format!("this brush set is version {}, newer than this SnipeMotion reads ({FILE_VERSION})", f.version)));
         }
         Ok(f.brushes.into_iter().take(MAX_USER_PRESETS * 4).filter_map(|v| serde_json::from_value::<BrushPreset>(v).ok()).map(BrushPreset::sanitized).filter(|p| !p.name.is_empty()).collect())
     }
@@ -487,10 +487,10 @@ mod tests {
         assert_eq!(BrushLibrary::parse_file(&format!("\u{feff}{text}")).unwrap(), mine);
         assert!(BrushLibrary::parse_file("{}").is_err());
         assert!(BrushLibrary::parse_file(r#"{"format": "other", "version": 1, "brushes": []}"#).is_err());
-        assert!(BrushLibrary::parse_file(r#"{"format": "anicraft-brushes", "version": 99, "brushes": []}"#).is_err());
+        assert!(BrushLibrary::parse_file(r#"{"format": "snipemotion-brushes", "version": 99, "brushes": []}"#).is_err());
         // Bad entries are skipped, out-of-range values clamped, older files without the newer
         // fields read with defaults.
-        let got = BrushLibrary::parse_file(r#"{"format": "anicraft-brushes", "version": 1, "brushes": [7, {"name": ""}, {"name": "Old", "size": -4, "spacing": 2, "curve": [[0.5, 9]]}]}"#).unwrap();
+        let got = BrushLibrary::parse_file(r#"{"format": "snipemotion-brushes", "version": 1, "brushes": [7, {"name": ""}, {"name": "Old", "size": -4, "spacing": 2, "curve": [[0.5, 9]]}]}"#).unwrap();
         assert_eq!(got.len(), 1);
         assert_eq!((got[0].size, got[0].spacing, got[0].smoothing), (0.1, 5.0, 50.0));
         assert_eq!(got[0].curve.points(), &[[0.0, 1.0], [0.5, 1.0], [1.0, 1.0]]);

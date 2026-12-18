@@ -8,16 +8,16 @@
 //!   keyframes that show the matching frame of a graphic symbol of mouth poses.
 //! * `sound.analyse` reports what both would work from, without changing anything.
 //!
-//! The analysis is `anicraft_audio::analysis` (pure, bounded); this module finds the sound and
+//! The analysis is `snipemotion_audio::analysis` (pure, bounded); this module finds the sound and
 //! the object, and writes the keys. Each command is one undo step.
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::audio::analysis::{self, Channel, LipOptions, MAX_ANALYSIS_FRAMES, MAX_HOLD, MAX_SMOOTHING, Span, Viseme};
-use anicraft_doc::motion::MAX_KEYS;
-use anicraft_doc::sound::frame_start;
-use anicraft_doc::{Element, ElementId, ElementKind, FrameSound, Layer, LayerId, LayerKind, LoopMode, Property, Sound, SoundSync, Symbol, SymbolKind, own_value};
-use anicraft_geom::{Affine, Vec2};
+use snipemotion_doc::audio::analysis::{self, Channel, LipOptions, MAX_ANALYSIS_FRAMES, MAX_HOLD, MAX_SMOOTHING, Span, Viseme};
+use snipemotion_doc::motion::MAX_KEYS;
+use snipemotion_doc::sound::frame_start;
+use snipemotion_doc::{Element, ElementId, ElementKind, FrameSound, Layer, LayerId, LayerKind, LoopMode, Property, Sound, SoundSync, Symbol, SymbolKind, own_value};
+use snipemotion_geom::{Affine, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -214,7 +214,7 @@ impl Source {
     }
 }
 
-fn sounding(k: &anicraft_doc::Keyframe) -> Option<&FrameSound> {
+fn sounding(k: &snipemotion_doc::Keyframe) -> Option<&FrameSound> {
     k.sound.as_ref().filter(|f| f.sync != SoundSync::Stop)
 }
 
@@ -284,7 +284,7 @@ pub fn source(s: &Session, p: &Value) -> Result<Source> {
 /// The samples the keyframe plays: the whole sound, or the part between its in and out points
 /// (turned so that it starts where the first play does; repeats then read round it as they are
 /// heard).
-fn pcm(src: &Source) -> Result<Arc<anicraft_doc::audio::Pcm>> {
+fn pcm(src: &Source) -> Result<Arc<snipemotion_doc::audio::Pcm>> {
     let whole = src.sound.decoded().map(|d| d.pcm.clone()).ok_or_else(|| EngineError::State(format!("'{}' can't be decoded", src.sound.name)))?;
     let (first, len, offset) = src.part;
     if (first, len, offset) == (0, whole.frames() as u64, 0) {
@@ -295,7 +295,7 @@ fn pcm(src: &Source) -> Result<Arc<anicraft_doc::audio::Pcm>> {
     let part = whole.samples.get(at(first)..at(first.saturating_add(len))).unwrap_or_default();
     let (head, tail) = part.split_at_checked(at(offset)).unwrap_or((part, &[]));
     let samples: Vec<f32> = tail.iter().chain(head).copied().collect();
-    anicraft_doc::audio::Pcm::new(whole.rate, whole.channels, samples).map(Arc::new).map_err(|_| EngineError::State("the sound's in and out points leave nothing to analyse".into()))
+    snipemotion_doc::audio::Pcm::new(whole.rate, whole.channels, samples).map(Arc::new).map_err(|_| EngineError::State("the sound's in and out points leave nothing to analyse".into()))
 }
 
 /// How the loudness becomes a value.

@@ -5,7 +5,7 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DOCK, T, Type, form_row, text};
-use anicraft_engine::doc::{Document, FolderId, LayerId, LibraryEntry, SymbolKind};
+use snipemotion_engine::doc::{Document, FolderId, LayerId, LibraryEntry, SymbolKind};
 use egui::Key;
 use serde_json::json;
 
@@ -68,7 +68,7 @@ pub fn open(app: &mut App) {
 /// Opens the confirmation dialog when Create Motion Tween needs to convert the keyframe's artwork
 /// into a symbol; otherwise runs `timeline.create_motion_tween` directly (#604).
 pub fn open_for_motion_tween(app: &mut App) {
-    if !anicraft_engine::cmds_motion::needs_symbol_conversion(&app.s, None, None) {
+    if !snipemotion_engine::cmds_motion::needs_symbol_conversion(&app.s, None, None) {
         app.request("timeline.create_motion_tween", json!({}));
         return;
     }
@@ -255,8 +255,8 @@ fn accept(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::sample;
+    use snipemotion_engine::Session;
+    use snipemotion_engine::doc::sample;
 
     #[test]
     fn the_remembered_folder_is_offered_while_it_exists() {
@@ -292,7 +292,7 @@ mod tests {
         assert!(app.convert.is_none());
         let sym = app.s.doc.library.iter().find(|s| s.name == "Lamp").expect("converted, the name trimmed");
         assert_eq!(sym.kind, SymbolKind::Button);
-        assert_eq!(app.s.doc.parent_of(LibraryEntry::Item(anicraft_engine::doc::LibraryItem::Symbol(sym.id))), Some(f));
+        assert_eq!(app.s.doc.parent_of(LibraryEntry::Item(snipemotion_engine::doc::LibraryItem::Symbol(sym.id))), Some(f));
         assert!(app.library.expanded.contains(&f), "the folder opens in the Library");
         // The next conversion offers Props and Button again; an empty name takes the default.
         app.run("draw.rect", json!({"x": 60, "y": 10, "w": 20, "h": 20, "object": true}));

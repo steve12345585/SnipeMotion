@@ -1,5 +1,5 @@
 //! The GPU stage switch (ADR 0019, ADR 0029, ADR 0032). With the `gpu-stage` feature (on by
-//! default), the stage is drawn by the wgpu renderer (`anicraft-gpu`) unless Preferences ›
+//! default), the stage is drawn by the wgpu renderer (`snipemotion-gpu`) unless Preferences ›
 //! Stage › Renderer chooses the CPU: it starts off the UI thread (the CPU draws until it is
 //! ready), draws masks, groups, blend modes, bitmaps and filters, and the CPU oracle draws a
 //! tile it can't (nesting or bitmap counts past its limits) and everything when the GPU is
@@ -22,11 +22,11 @@
 //! count afresh. When the window's own device was lost there is nothing to retry on: the window
 //! closes to open again another way (`gpu_watch`).
 //!
-//! `ANICRAFT_STAGE_RENDERER=gpu|cpu` overrides the preference (also in `--screenshot` runs,
+//! `SNIPEMOTION_STAGE_RENDERER=gpu|cpu` overrides the preference (also in `--screenshot` runs,
 //! which otherwise use default preferences).
 
 use crate::prefs::StageRenderer;
-use anicraft_engine::render_service::{NativeImage, RenderService};
+use snipemotion_engine::render_service::{NativeImage, RenderService};
 
 /// Where the GPU stage is.
 #[derive(Clone, Debug, PartialEq)]
@@ -118,7 +118,7 @@ pub const AVAILABLE: bool = cfg!(gpu_stage);
 
 /// The renderer the user asked for, after the environment override.
 pub fn wanted(pref: StageRenderer) -> StageRenderer {
-    match std::env::var("ANICRAFT_STAGE_RENDERER").ok().map(|v| v.to_ascii_lowercase()).as_deref() {
+    match std::env::var("SNIPEMOTION_STAGE_RENDERER").ok().map(|v| v.to_ascii_lowercase()).as_deref() {
         Some("gpu") => StageRenderer::Gpu,
         Some("cpu") => StageRenderer::Cpu,
         _ => pref,
@@ -133,7 +133,7 @@ pub fn wanted(pref: StageRenderer) -> StageRenderer {
 /// new one after its device was lost, ADR 0092).
 #[cfg(gpu_stage)]
 struct WindowGate {
-    gate: std::sync::Arc<anicraft_gpu::SubmitGate>,
+    gate: std::sync::Arc<snipemotion_gpu::SubmitGate>,
     wake: std::sync::Arc<std::sync::Mutex<Option<egui::Context>>>,
 }
 
@@ -144,7 +144,7 @@ impl WindowGate {
         use std::sync::{Arc, Mutex, PoisonError};
         let wake: Arc<Mutex<Option<egui::Context>>> = Arc::default();
         let asked = wake.clone();
-        let gate = Arc::new(anicraft_gpu::SubmitGate::new(move || {
+        let gate = Arc::new(snipemotion_gpu::SubmitGate::new(move || {
             let ctx = asked.lock().unwrap_or_else(PoisonError::into_inner).clone();
             if let Some(ctx) = ctx {
                 ctx.request_repaint();
@@ -183,7 +183,7 @@ static GATE_TIMEOUTS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU6
 
 /// The gate a frame or a pause holds (none without the GPU stage, or before the first frame).
 #[cfg(gpu_stage)]
-type Held = Option<std::sync::Arc<anicraft_gpu::SubmitGate>>;
+type Held = Option<std::sync::Arc<snipemotion_gpu::SubmitGate>>;
 #[cfg(not(gpu_stage))]
 type Held = ();
 
@@ -205,7 +205,7 @@ pub fn in_frame(ctx: &egui::Context) -> InFrame {
         let said = GATE_TIMEOUTS.load(std::sync::atomic::Ordering::Relaxed);
         if timeouts > 0 && (said == 0 || timeouts >= said.saturating_mul(10)) {
             GATE_TIMEOUTS.store(timeouts, std::sync::atomic::Ordering::Relaxed);
-            crate::startup::line(&format!("stage work was submitted without waiting for a frame {timeouts} time(s) (the window drew none for {} ms)", anicraft_gpu::SUBMIT_WAIT.as_millis()));
+            crate::startup::line(&format!("stage work was submitted without waiting for a frame {timeouts} time(s) (the window drew none for {} ms)", snipemotion_gpu::SUBMIT_WAIT.as_millis()));
         }
         frame
     }
@@ -309,7 +309,7 @@ impl GpuStage {
 /// The status bar's words for a notice.
 pub fn notice_text(n: &Notice) -> String {
     match n {
-        Notice::Stopped { retry_in: Some(s) } => tr!("The graphics card stopped drawing the stage, so the CPU draws it now; AniCraft tries the graphics card again in {seconds} s.", seconds = s.round() as u32),
+        Notice::Stopped { retry_in: Some(s) } => tr!("The graphics card stopped drawing the stage, so the CPU draws it now; SnipeMotion tries the graphics card again in {seconds} s.", seconds = s.round() as u32),
         Notice::Stopped { retry_in: None } => tr!("The graphics card stopped drawing the stage, so the CPU draws it for the rest of this session.").into(),
         Notice::Back => tr!("The graphics card draws the stage again.").into(),
     }
@@ -318,8 +318,8 @@ pub fn notice_text(n: &Notice) -> String {
 #[cfg(gpu_stage)]
 mod imp {
     use super::{NativeTile, Notice, Retry, State};
-    use anicraft_engine::render_service::{NativeImage, Raster, Rasterizer, RenderService};
-    use anicraft_gpu::{GpuError, GpuRenderer, GpuTexture, Output};
+    use snipemotion_engine::render_service::{NativeImage, Raster, Rasterizer, RenderService};
+    use snipemotion_gpu::{GpuError, GpuRenderer, GpuTexture, Output};
     use eframe::egui_wgpu::{RenderState, Renderer};
     use std::sync::{Arc, mpsc};
 
@@ -488,7 +488,7 @@ mod imp {
                 let c = ctx.clone();
                 let window = self.window.clone();
                 let starter = self.starter.clone();
-                let spawned = std::thread::Builder::new().name("anicraft-gpu-start".into()).spawn(move || {
+                let spawned = std::thread::Builder::new().name("snipemotion-gpu-start".into()).spawn(move || {
                     let _ = tx.send(starter(window));
                     c.request_repaint();
                 });
@@ -553,8 +553,8 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use anicraft_engine::doc::sample;
-        use anicraft_engine::render_service::DEFAULT_CACHE_BYTES;
+        use snipemotion_engine::doc::sample;
+        use snipemotion_engine::render_service::DEFAULT_CACHE_BYTES;
         use std::sync::Mutex;
         use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -583,7 +583,7 @@ mod imp {
                     if let Some(e) = self.broken() {
                         return Err(format!("GPU error: {e}"));
                     }
-                    let (p, st) = anicraft_engine::render::render(dl, view).map_err(|e| e.to_string())?;
+                    let (p, st) = snipemotion_engine::render::render(dl, view).map_err(|e| e.to_string())?;
                     Ok((Raster::Premul8(p.to_premul_rgba8()), st))
                 })
             }
@@ -639,7 +639,7 @@ mod imp {
 
         fn draws_on_gpu(svc: &RenderService) -> bool {
             let doc = sample::demo();
-            let view = anicraft_engine::render::View::stage(&doc, 0.25);
+            let view = snipemotion_engine::render::View::stage(&doc, 0.25);
             // A new document state each time, so no cached picture answers.
             static STATE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
             let state = STATE.fetch_add(1, Ordering::SeqCst);
@@ -728,7 +728,7 @@ mod tests {
         let window = WindowGate::new();
         let frame = window.frame(&ctx);
         let gate = window.gate.clone();
-        let submit = |gate: &std::sync::Arc<anicraft_gpu::SubmitGate>| {
+        let submit = |gate: &std::sync::Arc<snipemotion_gpu::SubmitGate>| {
             let g = gate.clone();
             std::thread::spawn(move || g.run(|| ()))
         };

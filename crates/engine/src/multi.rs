@@ -24,8 +24,8 @@ use crate::cmds_modify::{ClipLayer, Clipboard};
 use crate::onion::{FrameItem, multi_editable};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, LayerId, Timeline};
-use anicraft_geom::{Affine, Rect, Vec2};
+use snipemotion_doc::{Element, ElementId, LayerId, Timeline};
+use snipemotion_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashSet};
 

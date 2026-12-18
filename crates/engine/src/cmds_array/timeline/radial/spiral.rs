@@ -2,9 +2,9 @@
 
 use super::RadialDistribution;
 use crate::{EngineError, Result};
-use anicraft_doc::motion::MAX_KEYS;
-use anicraft_geom::walk::CurveWalk;
-use anicraft_geom::{Path, PathCmd, Vec2};
+use snipemotion_doc::motion::MAX_KEYS;
+use snipemotion_geom::walk::CurveWalk;
+use snipemotion_geom::{Path, PathCmd, Vec2};
 
 const GEOMETRY_TOLERANCE: f64 = 0.01;
 const MAX_SEGMENTS: u32 = 256;

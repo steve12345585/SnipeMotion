@@ -26,14 +26,14 @@ time), `evaluate` stays pure, older files must open and save unchanged.
    of fields) keeps working. `TextBlock::set_styles` is the one way to set them: it fits runs to
    the text, joins neighbours in one style, caps them at 10,000 (`MAX_TEXT_RUNS`; the rest takes
    the last style), sanitizes values, and drops runs and paragraphs that add nothing.
-2. **Run edits are pure functions** in `anicraft_doc::rich_text` (`type_into_runs`,
+2. **Run edits are pure functions** in `snipemotion_doc::rich_text` (`type_into_runs`,
    `replace_runs`, `restyle_runs`, `slice_runs`, `edit_paragraphs`, `summarize`, `diff_chars`),
    shared by the engine, the shell and the tests. **Typing continues the style of the character
    before the caret** (the first character's at the start), as Animate and word processors do. A
    line break splits a paragraph into two with its style; joining keeps the first's. A change of
    text given as a whole (`text.edit {text}`, Find and Replace) is taken as one edit: the longest
    common start and end are kept and the middle replaced.
-3. **Layout per run** in `anicraft-text` (`Fonts::layout_rich`): each stretch of a paragraph in
+3. **Layout per run** in `snipemotion-text` (`Fonts::layout_rich`): each stretch of a paragraph in
    one run is shaped on its own with `harfrust` in its own face (faces read once per layout,
    glyph outlines cached per face, glyph and size), lines break greedily at spaces across runs,
    a line makes room for its tallest run, and paragraphs are aligned, indented and narrowed by
@@ -88,7 +88,7 @@ time), `evaluate` stays pure, older files must open and save unchanged.
 
 ## Consequences
 
-* Text with mixed styles round-trips through `.anicraft`, XFL import and every export, edits
+* Text with mixed styles round-trips through `.snipemotion`, XFL import and every export, edits
   stay live and undoable, and documents without mixed styles are unchanged on disk.
 * A block costs one display item per colour instead of one.
 * Fields from Animate show their authored styles; scripts still set text in one style.

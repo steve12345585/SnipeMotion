@@ -15,8 +15,8 @@
 
 use crate::paint::sample;
 use crate::raster::IRect;
-use anicraft_doc::{ColorTransform, Pixels, warp::WarpMesh};
-use anicraft_geom::{Affine, Vec2};
+use snipemotion_doc::{ColorTransform, Pixels, warp::WarpMesh};
+use snipemotion_geom::{Affine, Vec2};
 use rayon::prelude::*;
 use std::sync::Arc;
 

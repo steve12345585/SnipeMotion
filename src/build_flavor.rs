@@ -3,7 +3,7 @@
 
 pub use craft_nightly::BuildFlavor;
 
-pub const COMPILED: BuildFlavor = if cfg!(anicraft_nightly_v1) { BuildFlavor::NightlyV1 } else { BuildFlavor::Stable };
+pub const COMPILED: BuildFlavor = if cfg!(snipemotion_nightly_v1) { BuildFlavor::NightlyV1 } else { BuildFlavor::Stable };
 
 /// Whether a refusal should be shown in a native dialog: only a nightly desktop launch has no
 /// console to print it on.
@@ -37,20 +37,20 @@ mod tests {
 
     #[test]
     fn direct_nightly_launch_self_isolates_into_canonical_profile_root() {
-        let expected_root = craft_nightly::canonical_profile_root("anicraft").unwrap();
-        let launch = launch_profile::parse_startup(BuildFlavor::NightlyV1, [OsString::from("walk.anicraft")]).unwrap();
+        let expected_root = craft_nightly::canonical_profile_root("snipemotion").unwrap();
+        let launch = launch_profile::parse_startup(BuildFlavor::NightlyV1, [OsString::from("walk.snipemotion")]).unwrap();
         assert_eq!(launch.profile, Profile::NightlyV1(expected_root));
         assert!(launch.profile.is_nightly());
-        assert_eq!(launch.passthrough_args, vec![OsString::from("walk.anicraft")]);
+        assert_eq!(launch.passthrough_args, vec![OsString::from("walk.snipemotion")]);
     }
 
     #[test]
     fn stable_and_nightly_flavors_enforce_channel_boundaries() {
-        let stable = launch_profile::parse_startup(BuildFlavor::Stable, [OsString::from("walk.anicraft")]).unwrap();
+        let stable = launch_profile::parse_startup(BuildFlavor::Stable, [OsString::from("walk.snipemotion")]).unwrap();
         assert_eq!(stable.profile, Profile::Stable);
         assert!(!stable.profile.is_nightly());
 
-        let root = if cfg!(windows) { Path::new(r"C:\NightlyData\profiles\anicraft") } else { Path::new("/nightly-data/profiles/anicraft") };
+        let root = if cfg!(windows) { Path::new(r"C:\NightlyData\profiles\snipemotion") } else { Path::new("/nightly-data/profiles/snipemotion") };
         let launcher_args = craft_nightly::launch_arguments(root, &[]);
         assert!(matches!(
             launch_profile::parse_startup(BuildFlavor::Stable, launcher_args.clone()),

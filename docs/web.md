@@ -1,11 +1,11 @@
 # The web editor
 
-AniCraft also runs in a web browser: the same program, built for WebAssembly
+SnipeMotion also runs in a web browser: the same program, built for WebAssembly
 (`wasm32-unknown-unknown`), drawing into a page with WebGL2. How it is built, and why, is in
 [ADR 0036](adr/0036-web-build.md), and how it is checked in a real browser in
 [ADR 0137](adr/0137-the-web-editor-is-checked-in-a-real-browser.md). Nothing is hosted yet and the
 releases don't carry it yet (see [Releases](#releases)); you build it and serve it yourself. `packaging/web/package.sh` builds it and zips it as the release
-download `dist/release/anicraft-web-<version>.zip`, the static site to unzip onto a web server.
+download `dist/release/snipemotion-web-<version>.zip`, the static site to unzip onto a web server.
 
 ## Build
 
@@ -27,10 +27,10 @@ scripts\build-web.ps1         # Windows PowerShell
 | File | What |
 |---|---|
 | `index.html` | the page (from `packaging/web/index.html`) |
-| `anicraft.js` | wasm-bindgen's loader |
-| `anicraft_bg.wasm` | the editor, about 21.5 MB (6.8 MB gzipped) |
-| `anicraft.png` | the page icon |
-| `guide/` | the user guide as HTML pages (`anicraft-cli guide`), opened by Help › User Guide |
+| `snipemotion.js` | wasm-bindgen's loader |
+| `snipemotion_bg.wasm` | the editor, about 21.5 MB (6.8 MB gzipped) |
+| `snipemotion.png` | the page icon |
+| `guide/` | the user guide as HTML pages (`snipemotion-cli guide`), opened by Help › User Guide |
 
 A plain `cargo build --target wasm32-unknown-unknown` (the whole workspace, default features)
 also works: that is what CI checks.
@@ -46,7 +46,7 @@ python3 -m http.server --directory web 8080
 
 Then open <http://localhost:8080>. `localhost` counts as a secure page, so Web Locks (used by
 autosave) work. On another host, serve over HTTPS for the same reason. Compressing
-`anicraft_bg.wasm` (gzip or brotli) cuts the download to about a third.
+`snipemotion_bg.wasm` (gzip or brotli) cuts the download to about a third.
 
 ## How it differs from the desktop app
 
@@ -94,11 +94,11 @@ autosave) work. On another host, serve over HTTPS for the same reason. Compressi
 
 ## Releases
 
-`packaging/web/package.sh` makes `dist/release/anicraft-web-<version>.zip`, the static site to
+`packaging/web/package.sh` makes `dist/release/snipemotion-web-<version>.zip`, the static site to
 unzip onto a web server, and the Web CI job runs it on every pull request. Releases will carry
 it once `has-web` is switched on in `.github/workflows/release.yml` (the family release workflow
 then runs that script and attaches the zip); that is a workflow change of its own
-([#316](https://github.com/storytold/anicraft/issues/316)).
+([#316](https://github.com/steve12345585/SnipeMotion/issues/316)).
 
 ## What was verified, and how
 
@@ -114,12 +114,12 @@ error. It takes about 20 s after the build.
 
 ```sh
 scripts/web-check.sh                                   # build, then check
-ANICRAFT_WEB_DIR=unzipped-release scripts/web-check.sh # check a bundle you already have
-ANICRAFT_BROWSER=/usr/bin/chromium scripts/web-check.sh
+SNIPEMOTION_WEB_DIR=unzipped-release scripts/web-check.sh # check a bundle you already have
+SNIPEMOTION_BROWSER=/usr/bin/chromium scripts/web-check.sh
 ```
 
 Not checked by it: Firefox and Safari, sound, drag and drop from the desktop, and how the
-canvas looks. To check those by hand: build, serve, then in the page open a `.anicraft` file,
+canvas looks. To check those by hand: build, serve, then in the page open a `.snipemotion` file,
 draw, drop a picture and a sound from the desktop onto the stage, play (the sound is heard),
 save (a download arrives), close the tab with unsaved work, reopen it (Restore is offered), and
 export a GIF.
@@ -139,5 +139,5 @@ Run the WebAssembly tests yourself (Node and the wasm-bindgen CLI installed):
 
 ```sh
 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
-  cargo test -p anicraft-engine --target wasm32-unknown-unknown --test wasm
+  cargo test -p snipemotion-engine --target wasm32-unknown-unknown --test wasm
 ```

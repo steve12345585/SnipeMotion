@@ -19,7 +19,7 @@ Commit records one undo step and selects the result.
 
 ## A deliberate mode, not an always-active panel
 
-An Array panel appears in AniCraft's normal dock system. The topmost setting is:
+An Array panel appears in SnipeMotion's normal dock system. The topmost setting is:
 
 **Array type:** `None` (default), `Linear`, `Grid`, `Radial`, `Along Path`.
 
@@ -77,7 +77,7 @@ that dialog returns to the active Array.
 An invalid preview leaves Discard and Keep Editing available.
 
 After Apply or Discard, the regular document close flow checks for unsaved changes across all tabs.
-Cancelling that second question leaves AniCraft open with the Array already applied or discarded,
+Cancelling that second question leaves SnipeMotion open with the Array already applied or discarded,
 according to the earlier choice. A discarded draft can still be reopened while its source remains selected.
 
 ### Graphics-backend restart
@@ -554,7 +554,7 @@ Toggling it participates in Array session Undo/Redo and is retained with a
 cancelled draft. The Library stays unchanged during preview and on Cancel.
 
 With the option on, Commit copies the source definition and its timeline once per
-Array element, including the one at Start. The copies use AniCraft's existing
+Array element, including the one at Start. The copies use SnipeMotion's existing
 Library duplication rules. Each has fresh layer and element identities in its
 timeline. Nested Symbol references and shared assets remain shared, and linkage
 classes stay with the original definition. The original Symbol remains in the
@@ -603,9 +603,9 @@ The rendering implications remain open.
 ### Spiral Drawing Tool
 
 The current Tools panel and drawing command registry have no standalone Spiral Drawing Tool.
-Explore adding one to AniCraft's main Tools panel. It would draw an editable vector spiral
+Explore adding one to SnipeMotion's main Tools panel. It would draw an editable vector spiral
 path with a stroke, without requiring an Array or a Symbol selection. Offer stroke colour,
-thickness, and the applicable options from AniCraft's existing stroke controls.
+thickness, and the applicable options from SnipeMotion's existing stroke controls.
 
 The Spiral Array's `RadialDistribution::point` already evaluates a continuous curve. Its
 Centre, Start, and End handles and guide translation are candidates for reuse. A drawing tool

@@ -5,7 +5,7 @@
 
 use crate::args::BenchArgs;
 use crate::{CliError, Source, avg_ms, open_session, round};
-use anicraft_engine::Session;
+use snipemotion_engine::Session;
 use serde_json::{Value, json};
 use std::time::Instant;
 
@@ -68,16 +68,16 @@ pub fn bench_stroke(a: &BenchArgs) -> Result<String, CliError> {
     let doc = s.doc.clone();
     let frame = s.frame;
     out["evaluate_ms"] = json!(round(avg_ms(5, |_| {
-        let _ = anicraft_doc::evaluate(&doc, frame);
+        let _ = snipemotion_doc::evaluate(&doc, frame);
     })));
-    let view = anicraft_render::View::stage(&doc, 1.0);
-    let dl = anicraft_doc::evaluate(&doc, frame);
+    let view = snipemotion_render::View::stage(&doc, 1.0);
+    let dl = snipemotion_doc::evaluate(&doc, frame);
     out["render_ms"] = json!(round(avg_ms(3, |_| {
-        let _ = anicraft_render::render(&dl, &view);
+        let _ = snipemotion_render::render(&dl, &view);
     })));
     out["hit_test_us"] = json!(round(
         avg_ms(200, |i| {
-            let _ = s.hit_test(anicraft_geom::Vec2::new((i * 37 % 1280) as f32, (i * 53 % 720) as f32), 2.0);
+            let _ = s.hit_test(snipemotion_geom::Vec2::new((i * 37 % 1280) as f32, (i * 53 % 720) as f32), 2.0);
         }) * 1000.0
     ));
 

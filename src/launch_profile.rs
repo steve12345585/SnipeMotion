@@ -8,7 +8,7 @@ use craft_nightly::{BuildFlavor, Launch, Profile, ProfileError, StartupOptions};
 /// Environment variable allowing a distribution wrapper to specify the nightly profile root when
 /// it cannot prepend `--launch-profile` / `--profile-root` arguments. Read only by nightly builds
 /// and cannot be combined with the Launcher CLI flags.
-pub const ROOT_ENV: &str = "ANICRAFT_PROFILE_ROOT";
+pub const ROOT_ENV: &str = "SNIPEMOTION_PROFILE_ROOT";
 
 static STABLE: Profile = Profile::Stable;
 
@@ -16,8 +16,8 @@ pub fn current() -> &'static Profile {
     craft_nightly::current().unwrap_or(&STABLE)
 }
 
-/// Parses startup CLI arguments and environment overrides for `flavor` using AniCraft's profile
-/// specification. Direct nightly launches self-isolate into `craft_nightly::canonical_profile_root("anicraft")`.
+/// Parses startup CLI arguments and environment overrides for `flavor` using SnipeMotion's profile
+/// specification. Direct nightly launches self-isolate into `craft_nightly::canonical_profile_root("snipemotion")`.
 #[cfg(test)]
 pub fn parse_startup(flavor: BuildFlavor, args: impl IntoIterator<Item = OsString>) -> Result<Launch, ProfileError> {
     let spec = crate::profile_root::app_profile_spec();
@@ -43,7 +43,7 @@ mod tests {
     }
 
     fn absolute() -> &'static str {
-        if cfg!(windows) { r"C:\NightlyData\profiles\anicraft" } else { "/nightly-data/profiles/anicraft" }
+        if cfg!(windows) { r"C:\NightlyData\profiles\snipemotion" } else { "/nightly-data/profiles/snipemotion" }
     }
 
     fn nightly(user_args: &[&str]) -> Vec<OsString> {
@@ -52,7 +52,7 @@ mod tests {
 
     #[test]
     fn stable_arguments_and_directory_policy_are_unchanged() {
-        for argv in [args(&[]), args(&["walk.anicraft"]), args(&["--", "--launch-profile", "shot.png"])] {
+        for argv in [args(&[]), args(&["walk.snipemotion"]), args(&["--", "--launch-profile", "shot.png"])] {
             let launch = parse_startup(BuildFlavor::Stable, argv.clone()).unwrap();
             assert_eq!(launch.profile, Profile::Stable);
             assert_eq!(launch.passthrough_args, argv);
@@ -62,19 +62,19 @@ mod tests {
 
     #[test]
     fn direct_nightly_launch_self_isolates_and_preserves_user_arguments() {
-        let expected_root = craft_nightly::canonical_profile_root("anicraft").unwrap();
-        let launch = parse_startup(BuildFlavor::NightlyV1, args(&["--theme", "dark", "walk.anicraft"])).unwrap();
+        let expected_root = craft_nightly::canonical_profile_root("snipemotion").unwrap();
+        let launch = parse_startup(BuildFlavor::NightlyV1, args(&["--theme", "dark", "walk.snipemotion"])).unwrap();
         assert_eq!(launch.profile, Profile::NightlyV1(expected_root));
-        assert_eq!(launch.passthrough_args, args(&["--theme", "dark", "walk.anicraft"]));
+        assert_eq!(launch.passthrough_args, args(&["--theme", "dark", "walk.snipemotion"]));
         assert!(!launch.is_version_query());
     }
 
     #[test]
     fn exact_version_and_root_are_parsed_without_reinterpreting_file_names() {
-        let argv = nightly(&["--profile-root", "scene with spaces.anicraft"]);
+        let argv = nightly(&["--profile-root", "scene with spaces.snipemotion"]);
         let launch = parse_startup(BuildFlavor::NightlyV1, argv).unwrap();
         assert_eq!(launch.profile, Profile::NightlyV1(PathBuf::from(absolute())));
-        assert_eq!(launch.passthrough_args, args(&["--profile-root", "scene with spaces.anicraft"]));
+        assert_eq!(launch.passthrough_args, args(&["--profile-root", "scene with spaces.snipemotion"]));
     }
 
     #[test]
@@ -87,8 +87,8 @@ mod tests {
             args(&["--launch-profile", contract, "--launch-profile", contract, "--profile-root", absolute(), "--"]),
             args(&["--launch-profile", contract, "--profile-root", absolute(), "--profile-root", absolute(), "--"]),
             args(&["--launch-profile", contract, "--profile-root", "", "--"]),
-            args(&["walk.anicraft", "--profile-root", absolute()]),
-            args(&["--launch-profile", contract, "--profile-root", absolute(), "file.anicraft", "--profile-root", absolute()]),
+            args(&["walk.snipemotion", "--profile-root", absolute()]),
+            args(&["--launch-profile", contract, "--profile-root", absolute(), "file.snipemotion", "--profile-root", absolute()]),
         ] {
             assert!(parse_startup(BuildFlavor::NightlyV1, argv.clone()).is_err(), "{argv:?}");
         }

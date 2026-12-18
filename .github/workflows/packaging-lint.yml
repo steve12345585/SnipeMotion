@@ -20,7 +20,7 @@ concurrency:
 jobs:
   lint:
     # Intentionally tracked at @main (not SHA-pinned) so org-wide CI improvements, security fixes, and build optimizations propagate without PR churn across all craftapp repos.
-    uses: storytold/craft-common-actions/.github/workflows/packaging-lint.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/packaging-lint.yml@main
 
   # Store readiness (ADR 0094): the metadata Flathub, AppStream consumers and winget/MSIX read.
   # Checks only; nothing is submitted (submissions are the team's job, docs/release.md).
@@ -67,7 +67,7 @@ jobs:
             & (Join-Path $tools 'wix.exe') extension add -g "WixToolset.$extension.wixext/5.0.2"
             if ($LASTEXITCODE -ne 0) { throw "WiX extension $extension installation failed." }
           }
-      # Compiles anicraft.wxs for x64, x86 and arm64 with placeholder payloads and checks the
+      # Compiles snipemotion.wxs for x64, x86 and arm64 with placeholder payloads and checks the
       # compiled scope, folder, upgrade and registration rules (packaging/windows/INSTALLATION.md).
       - name: Build and check non-executable installer fixtures
         shell: pwsh

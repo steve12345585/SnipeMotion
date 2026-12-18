@@ -2,10 +2,10 @@
 
 use crate::app::App;
 use crate::theme::{self, T, Type};
-use anicraft_engine::{CLOSED_SWEEP_LIMIT, RadialDistribution, StateId};
-use anicraft_engine::doc::{DisplayList, Element, LayerId};
-use anicraft_engine::geom::{Affine, Rect as ArtRect, Vec2, segment_distance};
-use anicraft_engine::render_service::{FrameJob, frame_key};
+use snipemotion_engine::{CLOSED_SWEEP_LIMIT, RadialDistribution, StateId};
+use snipemotion_engine::doc::{DisplayList, Element, LayerId};
+use snipemotion_engine::geom::{Affine, Rect as ArtRect, Vec2, segment_distance};
+use snipemotion_engine::render_service::{FrameJob, frame_key};
 use egui::{CursorIcon, Id, Painter, PointerButton, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
@@ -334,7 +334,7 @@ impl TileBounds {
         for item in &list.items {
             let Some(at) = positions.get(&item.element) else { continue };
             if item.masks.is_some() { return bounds; }
-            let reach = item.stroke.as_ref().map_or(0.0, anicraft_engine::doc::Stroke::reach);
+            let reach = item.stroke.as_ref().map_or(0.0, snipemotion_engine::doc::Stroke::reach);
             let xf = Affine::translate(-at.x, -at.y).mul(&item.transform);
             footprint = footprint.union(&item.path.bounds().inflate(reach + 1.0).transformed(&xf));
         }
@@ -735,10 +735,10 @@ mod tests {
 
     #[test]
     fn grid_stagger_tiles_invalidate_at_old_and_new_positions_outside_the_gizmo() {
-        use anicraft_engine::render::View;
-        use anicraft_engine::render_service::{make_job, render_job};
+        use snipemotion_engine::render::View;
+        use snipemotion_engine::render_service::{make_job, render_job};
         use serde_json::json;
-        let mut s = anicraft_engine::Session::default();
+        let mut s = snipemotion_engine::Session::default();
         s.execute("draw.rect", &json!({"x": 0, "y": 0, "w": 20, "h": 20, "fill": "#ff0000", "stroke": null})).unwrap();
         s.execute("modify.convert_to_symbol", &json!({"name": "Source"})).unwrap();
         let mut p = json!({"mode": "grid", "rows": 2, "columns": 2, "start_x": 40, "start_y": 25,
@@ -746,7 +746,7 @@ mod tests {
         s.preview_array(&p).unwrap();
         let generation = s.array_translation_generation().unwrap();
         let footprint = TileBounds::new(generation, &s.display_list(), &s.selected_elements());
-        let tiles = |session: &anicraft_engine::Session| [-300.0, 0.0, 300.0].map(|left| {
+        let tiles = |session: &snipemotion_engine::Session| [-300.0, 0.0, 300.0].map(|left| {
             let view = View { width: 100, height: 70, transform: Affine::translate(-left, 0.0), background: None };
             let mut job = make_job(session.state, &session.doc, 0, view, None);
             job.key = footprint.key(&job, [left, 0.0, left + 100.0, 70.0], 1.0, false, &session.selected_elements());
@@ -767,17 +767,17 @@ mod tests {
 
     #[test]
     fn linear_tiles_follow_the_copies_and_clear_the_area_they_left() {
-        use anicraft_engine::render::View;
-        use anicraft_engine::render_service::{make_job, render_job};
+        use snipemotion_engine::render::View;
+        use snipemotion_engine::render_service::{make_job, render_job};
         use serde_json::json;
-        let mut s = anicraft_engine::Session::default();
+        let mut s = snipemotion_engine::Session::default();
         s.execute("draw.rect", &json!({"x": 0, "y": 0, "w": 20, "h": 20, "fill": "#ff0000", "stroke": null})).unwrap();
         s.execute("modify.convert_to_symbol", &json!({"name": "Source"})).unwrap();
         let mut p = json!({"mode": "linear", "count": 2, "start_x": 50, "start_y": 25, "dx": 20, "dy": 0});
         s.preview_array(&p).unwrap();
         let generation = s.array_translation_generation().unwrap();
         let footprint = TileBounds::new(generation, &s.display_list(), &s.selected_elements());
-        let tile = |session: &anicraft_engine::Session, left: f32| {
+        let tile = |session: &snipemotion_engine::Session, left: f32| {
             let view = View { width: 100, height: 60, transform: Affine::translate(-left, 0.0), background: None };
             let mut job = make_job(session.state, &session.doc, 0, view, None);
             job.key = footprint.key(&job, [left, 0.0, left + 100.0, 60.0], 1.0, false, &session.selected_elements());

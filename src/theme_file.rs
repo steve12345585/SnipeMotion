@@ -9,7 +9,7 @@
 use crate::theme::{COLOUR_ROLES, Palette, Shortfall, Standard, TRANSLUCENT_ROLES, Tokens};
 use std::path::{Path, PathBuf};
 
-/// The format this build reads and writes (`"anicraft_theme": 1`).
+/// The format this build reads and writes (`"snipemotion_theme": 1`).
 pub const FORMAT: u64 = 1;
 /// A theme file is a few kilobytes; anything larger is not one.
 pub const MAX_BYTES: u64 = 64 * 1024;
@@ -39,7 +39,7 @@ pub enum Refusal {
     Unreadable(String),
     TooLarge,
     NotJson(String),
-    /// JSON, but not a theme (no `anicraft_theme`).
+    /// JSON, but not a theme (no `snipemotion_theme`).
     NotATheme,
     /// Written for a newer format than this build reads.
     Newer(u64),
@@ -63,8 +63,8 @@ impl Refusal {
             Refusal::Unreadable(e) => tr!("The file could not be read: {e}", e = e),
             Refusal::TooLarge => tr!("The file is larger than {size} KB, so it is not a theme.", size = MAX_BYTES / 1024),
             Refusal::NotJson(e) => tr!("The file is not valid JSON: {e}", e = e),
-            Refusal::NotATheme => tr!("The file has no \"anicraft_theme\" number, so it is not a theme.").into(),
-            Refusal::Newer(v) => tr!("The theme is in format {theirs}; this AniCraft reads format {ours}. Update AniCraft to use it.", theirs = v, ours = FORMAT),
+            Refusal::NotATheme => tr!("The file has no \"snipemotion_theme\" number, so it is not a theme.").into(),
+            Refusal::Newer(v) => tr!("The theme is in format {theirs}; this SnipeMotion reads format {ours}. Update SnipeMotion to use it.", theirs = v, ours = FORMAT),
             Refusal::UnknownKey(k) => tr!("\"{key}\" is not part of a theme file.", key = k),
             Refusal::BadText(k) => tr!("\"{key}\" must be a short line of text, up to {max} characters.", key = k, max = MAX_NAME),
             Refusal::BadBase(b) => tr!("The base \"{base}\" is not one of \"dark\", \"light\" or \"high-contrast\".", base = b),
@@ -135,12 +135,12 @@ pub fn parse(text: &str) -> Result<UserTheme, Refusal> {
     }
     let json: serde_json::Value = serde_json::from_str(text).map_err(|e| Refusal::NotJson(e.to_string()))?;
     let file = json.as_object().ok_or(Refusal::NotATheme)?;
-    match file.get("anicraft_theme").and_then(serde_json::Value::as_u64) {
+    match file.get("snipemotion_theme").and_then(serde_json::Value::as_u64) {
         None | Some(0) => return Err(Refusal::NotATheme),
         Some(v) if v > FORMAT => return Err(Refusal::Newer(v)),
         Some(_) => {}
     }
-    if let Some(key) = file.keys().find(|k| !matches!(k.as_str(), "anicraft_theme" | "name" | "author" | "base" | "colors")) {
+    if let Some(key) = file.keys().find(|k| !matches!(k.as_str(), "snipemotion_theme" | "name" | "author" | "base" | "colors")) {
         return Err(Refusal::UnknownKey(key.chars().take(MAX_NAME).collect()));
     }
     let name = file.get("name").map(|v| short_text(v, "name")).transpose()?;
@@ -188,7 +188,7 @@ pub fn export(name: &str, base: Palette, tokens: &Tokens) -> String {
     let quoted = |s: &str| serde_json::Value::String(s.to_string()).to_string();
     let name: String = name.trim().chars().filter(|c| !c.is_control()).take(MAX_NAME).collect();
     let mut out = String::from("{\n");
-    out.push_str(&format!("  \"anicraft_theme\": {FORMAT},\n")); // i18n-exempt: the file format
+    out.push_str(&format!("  \"snipemotion_theme\": {FORMAT},\n")); // i18n-exempt: the file format
     out.push_str(&format!("  \"name\": {},\n", quoted(if name.is_empty() { "Theme" } else { &name }))); // i18n-exempt: the file format
     out.push_str(&format!("  \"base\": {},\n", quoted(base_name(base)))); // i18n-exempt: the file format
     out.push_str("  \"colors\": {\n"); // i18n-exempt: the file format
@@ -274,7 +274,7 @@ mod tests {
     const BUILT_IN: [(Palette, Tokens); 3] = [(Palette::Graphite, GRAPHITE), (Palette::Light, LIGHT), (Palette::HighContrast, HIGH_CONTRAST)];
 
     fn theme(body: &str) -> Result<UserTheme, Refusal> {
-        parse(&format!(r#"{{"anicraft_theme": 1, {body}}}"#))
+        parse(&format!(r#"{{"snipemotion_theme": 1, {body}}}"#))
     }
 
     #[test]
@@ -306,9 +306,9 @@ mod tests {
         assert!(matches!(parse("not json"), Err(Refusal::NotJson(_))));
         assert_eq!(parse("[1, 2]"), Err(Refusal::NotATheme));
         assert_eq!(parse(r#"{"name": "x"}"#), Err(Refusal::NotATheme));
-        assert_eq!(parse(r#"{"anicraft_theme": "1"}"#), Err(Refusal::NotATheme));
-        assert_eq!(parse(r#"{"anicraft_theme": 0}"#), Err(Refusal::NotATheme));
-        assert_eq!(parse(r#"{"anicraft_theme": 2}"#), Err(Refusal::Newer(2)));
+        assert_eq!(parse(r#"{"snipemotion_theme": "1"}"#), Err(Refusal::NotATheme));
+        assert_eq!(parse(r#"{"snipemotion_theme": 0}"#), Err(Refusal::NotATheme));
+        assert_eq!(parse(r#"{"snipemotion_theme": 2}"#), Err(Refusal::Newer(2)));
         assert_eq!(theme(r#""widgets": {}"#), Err(Refusal::UnknownKey("widgets".into())));
         assert_eq!(theme(r#""colors": []"#), Err(Refusal::UnknownKey("colors".into())));
         assert_eq!(theme(r#""name": """#), Err(Refusal::BadText("name")));
@@ -423,13 +423,13 @@ mod tests {
 
     #[test]
     fn the_folder_lists_good_and_refused_themes_and_ignores_the_rest() {
-        let dir = std::env::temp_dir().join(format!("anicraft-themes-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-themes-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(Library::scan(&dir), Library::default(), "no folder: no themes");
         std::fs::create_dir_all(dir.join("sub.json")).expect("folder");
-        std::fs::write(dir.join("plum.json"), "\u{feff}{\"anicraft_theme\": 1, \"name\": \"Plum\", \"colors\": {\"accent\": \"#9a3ce0\"}}").expect("write");
+        std::fs::write(dir.join("plum.json"), "\u{feff}{\"snipemotion_theme\": 1, \"name\": \"Plum\", \"colors\": {\"accent\": \"#9a3ce0\"}}").expect("write");
         std::fs::write(dir.join("broken.JSON"), "{").expect("write");
-        std::fs::write(dir.join("faint.json"), r##"{"anicraft_theme": 1, "colors": {"text": "#55555c"}}"##).expect("write");
+        std::fs::write(dir.join("faint.json"), r##"{"snipemotion_theme": 1, "colors": {"text": "#55555c"}}"##).expect("write");
         std::fs::write(dir.join("notes.txt"), "not a theme").expect("write");
         std::fs::write(dir.join("huge.json"), vec![b' '; MAX_BYTES as usize + 10]).expect("write");
         std::fs::write(dir.join("binary.json"), [0xff, 0xfe, 0x00]).expect("write");
@@ -446,7 +446,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The sample theme in the user guide is one AniCraft uses, with its two-tone icons and its
+    /// The sample theme in the user guide is one SnipeMotion uses, with its two-tone icons and its
     /// gradient accent bars, and nothing about it is noted as low in contrast.
     #[test]
     fn the_guides_sample_theme_is_a_good_theme() {
@@ -461,7 +461,7 @@ mod tests {
     #[test]
     fn hostile_files_never_panic() {
         let deep = format!("{}1{}", "[".repeat(5000), "]".repeat(5000));
-        for text in ["", "{", "null", "1e999", &deep, r#"{"anicraft_theme": 1e400}"#, r#"{"anicraft_theme": -1}"#, r#"{"anicraft_theme": 1, "colors": {"": ""}}"#, r##"{"anicraft_theme": 1, "colors": {"panel": "#ééé"}}"##, r##"{"anicraft_theme": 1, "colors": {"panel": "#\u0000\u0000\u0000"}}"##] {
+        for text in ["", "{", "null", "1e999", &deep, r#"{"snipemotion_theme": 1e400}"#, r#"{"snipemotion_theme": -1}"#, r#"{"snipemotion_theme": 1, "colors": {"": ""}}"#, r##"{"snipemotion_theme": 1, "colors": {"panel": "#ééé"}}"##, r##"{"snipemotion_theme": 1, "colors": {"panel": "#\u0000\u0000\u0000"}}"##] {
             assert!(parse(text).is_err(), "{}", text.chars().take(40).collect::<String>());
         }
         // Every role set to every kind of awkward colour: refused or applied, never a panic.

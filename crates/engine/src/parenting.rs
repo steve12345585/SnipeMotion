@@ -20,8 +20,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, Keyframe, LayerId};
-use anicraft_geom::Affine;
+use snipemotion_doc::{Element, Keyframe, LayerId};
+use snipemotion_geom::Affine;
 use serde_json::{Value, json};
 use std::sync::Arc;
 

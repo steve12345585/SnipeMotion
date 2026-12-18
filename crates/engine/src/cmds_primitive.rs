@@ -12,9 +12,9 @@ use crate::cmds_draw::{MAX_EXTENT, add_shape, rect_params, style};
 use crate::cmds_width::id_param;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::primitive::{MAX_INNER, Primitive};
-use anicraft_doc::{ElementId, ElementKind};
-use anicraft_geom::Vec2;
+use snipemotion_doc::primitive::{MAX_INNER, Primitive};
+use snipemotion_doc::{ElementId, ElementKind};
+use snipemotion_geom::Vec2;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -180,7 +180,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::{Document, Shape};
+    use snipemotion_doc::{Document, Shape};
 
     fn run(s: &mut Session, id: &str, p: Value) -> Value {
         s.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"))
@@ -204,14 +204,14 @@ mod tests {
         assert!(!shape(&s, id).merge, "a primitive never merges");
         assert_eq!(made["primitive"]["radii"], json!([20.0, 20.0, 20.0, 20.0]));
         let box_before = s.selection_bounds();
-        let corner_cut = |s: &Session| !shape(s, id).path.contains(Vec2::new(-98.0, -48.0), &anicraft_geom::Affine::IDENTITY, Default::default());
+        let corner_cut = |s: &Session| !shape(s, id).path.contains(Vec2::new(-98.0, -48.0), &snipemotion_geom::Affine::IDENTITY, Default::default());
         assert!(corner_cut(&s));
         // Square the top-left corner only.
         let r = run(&mut s, "modify.primitive", json!({"radii": [0, 20, -20, 500]}));
         assert_eq!(r["primitive"]["radii"], json!([0.0, 20.0, -20.0, 50.0]), "held to half the shorter side");
         assert!(!corner_cut(&s), "the top-left corner is square now");
         assert_eq!(s.selection_bounds(), box_before, "the box stays where it was");
-        assert_eq!(shape(&s, id).fill, Some(anicraft_doc::Paint::Solid(anicraft_doc::Rgba::hex(0x3366cc))));
+        assert_eq!(shape(&s, id).fill, Some(snipemotion_doc::Paint::Solid(snipemotion_doc::Rgba::hex(0x3366cc))));
         // Reading changes nothing and is no undo step.
         let before = s.undo_label().map(str::to_owned);
         assert_eq!(run(&mut s, "modify.primitive", json!({}))["primitive"], r["primitive"]);
@@ -234,8 +234,8 @@ mod tests {
         let mut s = Session::new(Document::default());
         let made = run(&mut s, "draw.oval_primitive", json!({"x": 0, "y": 0, "w": 100, "h": 100, "fill": "#ff0000", "stroke": "#000000", "stroke_width": 2}));
         let id = made["element"].as_u64().expect("an element");
-        assert_eq!(*shape(&s, id).path, anicraft_geom::Path::ellipse8(0.0, 0.0, 50.0, 50.0));
-        let inside = |s: &Session, x: f32, y: f32| shape(s, id).path.contains(Vec2::new(x, y), &anicraft_geom::Affine::IDENTITY, Default::default());
+        assert_eq!(*shape(&s, id).path, snipemotion_geom::Path::ellipse8(0.0, 0.0, 50.0, 50.0));
+        let inside = |s: &Session, x: f32, y: f32| shape(s, id).path.contains(Vec2::new(x, y), &snipemotion_geom::Affine::IDENTITY, Default::default());
         let r = run(&mut s, "modify.primitive", json!({"start": 0, "end": 270, "inner": 50}));
         assert_eq!(r["primitive"], json!({"kind": "oval", "w": 100.0, "h": 100.0, "start": 0.0, "end": 270.0, "inner": 50.0, "close": true}));
         assert!(inside(&s, 26.0, 26.0) && !inside(&s, 26.0, -26.0), "the quarter after 270° is gone");

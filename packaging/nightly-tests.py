@@ -14,11 +14,11 @@ def main() -> int:
     here = Path(__file__).resolve().parent
     suite = unittest.TestSuite()
     for name, relative in (
-        ("anicraft_archive_suite", "nightly-archive-tests.py"),
-        ("anicraft_launch_suite", "nightly-launch-tests.py"),
-        ("anicraft_release_suite", "nightly-release-tests.py"),
-        ("anicraft_plist_suite", "macos/nightly_plist_tests.py"),
-        ("anicraft_mac_sign_suite", "macos/nightly_sign_tests.py"),
+        ("snipemotion_archive_suite", "nightly-archive-tests.py"),
+        ("snipemotion_launch_suite", "nightly-launch-tests.py"),
+        ("snipemotion_release_suite", "nightly-release-tests.py"),
+        ("snipemotion_plist_suite", "macos/nightly_plist_tests.py"),
+        ("snipemotion_mac_sign_suite", "macos/nightly_sign_tests.py"),
     ):
         spec = importlib.util.spec_from_file_location(name, here / relative)
         module = importlib.util.module_from_spec(spec)

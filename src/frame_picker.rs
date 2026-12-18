@@ -18,8 +18,8 @@
 use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::theme::{T, TARGET, Type, color, font, text};
-use anicraft_engine::doc::{ElementKind, LoopMode, SymbolId, SymbolKind};
-use anicraft_engine::{StateId, geom};
+use snipemotion_engine::doc::{ElementKind, LoopMode, SymbolId, SymbolKind};
+use snipemotion_engine::{StateId, geom};
 use egui::{Key, Rect, Role, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -127,7 +127,7 @@ fn listing(app: &mut App, symbol: SymbolId) -> Option<&Listing> {
         let rows = v["list"].as_array().map(|a| a.iter().filter_map(|r| Some(Row { frame: u32::try_from(r["frame"].as_u64()?).ok()?, key: r["key"].as_bool().unwrap_or(false), label: r["label"].as_str().unwrap_or("").to_string() })).collect()).unwrap_or_default();
         let total = v["frames"].as_u64().and_then(|n| u32::try_from(n).ok()).unwrap_or(0);
         let next = v["next"].as_u64().and_then(|n| u32::try_from(n).ok());
-        app.frame_picker.listing = Some(Listing { key, name: sym.name.clone(), kind: sym.kind, total, rows, next, bounds: anicraft_engine::doc::symbol_box(&app.s.doc, sym) });
+        app.frame_picker.listing = Some(Listing { key, name: sym.name.clone(), kind: sym.kind, total, rows, next, bounds: snipemotion_engine::doc::symbol_box(&app.s.doc, sym) });
     }
     app.frame_picker.listing.as_ref()
 }
@@ -138,14 +138,14 @@ fn picture(ctx: &egui::Context, app: &App, symbol: SymbolId, frame: u32, bounds:
     if bounds.is_empty() || !(bounds.width().is_finite() && bounds.height().is_finite()) {
         return None;
     }
-    let dl = anicraft_engine::doc::evaluate_timeline(&app.s.doc, &sym.timeline, frame);
+    let dl = snipemotion_engine::doc::evaluate_timeline(&app.s.doc, &sym.timeline, frame);
     let side = px as f32;
     // A little room for strokes, which the box leaves out.
     let s = ((side - 6.0) / bounds.width().max(1e-3)).min((side - 6.0) / bounds.height().max(1e-3)).clamp(1e-4, 64.0);
     let c = bounds.center();
     let transform = geom::Affine::translate(side / 2.0, side / 2.0).mul(&geom::Affine::scale(s, s)).mul(&geom::Affine::translate(-c.x, -c.y));
-    let view = anicraft_engine::render::View { transform, width: px, height: px, background: None };
-    let (pm, _) = anicraft_engine::render::render(&dl, &view).ok()?;
+    let view = snipemotion_engine::render::View { transform, width: px, height: px, background: None };
+    let (pm, _) = snipemotion_engine::render::render(&dl, &view).ok()?;
     let image = egui::ColorImage::from_rgba_premultiplied([px as usize, px as usize], &pm.to_premul_rgba8());
     Some(ctx.load_texture("frame-picker", image, egui::TextureOptions::LINEAR))
 }
@@ -169,7 +169,7 @@ fn select_pinned(app: &mut App, symbol: SymbolId) -> bool {
     let found = {
         let tl = app.s.timeline();
         tl.layers.iter().filter(|l| l.visible && !l.locked && !tl.locked_by_folder(l.id)).find_map(|l| {
-            let (_, els) = anicraft_engine::doc::evaluate_layer_elements(l, app.s.frame)?;
+            let (_, els) = snipemotion_engine::doc::evaluate_layer_elements(l, app.s.frame)?;
             els.iter().find(|e| matches!(e.kind, ElementKind::Symbol { symbol: s, .. } if s == symbol)).map(|e| (l.id, e.id))
         })
     };

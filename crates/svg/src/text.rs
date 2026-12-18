@@ -1,9 +1,9 @@
-//! SVG text (`text`, `tspan`) → text blocks laid out by `anicraft-text` (ADR 0021).
+//! SVG text (`text`, `tspan`) → text blocks laid out by `snipemotion-text` (ADR 0021).
 //!
 //! SVG places text in chunks: a chunk starts at the `text` element and at every `tspan` with
 //! an absolute `x`, and runs on until the next one. Each chunk becomes one single-line text
 //! block, placed by its baseline (`x`, `y`, plus a leading `dx`/`dy`) and its `text-anchor`.
-//! An AniCraft block has one style, so a chunk whose pieces differ in style takes the style of
+//! An SnipeMotion block has one style, so a chunk whose pieces differ in style takes the style of
 //! most of its visible characters, and the report counts it (as in ADR 0014). Whitespace is
 //! collapsed as browsers do, unless `xml:space="preserve"`.
 //!
@@ -13,10 +13,10 @@
 //! (rotated about its baseline origin), the next continuing after the text before it.
 
 use crate::{Anchor, Builder, ImportedElement, PaintSpec, Style, declarations, get, hidden, length, local, name_of};
-use anicraft_doc::{ElementKind, Paint, TextAlign, TextBlock};
-use anicraft_geom::{Affine, Rect};
-use anicraft_text::{Align, FaceMatch, Fonts, MAX_CHARS, TextError};
-use anicraft_xml::Element as X;
+use snipemotion_doc::{ElementKind, Paint, TextAlign, TextBlock};
+use snipemotion_geom::{Affine, Rect};
+use snipemotion_text::{Align, FaceMatch, Fonts, MAX_CHARS, TextError};
+use snipemotion_xml::Element as X;
 use std::sync::Arc;
 
 /// Most chunks read from one `text` element.
@@ -41,7 +41,7 @@ struct Chunk {
 
 /// A `textPath`'s path in the text's user space, and where along it the text is anchored.
 struct OnPath {
-    path: anicraft_geom::Path,
+    path: snipemotion_geom::Path,
     offset: f32,
     flip: bool,
 }
@@ -63,7 +63,7 @@ impl Chunk {
     }
 }
 
-/// What a `text` element used that AniCraft draws differently, reported once per element.
+/// What a `text` element used that SnipeMotion draws differently, reported once per element.
 #[derive(Default)]
 struct Flags {
     per_char: bool,
@@ -87,7 +87,7 @@ fn same_look(a: &Style, b: &Style) -> bool {
         && a.letter_spacing == b.letter_spacing
 }
 
-/// The CSS generic family a name stands for, as the device font `anicraft-text` knows.
+/// The CSS generic family a name stands for, as the device font `snipemotion-text` knows.
 fn generic(name: &str) -> Option<&'static str> {
     match name.to_ascii_lowercase().as_str() {
         "sans-serif" | "system-ui" | "ui-sans-serif" | "ui-rounded" | "-apple-system" | "blinkmacsystemfont" | "cursive" | "fantasy" => Some("_sans"),
@@ -106,7 +106,7 @@ fn families(css: &str) -> Vec<String> {
 fn gather(el: &X, style: &Style, c: &mut Chunk, report: &mut crate::Report, depth: usize) {
     for child in &el.children {
         match local(&child.name) {
-            anicraft_xml::TEXT_NODE => {
+            snipemotion_xml::TEXT_NODE => {
                 let room = MAX_CHARS.saturating_sub(c.chars);
                 c.chars += child.text.chars().count().min(room);
                 c.pieces.push((child.text.chars().take(room).collect(), style.clone()));
@@ -330,7 +330,7 @@ impl<'a> Builder<'a> {
         let mut last_rotate = 0.0f32;
         for child in &el.children {
             match local(&child.name) {
-                anicraft_xml::TEXT_NODE => {
+                snipemotion_xml::TEXT_NODE => {
                     if !per_char {
                         let Some(c) = chunks.last_mut() else { continue };
                         if c.path.is_some() {
@@ -442,12 +442,12 @@ impl<'a> Builder<'a> {
         }
         let (path, _) = self.geometry(target, name)?;
         let path = path.transformed(&target.attr("transform").map_or(Affine::IDENTITY, crate::transform));
-        let len = anicraft_geom::walk::CurveWalk::new(&path)?.length();
+        let len = snipemotion_geom::walk::CurveWalk::new(&path)?.length();
         let offset = tp.attr("startOffset").map(str::trim).and_then(|v| match v.strip_suffix('%') {
             Some(p) => p.trim().parse::<f32>().ok().map(|p| p / 100.0 * len),
             None => length(v, len),
         });
-        let offset = offset.filter(|o| o.is_finite()).unwrap_or(0.0).clamp(-anicraft_doc::MAX_PATH_OFFSET, anicraft_doc::MAX_PATH_OFFSET);
+        let offset = offset.filter(|o| o.is_finite()).unwrap_or(0.0).clamp(-snipemotion_doc::MAX_PATH_OFFSET, snipemotion_doc::MAX_PATH_OFFSET);
         Some(OnPath { path, offset, flip: tp.attr("side") == Some("right") })
     }
 
@@ -455,13 +455,13 @@ impl<'a> Builder<'a> {
     fn space_width(&mut self, st: &Style) -> f32 {
         let fonts = self.fonts();
         let face = self.face(fonts, &st.font_family);
-        let style = anicraft_text::Style {
+        let style = snipemotion_text::Style {
             family: face.family.unwrap_or_default(),
             size: st.font_size,
             bold: st.bold || face.bold,
             italic: st.italic || face.italic,
             letter_spacing: st.letter_spacing,
-            ..anicraft_text::Style::default()
+            ..snipemotion_text::Style::default()
         };
         let w = |t: &str| fonts.layout(t, &style).map_or(0.0, |l| l.width);
         (w("x x") - w("xx")).max(0.0)
@@ -477,20 +477,20 @@ impl<'a> Builder<'a> {
         alpha: f32,
         on: &OnPath,
         align: TextAlign,
-    ) -> Result<Option<(TextBlock, anicraft_geom::Vec2)>, ()> {
+    ) -> Result<Option<(TextBlock, snipemotion_geom::Vec2)>, ()> {
         let Some((block, _)) = self.text_block(text, st, alpha)? else { return Ok(None) };
         let fonts = self.fonts();
-        let style = anicraft_text::Style {
+        let style = snipemotion_text::Style {
             family: block.font.clone(),
             size: block.size,
             bold: block.bold,
             italic: block.italic,
             letter_spacing: block.letter_spacing,
-            ..anicraft_text::Style::default()
+            ..snipemotion_text::Style::default()
         };
         let line: String = block.text.chars().map(|c| if c == '\n' || c == '\r' { ' ' } else { c }).collect();
         let Ok(layout) = fonts.layout_glyphs(&line, &style) else { return Ok(None) };
-        let how = anicraft_text::PathPlacement {
+        let how = snipemotion_text::PathPlacement {
             offset: on.offset,
             flip: on.flip,
             align: match align {
@@ -499,13 +499,13 @@ impl<'a> Builder<'a> {
                 TextAlign::Right => Align::Right,
             },
         };
-        let Some(set) = anicraft_text::on_path_boxed(&layout.glyphs, &on.path, how) else { return Ok(None) };
+        let Some(set) = snipemotion_text::on_path_boxed(&layout.glyphs, &on.path, how) else { return Ok(None) };
         let block = TextBlock {
             align,
             outline: Arc::new(set.outline),
             box_width: set.width,
             box_height: set.height,
-            on_path: Some(anicraft_doc::TextPath { path: set.path, offset: on.offset, flip: on.flip }),
+            on_path: Some(snipemotion_doc::TextPath { path: set.path, offset: on.offset, flip: on.flip }),
             ..block
         };
         Ok(Some((block, set.shift)))
@@ -536,7 +536,7 @@ impl<'a> Builder<'a> {
         }
         let fonts = self.fonts();
         let face = self.face(fonts, &st.font_family);
-        let style = anicraft_text::Style {
+        let style = snipemotion_text::Style {
             family: face.family.clone().unwrap_or_default(),
             size: st.font_size,
             bold: st.bold || face.bold,

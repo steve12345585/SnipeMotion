@@ -131,7 +131,7 @@ reports.
   a live preview in the two Advanced dialogs; Distort's and Envelope's handles from the
   keyboard (the commands take every frame, so automation and scripts can do it today); the
   wand on bitmaps over 4096 × 4096.
-* A file with primitives opened by an older AniCraft loses only the editability: the outline is
+* A file with primitives opened by an older SnipeMotion loses only the editability: the outline is
   in the path, and an unknown field is ignored.
 * The primitive tools have no default shortcut: R and O are Rectangle and Oval, and the
   reference app's habit of one key cycling through a tool group is a decision for the tools

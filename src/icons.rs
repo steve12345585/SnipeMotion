@@ -2,12 +2,12 @@
 //!
 //! Lucide icons are 24 × 24 outlines made of a few SVG shapes. Rather than pull in an SVG
 //! rasterizer, the shapes are parsed once with the engine's own SVG path reader
-//! (`anicraft_svg::parse_path_data`, on craft-svg) and stroked as vectors at the exact on-screen size, so they stay crisp at any
+//! (`snipemotion_svg::parse_path_data`, on craft-svg) and stroked as vectors at the exact on-screen size, so they stay crisp at any
 //! interface scale and cost nothing in build size. Only icons the app uses are embedded; add a
 //! file to `assets/icons/` and a variant here to use another.
 
-use anicraft_engine::svg::parse_path_data;
-use anicraft_engine::geom::{Affine, Path, Vec2};
+use snipemotion_engine::svg::parse_path_data;
+use snipemotion_engine::geom::{Affine, Path, Vec2};
 use egui::{Color32, Pos2, Rect, Stroke, pos2};
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -213,32 +213,32 @@ impl Icon {
             Icon::Select => ("mouse-pointer-2", false),
             // A hollow arrowhead, mirrored to point like a cursor: the subselection arrow.
             Icon::Subselect => ("navigation", true),
-            // A rope loop with its knot and tail (AniCraft original, on Lucide's grid).
-            Icon::Lasso => ("anicraft-lasso", false),
+            // A rope loop with its knot and tail (SnipeMotion original, on Lucide's grid).
+            Icon::Lasso => ("snipemotion-lasso", false),
             // A straight-sided loop with its corners marked, and a wand with sparks: the Lasso's
             // other two modes (drawn by DadStay, outside PR #619, on Lucide's grid).
-            Icon::PolygonLasso => ("anicraft-poly-lasso", false),
-            Icon::MagicWand => ("anicraft-magic-wand", false),
+            Icon::PolygonLasso => ("snipemotion-poly-lasso", false),
+            Icon::MagicWand => ("snipemotion-magic-wand", false),
             // A rectangle with one corner rounded and its handle; an oval with a quarter cut
-            // out and its handle: shapes whose options stay editable (AniCraft originals).
-            Icon::RectPrimitive => ("anicraft-rect-primitive", false),
-            Icon::OvalPrimitive => ("anicraft-oval-primitive", false),
+            // out and its handle: shapes whose options stay editable (SnipeMotion originals).
+            Icon::RectPrimitive => ("snipemotion-rect-primitive", false),
+            Icon::OvalPrimitive => ("snipemotion-oval-primitive", false),
             Icon::Transform => ("scaling", false),
-            // A stroke swelling and tapering, with a width point across it (AniCraft original).
-            Icon::Width => ("anicraft-width", false),
-            // A box of gradient bands with a turning knob on its corner (AniCraft original).
-            Icon::GradientTransform => ("anicraft-gradient-transform", false),
+            // A stroke swelling and tapering, with a width point across it (SnipeMotion original).
+            Icon::Width => ("snipemotion-width", false),
+            // A box of gradient bands with a turning knob on its corner (SnipeMotion original).
+            Icon::GradientTransform => ("snipemotion-gradient-transform", false),
             Icon::Pen => ("pen-tool", false),
             Icon::Pencil => ("pencil", false),
-            // A round brush: handle, ferrule and a painted tip (AniCraft original, on Lucide's grid).
-            Icon::Brush => ("anicraft-brush", false),
+            // A round brush: handle, ferrule and a painted tip (SnipeMotion original, on Lucide's grid).
+            Icon::Brush => ("snipemotion-brush", false),
             // The brush over a swelling and thinning line: the Paint Brush draws strokes
-            // (AniCraft original, on Lucide's grid).
-            Icon::PaintBrush => ("anicraft-paint-brush", false),
-            // A block eraser on its edge, its sleeve marked off (AniCraft original).
-            Icon::Eraser => ("anicraft-eraser", false),
-            // A dropper: bulb, collar, glass tube and a drop (AniCraft original).
-            Icon::Eyedropper => ("anicraft-eyedropper", false),
+            // (SnipeMotion original, on Lucide's grid).
+            Icon::PaintBrush => ("snipemotion-paint-brush", false),
+            // A block eraser on its edge, its sleeve marked off (SnipeMotion original).
+            Icon::Eraser => ("snipemotion-eraser", false),
+            // A dropper: bulb, collar, glass tube and a drop (SnipeMotion original).
+            Icon::Eyedropper => ("snipemotion-eyedropper", false),
             Icon::Rect => ("rectangle-horizontal", false),
             Icon::Oval => ("circle", false),
             Icon::PolyStar => ("pentagon", false),
@@ -268,85 +268,85 @@ impl Icon {
             Icon::Type => ("type", false),
             Icon::Sound => ("volume-2", false),
             // The speaker crossed out (a muted layer).
-            Icon::SoundOff => ("anicraft-sound-off", false),
-            // Lucide's object-align icons aren't in the local set; these are AniCraft originals
+            Icon::SoundOff => ("snipemotion-sound-off", false),
+            // Lucide's object-align icons aren't in the local set; these are SnipeMotion originals
             // drawn on the same 24 grid with the same 2-unit round strokes.
-            Icon::AlignLeft => ("anicraft-align-left", false),
-            Icon::AlignHCenter => ("anicraft-align-hcenter", false),
-            Icon::AlignRight => ("anicraft-align-right", false),
-            Icon::AlignTop => ("anicraft-align-top", false),
-            Icon::AlignVCenter => ("anicraft-align-vcenter", false),
-            Icon::AlignBottom => ("anicraft-align-bottom", false),
-            Icon::DistributeH => ("anicraft-distribute-h", false),
-            Icon::DistributeV => ("anicraft-distribute-v", false),
-            Icon::MatchWidth => ("anicraft-match-width", false),
-            Icon::MatchHeight => ("anicraft-match-height", false),
-            Icon::MatchSize => ("anicraft-match-size", false),
-            Icon::SpaceH => ("anicraft-space-h", false),
-            Icon::SpaceV => ("anicraft-space-v", false),
+            Icon::AlignLeft => ("snipemotion-align-left", false),
+            Icon::AlignHCenter => ("snipemotion-align-hcenter", false),
+            Icon::AlignRight => ("snipemotion-align-right", false),
+            Icon::AlignTop => ("snipemotion-align-top", false),
+            Icon::AlignVCenter => ("snipemotion-align-vcenter", false),
+            Icon::AlignBottom => ("snipemotion-align-bottom", false),
+            Icon::DistributeH => ("snipemotion-distribute-h", false),
+            Icon::DistributeV => ("snipemotion-distribute-v", false),
+            Icon::MatchWidth => ("snipemotion-match-width", false),
+            Icon::MatchHeight => ("snipemotion-match-height", false),
+            Icon::MatchSize => ("snipemotion-match-size", false),
+            Icon::SpaceH => ("snipemotion-space-h", false),
+            Icon::SpaceV => ("snipemotion-space-v", false),
             // Layer types: a stencil (mask) and the area inside it (masked).
-            Icon::Mask => ("anicraft-mask", false),
-            Icon::Masked => ("anicraft-masked", false),
+            Icon::Mask => ("snipemotion-mask", false),
+            Icon::Masked => ("snipemotion-masked", false),
             Icon::Folder => ("folder", false),
-            // A film camera with its two reels (AniCraft original, on Lucide's grid).
-            Icon::Camera => ("anicraft-camera", false),
-            // A horseshoe magnet, poles up (AniCraft original, on Lucide's grid): Snap to Objects.
-            Icon::Magnet => ("anicraft-magnet", false),
-            // A bone: a wedge from its joint to its end (AniCraft original, on Lucide's grid).
-            Icon::Bone => ("anicraft-bone", false),
-            // A bone whose end is tied to two points (AniCraft original, on Lucide's grid): Bind.
-            Icon::Bind => ("anicraft-bind", false),
-            // A mesh bent around a pin (AniCraft original, on Lucide's grid): Asset Warp.
-            Icon::Warp => ("anicraft-warp", false),
-            // Frames stacked one behind the other, all edited at once (AniCraft original, on
+            // A film camera with its two reels (SnipeMotion original, on Lucide's grid).
+            Icon::Camera => ("snipemotion-camera", false),
+            // A horseshoe magnet, poles up (SnipeMotion original, on Lucide's grid): Snap to Objects.
+            Icon::Magnet => ("snipemotion-magnet", false),
+            // A bone: a wedge from its joint to its end (SnipeMotion original, on Lucide's grid).
+            Icon::Bone => ("snipemotion-bone", false),
+            // A bone whose end is tied to two points (SnipeMotion original, on Lucide's grid): Bind.
+            Icon::Bind => ("snipemotion-bind", false),
+            // A mesh bent around a pin (SnipeMotion original, on Lucide's grid): Asset Warp.
+            Icon::Warp => ("snipemotion-warp", false),
+            // Frames stacked one behind the other, all edited at once (SnipeMotion original, on
             // Lucide's grid): Edit Multiple Frames.
-            Icon::EditMultiple => ("anicraft-edit-multiple", false),
+            Icon::EditMultiple => ("snipemotion-edit-multiple", false),
             Icon::FolderOpen => ("folder-open", false),
-            // A layer: a row with a keyframe and its span (AniCraft original, on Lucide's grid).
-            Icon::Layer => ("anicraft-layer", false),
-            // A layer's dot joined to the layers that follow it (AniCraft original, on Lucide's
+            // A layer: a row with a keyframe and its span (SnipeMotion original, on Lucide's grid).
+            Icon::Layer => ("snipemotion-layer", false),
+            // A layer's dot joined to the layers that follow it (SnipeMotion original, on Lucide's
             // grid): the timeline's parenting view (ADR 0113).
-            Icon::Parent => ("anicraft-parent", false),
-            // One layer drawn whole over the others dashed (AniCraft original, on Lucide's grid):
+            Icon::Parent => ("snipemotion-parent", false),
+            // One layer drawn whole over the others dashed (SnipeMotion original, on Lucide's grid):
             // the timeline's View Only the Active Layer.
-            Icon::ActiveLayer => ("anicraft-active-layer", false),
+            Icon::ActiveLayer => ("snipemotion-active-layer", false),
             // Insert Frame / Keyframe / Blank Keyframe: the timeline's own marks (a frame cell, a
-            // filled keyframe dot, a hollow blank-keyframe dot), each with a plus (AniCraft
+            // filled keyframe dot, a hollow blank-keyframe dot), each with a plus (SnipeMotion
             // originals, on Lucide's grid).
-            Icon::InsertFrame => ("anicraft-insert-frame", false),
-            Icon::InsertKeyframe => ("anicraft-insert-keyframe", false),
-            Icon::InsertBlankKeyframe => ("anicraft-insert-blank-keyframe", false),
-            // The stage with crop marks at its corners (AniCraft original, on Lucide's grid):
+            Icon::InsertFrame => ("snipemotion-insert-frame", false),
+            Icon::InsertKeyframe => ("snipemotion-insert-keyframe", false),
+            Icon::InsertBlankKeyframe => ("snipemotion-insert-blank-keyframe", false),
+            // The stage with crop marks at its corners (SnipeMotion original, on Lucide's grid):
             // Clip Content Outside the Stage.
-            Icon::ClipStage => ("anicraft-clip-stage", false),
+            Icon::ClipStage => ("snipemotion-clip-stage", false),
             // New layer, Delete, Duplicate and a panel's options menu.
             Icon::Plus => ("plus", false),
             Icon::Trash => ("trash", false),
             Icon::Copy => ("copy", false),
             Icon::Ellipsis => ("ellipsis", false),
-            // The panels, as icons in a dock collapsed to icons (ADR 0087; AniCraft originals,
+            // The panels, as icons in a dock collapsed to icons (ADR 0087; SnipeMotion originals,
             // on Lucide's grid): sliders, swatches, books, a tree, a clock turning back, a
             // console, code.
-            Icon::PanelProperties => ("anicraft-panel-properties", false),
-            Icon::PanelSwatches => ("anicraft-panel-swatches", false),
-            Icon::PanelLibrary => ("anicraft-panel-library", false),
-            Icon::PanelExplorer => ("anicraft-panel-explorer", false),
-            Icon::PanelHistory => ("anicraft-panel-history", false),
-            Icon::PanelOutput => ("anicraft-panel-output", false),
-            Icon::PanelActions => ("anicraft-panel-actions", false),
-            Icon::ArrayHandles => ("anicraft-array-handles", false),
-            Icon::Spiral => ("anicraft-spiral", false),
-            Icon::Flip => ("anicraft-flip-x", false),
+            Icon::PanelProperties => ("snipemotion-panel-properties", false),
+            Icon::PanelSwatches => ("snipemotion-panel-swatches", false),
+            Icon::PanelLibrary => ("snipemotion-panel-library", false),
+            Icon::PanelExplorer => ("snipemotion-panel-explorer", false),
+            Icon::PanelHistory => ("snipemotion-panel-history", false),
+            Icon::PanelOutput => ("snipemotion-panel-output", false),
+            Icon::PanelActions => ("snipemotion-panel-actions", false),
+            Icon::ArrayHandles => ("snipemotion-array-handles", false),
+            Icon::Spiral => ("snipemotion-spiral", false),
+            Icon::Flip => ("snipemotion-flip-x", false),
             // The Frame Picker: a strip of frames, one ticked.
-            Icon::PanelFramePicker => ("anicraft-panel-frame-picker", false),
+            Icon::PanelFramePicker => ("snipemotion-panel-frame-picker", false),
         }
     }
 }
 
 static FILES: &[(&str, &str)] = &[
-    ("anicraft-array-handles", include_str!("../assets/icons/anicraft-array-handles.svg")),
-    ("anicraft-spiral", include_str!("../assets/icons/anicraft-spiral.svg")),
-    ("anicraft-flip-x", include_str!("../assets/icons/anicraft-flip-x.svg")),
+    ("snipemotion-array-handles", include_str!("../assets/icons/snipemotion-array-handles.svg")),
+    ("snipemotion-spiral", include_str!("../assets/icons/snipemotion-spiral.svg")),
+    ("snipemotion-flip-x", include_str!("../assets/icons/snipemotion-flip-x.svg")),
     ("mouse-pointer-2", include_str!("../assets/icons/mouse-pointer-2.svg")),
     ("navigation", include_str!("../assets/icons/navigation.svg")),
     ("scaling", include_str!("../assets/icons/scaling.svg")),
@@ -370,8 +370,8 @@ static FILES: &[(&str, &str)] = &[
     ("image", include_str!("../assets/icons/image.svg")),
     ("type", include_str!("../assets/icons/type.svg")),
     ("volume-2", include_str!("../assets/icons/volume-2.svg")),
-    ("anicraft-sound-off", include_str!("../assets/icons/anicraft-sound-off.svg")),
-    ("anicraft-magnet", include_str!("../assets/icons/anicraft-magnet.svg")),
+    ("snipemotion-sound-off", include_str!("../assets/icons/snipemotion-sound-off.svg")),
+    ("snipemotion-magnet", include_str!("../assets/icons/snipemotion-magnet.svg")),
     ("play", include_str!("../assets/icons/play.svg")),
     ("pause", include_str!("../assets/icons/pause.svg")),
     ("rotate-cw", include_str!("../assets/icons/rotate-cw.svg")),
@@ -380,58 +380,58 @@ static FILES: &[(&str, &str)] = &[
     ("eye-off", include_str!("../assets/icons/eye-off.svg")),
     ("lock", include_str!("../assets/icons/lock.svg")),
     ("lock-open", include_str!("../assets/icons/lock-open.svg")),
-    ("anicraft-align-left", include_str!("../assets/icons/anicraft-align-left.svg")),
-    ("anicraft-align-hcenter", include_str!("../assets/icons/anicraft-align-hcenter.svg")),
-    ("anicraft-align-right", include_str!("../assets/icons/anicraft-align-right.svg")),
-    ("anicraft-align-top", include_str!("../assets/icons/anicraft-align-top.svg")),
-    ("anicraft-align-vcenter", include_str!("../assets/icons/anicraft-align-vcenter.svg")),
-    ("anicraft-align-bottom", include_str!("../assets/icons/anicraft-align-bottom.svg")),
-    ("anicraft-distribute-h", include_str!("../assets/icons/anicraft-distribute-h.svg")),
-    ("anicraft-distribute-v", include_str!("../assets/icons/anicraft-distribute-v.svg")),
-    ("anicraft-match-width", include_str!("../assets/icons/anicraft-match-width.svg")),
-    ("anicraft-match-height", include_str!("../assets/icons/anicraft-match-height.svg")),
-    ("anicraft-match-size", include_str!("../assets/icons/anicraft-match-size.svg")),
-    ("anicraft-space-h", include_str!("../assets/icons/anicraft-space-h.svg")),
-    ("anicraft-space-v", include_str!("../assets/icons/anicraft-space-v.svg")),
-    ("anicraft-mask", include_str!("../assets/icons/anicraft-mask.svg")),
-    ("anicraft-lasso", include_str!("../assets/icons/anicraft-lasso.svg")),
-    ("anicraft-poly-lasso", include_str!("../assets/icons/anicraft-poly-lasso.svg")),
-    ("anicraft-magic-wand", include_str!("../assets/icons/anicraft-magic-wand.svg")),
-    ("anicraft-rect-primitive", include_str!("../assets/icons/anicraft-rect-primitive.svg")),
-    ("anicraft-oval-primitive", include_str!("../assets/icons/anicraft-oval-primitive.svg")),
-    ("anicraft-width", include_str!("../assets/icons/anicraft-width.svg")),
-    ("anicraft-gradient-transform", include_str!("../assets/icons/anicraft-gradient-transform.svg")),
-    ("anicraft-brush", include_str!("../assets/icons/anicraft-brush.svg")),
-    ("anicraft-eraser", include_str!("../assets/icons/anicraft-eraser.svg")),
-    ("anicraft-paint-brush", include_str!("../assets/icons/anicraft-paint-brush.svg")),
-    ("anicraft-eyedropper", include_str!("../assets/icons/anicraft-eyedropper.svg")),
-    ("anicraft-masked", include_str!("../assets/icons/anicraft-masked.svg")),
-    ("anicraft-layer", include_str!("../assets/icons/anicraft-layer.svg")),
-    ("anicraft-insert-frame", include_str!("../assets/icons/anicraft-insert-frame.svg")),
-    ("anicraft-insert-keyframe", include_str!("../assets/icons/anicraft-insert-keyframe.svg")),
-    ("anicraft-insert-blank-keyframe", include_str!("../assets/icons/anicraft-insert-blank-keyframe.svg")),
-    ("anicraft-clip-stage", include_str!("../assets/icons/anicraft-clip-stage.svg")),
-    ("anicraft-camera", include_str!("../assets/icons/anicraft-camera.svg")),
-    ("anicraft-bone", include_str!("../assets/icons/anicraft-bone.svg")),
-    ("anicraft-bind", include_str!("../assets/icons/anicraft-bind.svg")),
-    ("anicraft-parent", include_str!("../assets/icons/anicraft-parent.svg")),
-    ("anicraft-active-layer", include_str!("../assets/icons/anicraft-active-layer.svg")),
-    ("anicraft-warp", include_str!("../assets/icons/anicraft-warp.svg")),
-    ("anicraft-edit-multiple", include_str!("../assets/icons/anicraft-edit-multiple.svg")),
+    ("snipemotion-align-left", include_str!("../assets/icons/snipemotion-align-left.svg")),
+    ("snipemotion-align-hcenter", include_str!("../assets/icons/snipemotion-align-hcenter.svg")),
+    ("snipemotion-align-right", include_str!("../assets/icons/snipemotion-align-right.svg")),
+    ("snipemotion-align-top", include_str!("../assets/icons/snipemotion-align-top.svg")),
+    ("snipemotion-align-vcenter", include_str!("../assets/icons/snipemotion-align-vcenter.svg")),
+    ("snipemotion-align-bottom", include_str!("../assets/icons/snipemotion-align-bottom.svg")),
+    ("snipemotion-distribute-h", include_str!("../assets/icons/snipemotion-distribute-h.svg")),
+    ("snipemotion-distribute-v", include_str!("../assets/icons/snipemotion-distribute-v.svg")),
+    ("snipemotion-match-width", include_str!("../assets/icons/snipemotion-match-width.svg")),
+    ("snipemotion-match-height", include_str!("../assets/icons/snipemotion-match-height.svg")),
+    ("snipemotion-match-size", include_str!("../assets/icons/snipemotion-match-size.svg")),
+    ("snipemotion-space-h", include_str!("../assets/icons/snipemotion-space-h.svg")),
+    ("snipemotion-space-v", include_str!("../assets/icons/snipemotion-space-v.svg")),
+    ("snipemotion-mask", include_str!("../assets/icons/snipemotion-mask.svg")),
+    ("snipemotion-lasso", include_str!("../assets/icons/snipemotion-lasso.svg")),
+    ("snipemotion-poly-lasso", include_str!("../assets/icons/snipemotion-poly-lasso.svg")),
+    ("snipemotion-magic-wand", include_str!("../assets/icons/snipemotion-magic-wand.svg")),
+    ("snipemotion-rect-primitive", include_str!("../assets/icons/snipemotion-rect-primitive.svg")),
+    ("snipemotion-oval-primitive", include_str!("../assets/icons/snipemotion-oval-primitive.svg")),
+    ("snipemotion-width", include_str!("../assets/icons/snipemotion-width.svg")),
+    ("snipemotion-gradient-transform", include_str!("../assets/icons/snipemotion-gradient-transform.svg")),
+    ("snipemotion-brush", include_str!("../assets/icons/snipemotion-brush.svg")),
+    ("snipemotion-eraser", include_str!("../assets/icons/snipemotion-eraser.svg")),
+    ("snipemotion-paint-brush", include_str!("../assets/icons/snipemotion-paint-brush.svg")),
+    ("snipemotion-eyedropper", include_str!("../assets/icons/snipemotion-eyedropper.svg")),
+    ("snipemotion-masked", include_str!("../assets/icons/snipemotion-masked.svg")),
+    ("snipemotion-layer", include_str!("../assets/icons/snipemotion-layer.svg")),
+    ("snipemotion-insert-frame", include_str!("../assets/icons/snipemotion-insert-frame.svg")),
+    ("snipemotion-insert-keyframe", include_str!("../assets/icons/snipemotion-insert-keyframe.svg")),
+    ("snipemotion-insert-blank-keyframe", include_str!("../assets/icons/snipemotion-insert-blank-keyframe.svg")),
+    ("snipemotion-clip-stage", include_str!("../assets/icons/snipemotion-clip-stage.svg")),
+    ("snipemotion-camera", include_str!("../assets/icons/snipemotion-camera.svg")),
+    ("snipemotion-bone", include_str!("../assets/icons/snipemotion-bone.svg")),
+    ("snipemotion-bind", include_str!("../assets/icons/snipemotion-bind.svg")),
+    ("snipemotion-parent", include_str!("../assets/icons/snipemotion-parent.svg")),
+    ("snipemotion-active-layer", include_str!("../assets/icons/snipemotion-active-layer.svg")),
+    ("snipemotion-warp", include_str!("../assets/icons/snipemotion-warp.svg")),
+    ("snipemotion-edit-multiple", include_str!("../assets/icons/snipemotion-edit-multiple.svg")),
     ("folder", include_str!("../assets/icons/folder.svg")),
     ("folder-open", include_str!("../assets/icons/folder-open.svg")),
     ("plus", include_str!("../assets/icons/plus.svg")),
     ("trash", include_str!("../assets/icons/trash.svg")),
     ("copy", include_str!("../assets/icons/copy.svg")),
     ("ellipsis", include_str!("../assets/icons/ellipsis.svg")),
-    ("anicraft-panel-properties", include_str!("../assets/icons/anicraft-panel-properties.svg")),
-    ("anicraft-panel-swatches", include_str!("../assets/icons/anicraft-panel-swatches.svg")),
-    ("anicraft-panel-library", include_str!("../assets/icons/anicraft-panel-library.svg")),
-    ("anicraft-panel-explorer", include_str!("../assets/icons/anicraft-panel-explorer.svg")),
-    ("anicraft-panel-history", include_str!("../assets/icons/anicraft-panel-history.svg")),
-    ("anicraft-panel-output", include_str!("../assets/icons/anicraft-panel-output.svg")),
-    ("anicraft-panel-actions", include_str!("../assets/icons/anicraft-panel-actions.svg")),
-    ("anicraft-panel-frame-picker", include_str!("../assets/icons/anicraft-panel-frame-picker.svg")),
+    ("snipemotion-panel-properties", include_str!("../assets/icons/snipemotion-panel-properties.svg")),
+    ("snipemotion-panel-swatches", include_str!("../assets/icons/snipemotion-panel-swatches.svg")),
+    ("snipemotion-panel-library", include_str!("../assets/icons/snipemotion-panel-library.svg")),
+    ("snipemotion-panel-explorer", include_str!("../assets/icons/snipemotion-panel-explorer.svg")),
+    ("snipemotion-panel-history", include_str!("../assets/icons/snipemotion-panel-history.svg")),
+    ("snipemotion-panel-output", include_str!("../assets/icons/snipemotion-panel-output.svg")),
+    ("snipemotion-panel-actions", include_str!("../assets/icons/snipemotion-panel-actions.svg")),
+    ("snipemotion-panel-frame-picker", include_str!("../assets/icons/snipemotion-panel-frame-picker.svg")),
 ];
 
 /// The value of attribute `name` in an element's tag text.

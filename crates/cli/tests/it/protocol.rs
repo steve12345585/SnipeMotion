@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::{invoke, workdir};
 
 fn binary() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_anicraft-cli"))
+    Command::new(env!("CARGO_BIN_EXE_snipemotion-cli"))
 }
 
 /// Feeds `input` to the binary and returns its exit code, stdout and stderr.
@@ -74,7 +74,7 @@ fn mcp_refuses_to_start_without_both_automation_roots() {
     for argv in [
         vec!["mcp", "--headless"],
         vec!["mcp", "--sample"],
-        vec!["mcp", "no-such-file.anicraft"],
+        vec!["mcp", "no-such-file.snipemotion"],
         vec!["mcp", "--bridge", "9878"],
         vec!["mcp", "--automation-read-root", &work],
         vec!["mcp", "--automation-write-root", &work],
@@ -122,7 +122,7 @@ fn the_nightly_launch_protocol_is_refused() {
     for argv in [vec!["--launch-profile", "nightly-v1", "info", "--sample"], vec!["info", "--sample", "--profile-root=/x"]] {
         let got = invoke(argv.iter().copied());
         assert_eq!((got.code, got.out.as_str()), (2, ""), "{argv:?}");
-        assert!(got.err.contains("belong to the AniCraft Nightly window"), "{}", got.err);
+        assert!(got.err.contains("belong to the SnipeMotion Nightly window"), "{}", got.err);
     }
 }
 
@@ -136,7 +136,7 @@ fn serve_with_roots_refuses_a_write_outside_them() {
     let request = |path: &std::path::Path| {
         format!("{{\"id\":1,\"cmd\":\"file.save_as\",\"params\":{{\"path\":{}}}}}\n", serde_json::json!(path.to_str().unwrap()))
     };
-    let input = format!("{}{}{{\"cmd\":\"quit\"}}\n", request(&work.join("no.anicraft")), request(&out.join("yes.anicraft")));
+    let input = format!("{}{}{{\"cmd\":\"quit\"}}\n", request(&work.join("no.snipemotion")), request(&out.join("yes.snipemotion")));
     let (code, stdout, err) =
         talk(&["serve", "--sample", "--automation-read-root", work.to_str().unwrap(), "--automation-write-root", out.to_str().unwrap()], &input);
     assert_eq!((code, err.as_str()), (0, ""));
@@ -144,7 +144,7 @@ fn serve_with_roots_refuses_a_write_outside_them() {
     assert_eq!(lines[1]["ok"], false, "{stdout}");
     assert!(lines[1]["error"].as_str().unwrap().contains("automation write root"), "{stdout}");
     assert_eq!(lines[2]["ok"], true, "{stdout}");
-    assert!(out.join("yes.anicraft").exists() && !work.join("no.anicraft").exists());
+    assert!(out.join("yes.snipemotion").exists() && !work.join("no.snipemotion").exists());
 }
 
 /// `mcp --bridge` starts without the app and answers on stdout; a call says how to start it.
@@ -164,16 +164,16 @@ fn the_bridge_answers_without_the_app() {
 }
 
 /// What the launcher's gateway runs: plain `mcp`, no roots. With AI agents on but the switch not
-/// naming AniCraft it starts and works on a document of its own, which may open and save no file;
+/// naming SnipeMotion it starts and works on a document of its own, which may open and save no file;
 /// `--headless` still needs both roots.
 #[test]
 fn plain_mcp_with_ai_agents_on_starts_without_roots_and_touches_no_file() {
     let dir = workdir("mcp-gateway");
-    let target = dir.join("out.anicraft");
+    let target = dir.join("out.snipemotion");
     let requests = [
         serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
-        serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "anicraft_run", "arguments": {"command": "draw.rect", "params": {"x": 1, "y": 1, "w": 9, "h": 9}}}}),
-        serde_json::json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "anicraft_run", "arguments": {"command": "file.save_as", "params": {"path": target, "confirm": true}}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "snipemotion_run", "arguments": {"command": "draw.rect", "params": {"x": 1, "y": 1, "w": 9, "h": 9}}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "snipemotion_run", "arguments": {"command": "file.save_as", "params": {"path": target, "confirm": true}}}}),
     ];
     let input: String = requests.iter().map(|r| format!("{r}\n")).collect();
     let mut child = isolated(&dir, true).arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
@@ -190,29 +190,29 @@ fn plain_mcp_with_ai_agents_on_starts_without_roots_and_touches_no_file() {
     assert_eq!(got.status.code(), Some(2), "{}", String::from_utf8_lossy(&got.stderr));
 }
 
-/// AniCraft's settings folder for a binary run with [`isolated`] in `dir`.
+/// SnipeMotion's settings folder for a binary run with [`isolated`] in `dir`.
 fn settings_dir(dir: &std::path::Path) -> std::path::PathBuf {
     if cfg!(windows) {
-        dir.join("AniCraft")
+        dir.join("SnipeMotion")
     } else if cfg!(target_os = "macos") {
-        dir.join("Library").join("Application Support").join("AniCraft")
+        dir.join("Library").join("Application Support").join("SnipeMotion")
     } else {
-        dir.join("anicraft")
+        dir.join("snipemotion")
     }
 }
 
-/// Without the AI-MCP flag, Let AI agents use this window saved on in AniCraft lets plain `mcp` start
-/// without roots and serve the open window: with AniCraft closed (and the closed-app choice
-/// "say so") a call says AniCraft isn't running, rather than the start being refused.
+/// Without the AI-MCP flag, Let AI agents use this window saved on in SnipeMotion lets plain `mcp` start
+/// without roots and serve the open window: with SnipeMotion closed (and the closed-app choice
+/// "say so") a call says SnipeMotion isn't running, rather than the start being refused.
 #[test]
-fn plain_mcp_without_the_flag_serves_the_window_once_agents_are_on_in_anicraft() {
+fn plain_mcp_without_the_flag_serves_the_window_once_agents_are_on_in_snipemotion() {
     let dir = workdir("mcp-own-consent");
     let settings = settings_dir(&dir);
     std::fs::create_dir_all(&settings).unwrap();
     std::fs::write(settings.join("agents.json"), r#"{"connectAgents": true, "whenAppClosed": "error"}"#).unwrap();
     let requests = [
         serde_json::json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}),
-        serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "anicraft_document", "arguments": {}}}),
+        serde_json::json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "snipemotion_document", "arguments": {}}}),
     ];
     let input: String = requests.iter().map(|r| format!("{r}\n")).collect();
     let mut child = isolated(&dir, false).arg("mcp").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();

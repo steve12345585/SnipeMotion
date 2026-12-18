@@ -1,13 +1,13 @@
 # The live control port
 
-`anicraft --control <port>` opens the AniCraft window as usual and also listens on a port on this
+`snipemotion --control <port>` opens the SnipeMotion window as usual and also listens on a port on this
 computer, so an assistant (or a script) can edit the open document while you watch. Every edit
 appears in the window at once and undoes with Ctrl+Z, like your own. The status bar says
 "Remote control on (port N)" while it is open. ADR 0104 records the design.
 
 Most people never speak this protocol themselves: AI assistants reach it through
-`anicraft-cli mcp --bridge <port>`, which their MCP client starts; it still works for now, but plain
-`anicraft-cli mcp` with agents on replaces it (`docs/mcp.md` › Setting it up).
+`snipemotion-cli mcp --bridge <port>`, which their MCP client starts; it still works for now, but plain
+`snipemotion-cli mcp` with agents on replaces it (`docs/mcp.md` › Setting it up).
 
 AI agents in the open window (Preferences › Agents › Let AI agents use this window, or the ArtCraft
 Launcher's switch with the suite's `AI-MCP` flag; `docs/mcp.md`) don't use this port. While agents
@@ -20,8 +20,8 @@ takes no `roots`: every call runs inside the window's agent folders. `--control`
 off for the run.
 
 ```sh
-anicraft --control 9878                 # 9878 by convention
-ANICRAFT_CONTROL_PORT=9878 anicraft     # the same; --control wins over the variable
+snipemotion --control 9878                 # 9878 by convention
+SNIPEMOTION_CONTROL_PORT=9878 snipemotion     # the same; --control wins over the variable
 ```
 
 ## Transport
@@ -33,30 +33,30 @@ ANICRAFT_CONTROL_PORT=9878 anicraft     # the same; --control wins over the vari
 ## Authentication
 
 Each run makes a fresh token: 64 hex digits from the operating system's random numbers. The app
-writes it to `control.json` in AniCraft's settings folder:
+writes it to `control.json` in SnipeMotion's settings folder:
 
 | System | File |
 |---|---|
-| Windows | `%APPDATA%\AniCraft\control.json` |
-| macOS | `~/Library/Application Support/AniCraft/control.json` |
-| Linux | `$XDG_CONFIG_HOME/anicraft/control.json` (default `~/.config/anicraft/`) |
+| Windows | `%APPDATA%\SnipeMotion\control.json` |
+| macOS | `~/Library/Application Support/SnipeMotion/control.json` |
+| Linux | `$XDG_CONFIG_HOME/snipemotion/control.json` (default `~/.config/snipemotion/`) |
 
 ```json
 {"port": 9878, "token": "3f1c…", "pid": 12345, "version": "0.2.1"}
 ```
 
 On macOS and Linux the file is readable only by you; on Windows the settings folder already is.
-It is made new when AniCraft starts with `--control` (an older file, or a link left under its
-name, is removed first and never written through) and removed when AniCraft closes. A program
+It is made new when SnipeMotion starts with `--control` (an older file, or a link left under its
+name, is removed first and never written through) and removed when SnipeMotion closes. A program
 running as you finds the token there, with nothing to copy into its settings.
 
-A portable AniCraft keeps `control.json` in its own data folder, like its other settings. Tell
-the bridge where that is with `ANICRAFT_CONTROL_FILE=<path to control.json>`.
+A portable SnipeMotion keeps `control.json` in its own data folder, like its other settings. Tell
+the bridge where that is with `SNIPEMOTION_CONTROL_FILE=<path to control.json>`.
 
 A connection has 10 seconds to send its first request with the right token; after that it may
 stay idle. At most 16 connections are open at once. The port closes with the window.
 
-If `ANICRAFT_CONTROL_TOKEN` is set, it is the token instead (set it for both the app and the
+If `SNIPEMOTION_CONTROL_TOKEN` is set, it is the token instead (set it for both the app and the
 client: CI, power users).
 
 Every request carries `"token"`. A missing or wrong token gets an error and the connection
@@ -66,7 +66,7 @@ closes before anything runs.
 
 ```json
 {"id": 1, "token": "…", "method": "hello"}
-{"id": 1, "ok": true, "result": {"app": "AniCraft", "version": "0.2.1", "protocol": 2}}
+{"id": 1, "ok": true, "result": {"app": "SnipeMotion", "version": "0.2.1", "protocol": 2}}
 ```
 
 `id` is any JSON value and comes back as it was. A reply is `{"id", "ok": true, "result"}` or
@@ -86,11 +86,11 @@ is a result with `"isError": true`; a malformed call (an unknown tool, a missing
 `docs/mcp.md`) the call's commands may read from and write to, as absolute paths of folders that
 exist. The window applies them to that call only. **A call without `roots` may touch no file**:
 commands that only edit the document run, and any that would read or write a file is refused.
-`anicraft-cli mcp --bridge` sends the roots it was started with. This is protocol 2; the bridge
+`snipemotion-cli mcp --bridge` sends the roots it was started with. This is protocol 2; the bridge
 does not send commands to a window that reports protocol 1, which would ignore the roots.
 
 ```json
-{"id": 2, "token": "…", "method": "tools.call", "params": {"name": "anicraft_run", "arguments": {"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 50, "h": 50}}}}
+{"id": 2, "token": "…", "method": "tools.call", "params": {"name": "snipemotion_run", "arguments": {"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 50, "h": 50}}}}
 {"id": 2, "ok": true, "result": {"content": [{"type": "text", "text": "{\"frame\": 0, \"result\": {…}, \"revision\": 3, \"scene\": 0}"}], "isError": false}}
 ```
 
@@ -118,10 +118,10 @@ Commands that would lose work or replace a file still need `"confirm": true` (AD
 
 ## Trying it by hand
 
-With AniCraft open with `--control 9878`, in PowerShell:
+With SnipeMotion open with `--control 9878`, in PowerShell:
 
 ```powershell
-$t = (Get-Content "$env:APPDATA\AniCraft\control.json" | ConvertFrom-Json).token
+$t = (Get-Content "$env:APPDATA\SnipeMotion\control.json" | ConvertFrom-Json).token
 $c = New-Object Net.Sockets.TcpClient 127.0.0.1, 9878
 $w = New-Object IO.StreamWriter $c.GetStream(); $r = New-Object IO.StreamReader $c.GetStream()
 $w.WriteLine("{""id"":1,""token"":""$t"",""method"":""hello""}"); $w.Flush(); $r.ReadLine()

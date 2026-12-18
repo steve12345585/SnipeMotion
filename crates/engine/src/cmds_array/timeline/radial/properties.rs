@@ -3,11 +3,11 @@
 use super::super::{frame_offsets, overshoots, property_times};
 use crate::cmds_array::{ArrayEaseMode, ArrayEasing, ArrayPropertyStop, RadialDistribution};
 use crate::{EngineError, Result};
-use anicraft_doc::{
+use snipemotion_doc::{
     ColorEffect, CustomEase, EaseFamily, Easing, Element, FilterEntry, FilterParam, FilterProp, MAX_EASE_Y, MAX_FILTER_SLOTS, MotionTween, Property,
     Props, Rgba,
 };
-use anicraft_geom::Vec2;
+use snipemotion_geom::Vec2;
 
 pub(super) fn write(
     motion: &mut MotionTween,

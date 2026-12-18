@@ -252,7 +252,7 @@ impl MotionTween {
 mod tests {
     use super::*;
     use crate::{ColorEffect, ElementId, ElementKind, Shape};
-    use anicraft_geom::{Affine, Path, Vec2};
+    use snipemotion_geom::{Affine, Path, Vec2};
 
     fn el(x: f32, y: f32) -> Element {
         Element {

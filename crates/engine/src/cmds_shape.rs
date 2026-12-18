@@ -2,7 +2,7 @@
 //! Straighten and Optimize Curves, and the colour under a point as it is drawn (the colour
 //! picker's eyedropper).
 //!
-//! The geometry is `anicraft_geom::outline` and `anicraft_geom::curve`: a stroke's outline built
+//! The geometry is `snipemotion_geom::outline` and `snipemotion_geom::curve`: a stroke's outline built
 //! from its curves with the renderer's caps, joins, dashes and width profile, a fill's outline
 //! moved out or in by a distance, and pure curve clean-ups (`smooth`, `straighten`, `optimize`).
 //! It is worked out in the space of the keyframe (what the artist sees: a stroke's width, an
@@ -15,9 +15,9 @@ use crate::cmds_raw::{check_extent, remerge_in_place, remerge_in_place_mapped};
 use crate::cmds_width::id_param;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Cap, Element, ElementId, ElementKind, Join, Paint, Shape, Stroke};
-use anicraft_geom::outline::{self, LineCap, LineJoin, MAX_SOFTEN_STEPS, StrokeShape};
-use anicraft_geom::{Affine, FillRule, Path, Vec2, curve};
+use snipemotion_doc::{Cap, Element, ElementId, ElementKind, Join, Paint, Shape, Stroke};
+use snipemotion_geom::outline::{self, LineCap, LineJoin, MAX_SOFTEN_STEPS, StrokeShape};
+use snipemotion_geom::{Affine, FillRule, Path, Vec2, curve};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -524,8 +524,8 @@ fn sample(s: &mut Session, p: &Value) -> Result<Value> {
 /// The colour of the screen pixel centred on `at` (of what is being edited) at zoom `scale`,
 /// over the stage colour, as the CPU renderer draws it.
 pub fn sample_at(s: &Session, at: Vec2, scale: f32) -> Result<[u8; 3]> {
-    let view = anicraft_render::View { transform: Affine::translate(0.5 - at.x * scale, 0.5 - at.y * scale).mul(&Affine::scale(scale, scale)), width: 1, height: 1, background: Some(s.doc.stage.background.with_alpha(1.0)) };
-    let (pm, _) = anicraft_render::render(&s.display_list(), &view)?;
+    let view = snipemotion_render::View { transform: Affine::translate(0.5 - at.x * scale, 0.5 - at.y * scale).mul(&Affine::scale(scale, scale)), width: 1, height: 1, background: Some(s.doc.stage.background.with_alpha(1.0)) };
+    let (pm, _) = snipemotion_render::render(&s.display_list(), &view)?;
     match pm.to_rgba8().as_slice() {
         [r, g, b, ..] => Ok([*r, *g, *b]),
         _ => Err(EngineError::State("nothing was drawn there".into())),

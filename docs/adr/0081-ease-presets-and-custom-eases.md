@@ -82,7 +82,7 @@ the public XFL descriptions; the ease formulas are the classic public easing equ
    frames and colour probes.
 8. **Exports go through `evaluate`.** Lottie bakes every frame (its own eases are one cubic per
    key pair, which can't draw a multi-segment, Bounce or Elastic curve exactly), and the HTML
-   canvas page plays the frames AniCraft evaluates; a parity test runs a custom, per-group and
+   canvas page plays the frames SnipeMotion evaluates; a parity test runs a custom, per-group and
    Elastic movie in the page's JavaScript player against the Rust player step by step.
 9. **The file format stays version 3.** `eases`, `groups` and the new `Easing` variants are
    additive (`#[serde(default)]`, skipped when empty). Older files open unchanged. An older
@@ -111,6 +111,6 @@ real file: a Flash 8 document its maker drew and released under MIT (the committ
 `crates/fla/tests/fixtures/flash8-tester.fla`, outside PR #661), the CS6 XFL copy they saved
 of it, which stores the same signs, and the frames they exported from Flash 8 and published
 beside it, in which the tween stored as +100 leaves its keyframe slowly and the one stored as
-−100 leaves quickly. The slider, documents made in AniCraft and custom ease curves are
+−100 leaves quickly. The slider, documents made in SnipeMotion and custom ease curves are
 unchanged. A document imported before this keeps the direction it was imported with; open the
 Animate file again to get the right one.

@@ -3,8 +3,8 @@
 use crate::left_out::LeftOut;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session, format};
-use anicraft_doc::{Document, MAX_STAGE_EDGE, Stage, sample};
-use anicraft_render::{View, render};
+use snipemotion_doc::{Document, MAX_STAGE_EDGE, Stage, sample};
+use snipemotion_render::{View, render};
 use rayon::prelude::*;
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -14,7 +14,7 @@ pub fn specs() -> Vec<CommandSpec> {
     let mut v = vec![
         CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?}", mutates: false, run: new_doc },
         CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers, ADR 0113)}", mutates: false, run: new_sample },
-        CommandSpec { id: "file.open", label: "Open…", menu: "File", shortcut: Some("Ctrl+O"), params: "{path (.anicraft; an Animate .fla, .xfl or XFL folder; a Lottie .json or dotLottie .lottie animation, opened as a new unsaved document → {report, left_out, layers, motion_tweens}), unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}", mutates: false, run: open },
+        CommandSpec { id: "file.open", label: "Open…", menu: "File", shortcut: Some("Ctrl+O"), params: "{path (.snipemotion; an Animate .fla, .xfl or XFL folder; a Lottie .json or dotLottie .lottie animation, opened as a new unsaved document → {report, left_out, layers, motion_tweens}), unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}", mutates: false, run: open },
         CommandSpec { id: "file.save", label: "Save", menu: "File", shortcut: Some("Ctrl+S"), params: "{path?, confirm?}", mutates: false, run: save },
         CommandSpec {
             id: "file.save_as",
@@ -44,7 +44,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Export Video…",
             menu: "File/Export",
             shortcut: None,
-            params: "{path (.mp4 or .webm), from?, to? (movie frames), scale?, audio? (default true: the movie's sounds, Opus in WebM, AAC in MP4), ffmpeg? (path; else ANICRAFT_FFMPEG, else ffmpeg on the PATH), confirm?}",
+            params: "{path (.mp4 or .webm), from?, to? (movie frames), scale?, audio? (default true: the movie's sounds, Opus in WebM, AAC in MP4), ffmpeg? (path; else SNIPEMOTION_FFMPEG, else ffmpeg on the PATH), confirm?}",
             mutates: false,
             run: export_video,
         },
@@ -194,8 +194,8 @@ pub struct Import {
     /// The Animate document itself: the XFL folder, whether it or the `.xfl` in it was opened,
     /// or the `.fla`. Two imports of the same package are the same document.
     pub package: PathBuf,
-    /// Where Save first suggests keeping it: an `.anicraft` of the same name beside the
-    /// package, so `walk.fla` suggests `walk.anicraft` in its folder, and an XFL folder's goes
+    /// Where Save first suggests keeping it: an `.snipemotion` of the same name beside the
+    /// package, so `walk.fla` suggests `walk.snipemotion` in its folder, and an XFL folder's goes
     /// beside the folder, never inside it.
     pub save_as: PathBuf,
 }
@@ -205,7 +205,7 @@ impl Import {
     pub fn of(source: &std::path::Path) -> Import {
         let package = import_package(source);
         // "." or "walk/sub/.." has no name of its own: resolve it, or the suggestion would land
-        // inside the package as "animation.anicraft".
+        // inside the package as "animation.snipemotion".
         let package = match package.file_name() {
             Some(_) => package,
             None => crate::vfs::canonicalize(&package).unwrap_or(package),
@@ -213,7 +213,7 @@ impl Import {
         // A folder's whole name ("walk.v2" stays "walk.v2"); a file's without its extension.
         let name = if crate::vfs::is_dir(&package) { package.file_name() } else { package.file_stem() };
         let name = name.map_or_else(|| "animation".to_string(), |n| n.to_string_lossy().into_owned());
-        let save_as = package.with_file_name(format!("{name}.anicraft"));
+        let save_as = package.with_file_name(format!("{name}.snipemotion"));
         Import { source: source.to_path_buf(), package, save_as }
     }
 }
@@ -245,25 +245,25 @@ pub(crate) fn open(s: &mut Session, p: &Value) -> Result<Value> {
     let untitled = opt_bool(p, "untitled")?.unwrap_or(false);
     if is_animate(&path) {
         // Imported, not adopted: the document has no file name, so Save asks for a new
-        // .anicraft name and never writes over the Animate file. It is still called by the
+        // .snipemotion name and never writes over the Animate file. It is still called by the
         // Animate file's name, and Save suggests one beside it (ADR 0009).
         let fla = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("fla")) && crate::vfs::is_file(&path);
         // (document, report JSON fields) — the XFL and legacy-FLA importers share the
         // report's shape, so the open path surfaces both alike.
-        type ImportedDoc = (anicraft_doc::Document, String, serde_json::Value, serde_json::Value, serde_json::Value, serde_json::Value, serde_json::Value);
+        type ImportedDoc = (snipemotion_doc::Document, String, serde_json::Value, serde_json::Value, serde_json::Value, serde_json::Value, serde_json::Value);
         let imported: Result<ImportedDoc> = if fla {
             // Through `vfs`, so an archive the browser handed over opens too (ADR 0036). The
             // size is checked before reading, and the read stops past the limit, so a file
             // that grows in between is refused too.
-            let max = anicraft_xfl::MAX_FLA_BYTES;
+            let max = snipemotion_xfl::MAX_FLA_BYTES;
             let data = if crate::vfs::len(&path)? > max { None } else { Some(crate::vfs::read_bounded(&path, max)?).filter(|d| d.len() as u64 <= max) };
             match data {
                 None => Err(EngineError::Format(format!("{} is too large to open", path.display()))),
                 // The Flash 8–CS4 era compound binary (ADR 0120).
-                Some(data) if anicraft_fla::is_legacy(&data) => anicraft_fla::import(&data)
+                Some(data) if snipemotion_fla::is_legacy(&data) => snipemotion_fla::import(&data)
                     .map(|(d, r)| (d, r.summary(), json!(r.skipped), json!(r.kept), json!(r.runs), json!(r.missing_fonts), json!(r.names)))
                     .map_err(|e| EngineError::Format(format!("{}: {e}", path.display()))),
-                Some(data) => anicraft_xfl::import_fla(&data)
+                Some(data) => snipemotion_xfl::import_fla(&data)
                     .map(|(d, r)| (d, r.summary(), json!(r.skipped), json!(r.kept), json!(r.runs), json!(r.missing_fonts), json!(r.names)))
                     .map_err(|e| EngineError::Format(format!("{}: {e}", path.display()))),
             }
@@ -272,7 +272,7 @@ pub(crate) fn open(s: &mut Session, p: &Value) -> Result<Value> {
         } else {
             // The XFL reader opens the folder's files itself (ADR 0124).
             crate::access::check(&path, crate::access::Access::Read)?;
-            anicraft_xfl::import_path(&path)
+            snipemotion_xfl::import_path(&path)
                 .map(|(d, r)| (d, r.summary(), json!(r.skipped), json!(r.kept), json!(r.runs), json!(r.missing_fonts), json!(r.names)))
                 .map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))
         };
@@ -322,14 +322,14 @@ pub(crate) fn is_lottie(path: &std::path::Path) -> bool {
 }
 
 /// Opens a Lottie or dotLottie animation as a new, unsaved document, as an Animate file is
-/// opened: Save asks for a `.anicraft` name and never writes over the animation (ADR 0146).
+/// opened: Save asks for a `.snipemotion` name and never writes over the animation (ADR 0146).
 fn open_lottie(s: &mut Session, path: &std::path::Path) -> Result<Value> {
-    let max = anicraft_lottie::MAX_DOTLOTTIE_BYTES;
+    let max = snipemotion_lottie::MAX_DOTLOTTIE_BYTES;
     if crate::vfs::len(path)? > max {
         return Err(EngineError::Format(format!("{} is too large to open", path.display())));
     }
     let data = crate::vfs::read_bounded(path, max)?;
-    let (doc, report) = anicraft_lottie::import(&data).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
+    let (doc, report) = snipemotion_lottie::import(&data).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
     s.replace_document(doc, None);
     s.imported = Some(Import::of(path));
     s.recent.add(path);
@@ -348,7 +348,7 @@ fn save(s: &mut Session, p: &Value) -> Result<Value> {
     };
     format::save(&s.doc, &path)?;
     s.path = Some(path.clone());
-    // Saved: the document is the .anicraft file now, not the import.
+    // Saved: the document is the .snipemotion file now, not the import.
     s.imported = None;
     s.mark_saved();
     s.recent.add(&path);
@@ -395,7 +395,7 @@ fn export_png(s: &mut Session, p: &Value) -> Result<Value> {
 /// Largest file Import to Stage reads.
 pub(crate) const MAX_IMPORT_BYTES: u64 = 256 * 1024 * 1024;
 
-/// Whether `path` names a raster image file AniCraft imports as a bitmap.
+/// Whether `path` names a raster image file SnipeMotion imports as a bitmap.
 pub(crate) fn is_image(path: &std::path::Path) -> bool {
     let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     matches!(ext.as_deref(), Some("png" | "jpg" | "jpeg" | "bmp" | "webp" | "gif"))
@@ -426,13 +426,13 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
     struct StageLayer {
         name: Option<String>,
         visible: bool,
-        mask: Option<anicraft_svg::ImportedMask>,
-        elements: Vec<anicraft_svg::ImportedElement>,
+        mask: Option<snipemotion_svg::ImportedMask>,
+        elements: Vec<snipemotion_svg::ImportedElement>,
     }
     let (width, height, mut layers, bitmap, report_summary, skipped, missing_fonts) = if ext.as_deref() == Some("svg") {
-        let drawing = anicraft_svg::import(&bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
+        let drawing = snipemotion_svg::import(&bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
         if drawing.is_empty() {
-            return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+            return Err(EngineError::State(format!("{} has no shapes SnipeMotion can import yet. {}", path.display(), drawing.report.summary())));
         }
         let summary = drawing.report.summary();
         let (w, h, rpt) = (drawing.width, drawing.height, drawing.report);
@@ -450,7 +450,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
     } else {
         let drawing = import_image(s, &path, bytes)?;
         if drawing.is_empty() {
-            return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+            return Err(EngineError::State(format!("{} has no shapes SnipeMotion can import yet. {}", path.display(), drawing.report.summary())));
         }
         let summary = drawing.report.summary();
         let (w, h, rpt) = (drawing.width, drawing.height, drawing.report);
@@ -482,25 +482,25 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
     if !(x.is_finite() && y.is_finite()) {
         return Err(EngineError::Param("'x' and 'y' must be numbers".into()));
     }
-    let place = anicraft_geom::Affine::translate(x, y);
+    let place = snipemotion_geom::Affine::translate(x, y);
     let name: String = path.file_stem().map_or_else(|| "Imported".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let frame = s.frame;
     let end = s.frame_count().max(frame + 1);
-    let elements = |s: &mut Session, list: Vec<anicraft_svg::ImportedElement>| -> Vec<Arc<anicraft_doc::Element>> {
+    let elements = |s: &mut Session, list: Vec<snipemotion_svg::ImportedElement>| -> Vec<Arc<snipemotion_doc::Element>> {
         list.into_iter()
             .map(|e| {
-                let id = anicraft_doc::ElementId(s.doc.alloc_id());
-                Arc::new(anicraft_doc::Element { id, name: e.name, transform: place.mul(&e.transform), color: anicraft_doc::ColorEffect::opacity(e.alpha), kind: e.kind })
+                let id = snipemotion_doc::ElementId(s.doc.alloc_id());
+                Arc::new(snipemotion_doc::Element { id, name: e.name, transform: place.mul(&e.transform), color: snipemotion_doc::ColorEffect::opacity(e.alpha), kind: e.kind })
             })
             .collect()
     };
     // Empty before the playhead, the drawing from the playhead to the end of the timeline.
-    let keys = |els: Vec<Arc<anicraft_doc::Element>>| -> Vec<Arc<anicraft_doc::Keyframe>> {
-        let mut key = anicraft_doc::Keyframe::new(frame, end - frame);
+    let keys = |els: Vec<Arc<snipemotion_doc::Element>>| -> Vec<Arc<snipemotion_doc::Keyframe>> {
+        let mut key = snipemotion_doc::Keyframe::new(frame, end - frame);
         key.elements = els;
-        if frame == 0 { vec![Arc::new(key)] } else { vec![Arc::new(anicraft_doc::Keyframe::new(0, frame)), Arc::new(key)] }
+        if frame == 0 { vec![Arc::new(key)] } else { vec![Arc::new(snipemotion_doc::Keyframe::new(0, frame)), Arc::new(key)] }
     };
-    let texts = layers.iter().flat_map(|l| l.elements.iter()).filter(|e| matches!(e.kind, anicraft_doc::ElementKind::Text(_))).count();
+    let texts = layers.iter().flat_map(|l| l.elements.iter()).filter(|e| matches!(e.kind, snipemotion_doc::ElementKind::Text(_))).count();
     let count: usize = layers.iter().map(|l| l.elements.len()).sum();
     let masks = layers.iter().filter(|l| l.mask.is_some()).count();
     let (layer_id, ids, made, folder) = if onto_active && layers.len() == 1 && masks == 0 {
@@ -514,20 +514,20 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
         } else {
             // Preserve a hidden imported layer's visibility without hiding unrelated artwork
             // already on the active layer.
-            let mut inner = anicraft_doc::Layer::new(anicraft_doc::LayerId(s.doc.alloc_id()), l_name.clone());
+            let mut inner = snipemotion_doc::Layer::new(snipemotion_doc::LayerId(s.doc.alloc_id()), l_name.clone());
             inner.visible = false;
-            let mut kf = anicraft_doc::Keyframe::new(0, 1);
+            let mut kf = snipemotion_doc::Keyframe::new(0, 1);
             kf.elements = els;
             inner.keyframes = vec![Arc::new(kf)];
-            vec![Arc::new(anicraft_doc::Element {
-                id: anicraft_doc::ElementId(s.doc.alloc_id()),
+            vec![Arc::new(snipemotion_doc::Element {
+                id: snipemotion_doc::ElementId(s.doc.alloc_id()),
                 name: l_name,
-                transform: anicraft_geom::Affine::IDENTITY,
-                color: anicraft_doc::ColorEffect::default(),
-                kind: anicraft_doc::ElementKind::Group { members: anicraft_doc::Timeline { layers: vec![Arc::new(inner)] } },
+                transform: snipemotion_geom::Affine::IDENTITY,
+                color: snipemotion_doc::ColorEffect::default(),
+                kind: snipemotion_doc::ElementKind::Group { members: snipemotion_doc::Timeline { layers: vec![Arc::new(inner)] } },
             })]
         };
-        let ids: Vec<anicraft_doc::ElementId> = els.iter().map(|e| e.id).collect();
+        let ids: Vec<snipemotion_doc::ElementId> = els.iter().map(|e| e.id).collect();
         s.editable_keyframe()?.elements.extend(els);
         (s.layer, ids, 0, None)
     } else if layers.len() == 1 && masks == 0 {
@@ -540,7 +540,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
         crate::cmds_timeline::new_layer(s, &json!({"name": layer_name}))?;
         let l_visible = popped.as_ref().is_none_or(|l| l.visible);
         let els = elements(s, popped.map(|l| l.elements).unwrap_or_default());
-        let ids: Vec<anicraft_doc::ElementId> = els.iter().map(|e| e.id).collect();
+        let ids: Vec<snipemotion_doc::ElementId> = els.iter().map(|e| e.id).collect();
         let layer = s.layer_mut(None)?;
         layer.visible = l_visible;
         layer.keyframes = keys(els);
@@ -557,30 +557,30 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
         // Above the active layer, beside it; above its whole mask group when it is masked.
         let mut at = s.active_layer_index().unwrap_or(0);
         let mut parent = tl.layers.get(at).and_then(|l| l.parent);
-        if let Some(m) = parent.and_then(|pid| tl.layer(pid)).filter(|m| m.kind == anicraft_doc::LayerKind::Mask) {
+        if let Some(m) = parent.and_then(|pid| tl.layer(pid)).filter(|m| m.kind == snipemotion_doc::LayerKind::Mask) {
             parent = m.parent;
             at = tl.layers.iter().position(|l| l.id == m.id).unwrap_or(at);
         }
         let palette = [0x4fa3ff, 0xff6b4a, 0x66bb6a, 0xffd54a, 0xba68c8, 0x4dd0e1, 0xff8a65];
         let mut color = tl.layers.len();
-        let mut new_layer = |s: &mut Session, name: String, kind: anicraft_doc::LayerKind, parent: Option<anicraft_doc::LayerId>| {
-            let mut l = anicraft_doc::Layer::new(anicraft_doc::LayerId(s.doc.alloc_id()), name);
+        let mut new_layer = |s: &mut Session, name: String, kind: snipemotion_doc::LayerKind, parent: Option<snipemotion_doc::LayerId>| {
+            let mut l = snipemotion_doc::Layer::new(snipemotion_doc::LayerId(s.doc.alloc_id()), name);
             l.kind = kind;
             l.parent = parent;
             color += 1;
-            l.color = anicraft_doc::Rgba::hex(palette[color % palette.len()]);
+            l.color = snipemotion_doc::Rgba::hex(palette[color % palette.len()]);
             l
         };
-        let mut folder = new_layer(s, name, anicraft_doc::LayerKind::Folder, parent);
+        let mut folder = new_layer(s, name, snipemotion_doc::LayerKind::Folder, parent);
         folder.keyframes.clear();
         let fid = folder.id;
         let mut stack = vec![folder];
-        let mut top: Option<(anicraft_doc::LayerId, Vec<anicraft_doc::ElementId>)> = None;
+        let mut top: Option<(snipemotion_doc::LayerId, Vec<snipemotion_doc::ElementId>)> = None;
         for (n, l) in layers.into_iter().enumerate().rev() {
             let mut inside = Some(fid);
             if let Some(mask) = l.mask {
                 let label = if mask.name.is_empty() { "Mask".to_string() } else { mask.name.clone() };
-                let mut ml = new_layer(s, label, anicraft_doc::LayerKind::Mask, Some(fid));
+                let mut ml = new_layer(s, label, snipemotion_doc::LayerKind::Mask, Some(fid));
                 // Mask layers are locked, as Animate keeps them: the mask shows, its edge hides.
                 ml.locked = true;
                 ml.mask_mode = mask.mode;
@@ -589,7 +589,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
                 stack.push(ml);
             }
             let layer_name = l.name.unwrap_or_else(|| format!("Layer {}", n + 1));
-            let mut cl = new_layer(s, layer_name, anicraft_doc::LayerKind::Normal, inside);
+            let mut cl = new_layer(s, layer_name, snipemotion_doc::LayerKind::Normal, inside);
             cl.visible = l.visible;
             let els = elements(s, l.elements);
             if top.is_none() {
@@ -638,19 +638,19 @@ fn svg_stage_edge(pixels: f32) -> Result<u32> {
 }
 
 /// An SVG drawing read from `path` (size-checked), with at least one shape.
-pub(crate) fn read_svg(path: &std::path::Path) -> Result<anicraft_svg::SvgImport> {
+pub(crate) fn read_svg(path: &std::path::Path) -> Result<snipemotion_svg::SvgImport> {
     if crate::vfs::len(path)? > MAX_IMPORT_BYTES {
         return Err(EngineError::Format(format!("{} is too large to import", path.display())));
     }
-    let drawing = anicraft_svg::import(&crate::vfs::read(path)?).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
+    let drawing = snipemotion_svg::import(&crate::vfs::read(path)?).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
     if drawing.is_empty() {
-        return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+        return Err(EngineError::State(format!("{} has no shapes SnipeMotion can import yet. {}", path.display(), drawing.report.summary())));
     }
     Ok(drawing)
 }
 
 /// Whether a drawing fits on one layer (one run of artwork, nothing masked).
-pub(crate) fn one_layer(d: &anicraft_svg::SvgImport) -> bool {
+pub(crate) fn one_layer(d: &snipemotion_svg::SvgImport) -> bool {
     d.layers.len() == 1 && d.layers.iter().all(|l| l.mask.is_none())
 }
 
@@ -658,18 +658,18 @@ pub(crate) fn one_layer(d: &anicraft_svg::SvgImport) -> bool {
 /// name at the Library's top level) holding the drawing's shapes, its registration point at
 /// the drawing's centre. Clips and masks keep their mask layers inside the symbol.
 pub(crate) fn import_svg_symbol(s: &mut Session, path: &std::path::Path, name: Option<&str>) -> Result<Value> {
-    use anicraft_doc::{Layer, LayerId, LayerKind, Symbol, SymbolId, SymbolKind, Timeline};
+    use snipemotion_doc::{Layer, LayerId, LayerKind, Symbol, SymbolId, SymbolKind, Timeline};
     let drawing = read_svg(path)?;
     let stem: String = path.file_stem().map_or_else(|| "Drawing".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let name = s.doc.unique_name(None, name.map_or(stem.as_str(), str::trim));
-    let place = anicraft_geom::Affine::translate(-drawing.width * 0.5, -drawing.height * 0.5);
-    let elements = |s: &mut Session, list: Vec<anicraft_svg::ImportedElement>| -> Vec<Arc<anicraft_doc::Element>> {
+    let place = snipemotion_geom::Affine::translate(-drawing.width * 0.5, -drawing.height * 0.5);
+    let elements = |s: &mut Session, list: Vec<snipemotion_svg::ImportedElement>| -> Vec<Arc<snipemotion_doc::Element>> {
         list.into_iter()
-            .map(|e| Arc::new(anicraft_doc::Element { id: anicraft_doc::ElementId(s.doc.alloc_id()), name: e.name, transform: place.mul(&e.transform), color: anicraft_doc::ColorEffect::opacity(e.alpha), kind: e.kind }))
+            .map(|e| Arc::new(snipemotion_doc::Element { id: snipemotion_doc::ElementId(s.doc.alloc_id()), name: e.name, transform: place.mul(&e.transform), color: snipemotion_doc::ColorEffect::opacity(e.alpha), kind: e.kind }))
             .collect()
     };
-    let one_key = |els: Vec<Arc<anicraft_doc::Element>>| {
-        let mut k = anicraft_doc::Keyframe::new(0, 1);
+    let one_key = |els: Vec<Arc<snipemotion_doc::Element>>| {
+        let mut k = snipemotion_doc::Keyframe::new(0, 1);
         k.elements = els;
         vec![Arc::new(k)]
     };
@@ -701,28 +701,28 @@ pub(crate) fn import_svg_symbol(s: &mut Session, path: &std::path::Path, name: O
     Ok(json!({"symbol": id.0, "name": name, "elements": count, "layers": timeline_len(s, id), "width": width, "height": height, "report": report.summary(), "skipped": report.skipped}))
 }
 
-fn timeline_len(s: &Session, id: anicraft_doc::SymbolId) -> usize {
+fn timeline_len(s: &Session, id: snipemotion_doc::SymbolId) -> usize {
     s.doc.library.iter().find(|x| x.id == id).map_or(0, |x| x.timeline.layers.len())
 }
 
 /// A PNG, JPEG, BMP, WebP or GIF as a bitmap in the document, and the one shape that shows it:
 /// a rectangle of the image's size filled with it. Non-PNG images are kept as PNG (lossless,
 /// so nothing degrades; animated GIF and WebP keep their first frame).
-fn import_image(s: &mut Session, path: &std::path::Path, bytes: Vec<u8>) -> Result<anicraft_svg::SvgImport> {
-    let id = anicraft_doc::BitmapId(s.doc.alloc_id());
+fn import_image(s: &mut Session, path: &std::path::Path, bytes: Vec<u8>) -> Result<snipemotion_svg::SvgImport> {
+    let id = snipemotion_doc::BitmapId(s.doc.alloc_id());
     let name: String = path.file_name().map_or_else(|| "image".into(), |n| n.to_string_lossy().chars().take(128).collect());
-    let bitmap = anicraft_doc::Bitmap::from_image(id, name.clone(), bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
+    let bitmap = snipemotion_doc::Bitmap::from_image(id, name.clone(), bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
     let (w, h) = (bitmap.width as f32, bitmap.height as f32);
     s.doc.bitmaps.push(std::sync::Arc::new(bitmap));
-    let shape = anicraft_doc::Shape {
-        path: std::sync::Arc::new(anicraft_geom::Path::rect(0.0, 0.0, w, h)),
-        fill: Some(anicraft_doc::Paint::Bitmap { bitmap: id, repeat: false, matrix: anicraft_geom::Affine::IDENTITY }),
+    let shape = snipemotion_doc::Shape {
+        path: std::sync::Arc::new(snipemotion_geom::Path::rect(0.0, 0.0, w, h)),
+        fill: Some(snipemotion_doc::Paint::Bitmap { bitmap: id, repeat: false, matrix: snipemotion_geom::Affine::IDENTITY }),
         stroke: None,
-        fill_rule: anicraft_geom::FillRule::NonZero,
+        fill_rule: snipemotion_geom::FillRule::NonZero,
         merge: false,
         warp: None, primitive: None,
     };
-    Ok(anicraft_svg::SvgImport::single(w, h, vec![anicraft_svg::ImportedElement { name, transform: anicraft_geom::Affine::IDENTITY, alpha: 1.0, kind: anicraft_doc::ElementKind::Shape(shape) }]))
+    Ok(snipemotion_svg::SvgImport::single(w, h, vec![snipemotion_svg::ImportedElement { name, transform: snipemotion_geom::Affine::IDENTITY, alpha: 1.0, kind: snipemotion_doc::ElementKind::Shape(shape) }]))
 }
 
 /// [`frame_svg_noting`] for a frame known to be whole: what tests compare a written file with.
@@ -734,7 +734,7 @@ pub fn frame_svg(doc: &Document, frame: u32) -> String {
 /// Movie frame `frame` as a standalone SVG document (vectors, gradients and masks kept),
 /// noting in `cut` a frame whose artwork was left out (ADR 0128).
 pub fn frame_svg_noting(doc: &Document, frame: u32, cut: &LeftOut) -> String {
-    anicraft_render::svg::to_svg(&cut.evaluate(doc, frame), &doc.stage)
+    snipemotion_render::svg::to_svg(&cut.evaluate(doc, frame), &doc.stage)
 }
 
 fn export_svg(s: &mut Session, p: &Value) -> Result<Value> {
@@ -777,10 +777,10 @@ fn export_sprite_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     let (fw, fh) = (view.width, view.height);
     let sheet_w = u64::from(fw) * cols as u64 + u64::from(pad) * (cols as u64 - 1);
     let sheet_h = u64::from(fh) * rows as u64 + u64::from(pad) * (rows as u64 - 1);
-    if sheet_w * sheet_h > anicraft_render::MAX_PIXELS || sheet_w > u64::from(u32::MAX) || sheet_h > u64::from(u32::MAX) {
+    if sheet_w * sheet_h > snipemotion_render::MAX_PIXELS || sheet_w > u64::from(u32::MAX) || sheet_h > u64::from(u32::MAX) {
         return Err(EngineError::Param(format!(
             "that sheet would be {sheet_w}×{sheet_h} px (the limit is {} pixels); lower 'scale' or the frame range",
-            anicraft_render::MAX_PIXELS
+            snipemotion_render::MAX_PIXELS
         )));
     }
     // Frames render in parallel, then go onto the sheet in order.
@@ -788,7 +788,7 @@ fn export_sprite_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     // A publish counts the frames, and stops between them when cancelled (ADR 0060).
     let job = s.job.as_deref();
     let cut = LeftOut::default();
-    let frames: Vec<anicraft_render::Pixmap> = (from..=to)
+    let frames: Vec<snipemotion_render::Pixmap> = (from..=to)
         .into_par_iter()
         .map(|f| {
             let (pm, _) = render(&cut.evaluate(doc, f), &view)?;
@@ -796,7 +796,7 @@ fn export_sprite_sheet(s: &mut Session, p: &Value) -> Result<Value> {
             Ok(pm)
         })
         .collect::<Result<_>>()?;
-    let mut sheet = anicraft_render::Pixmap::new(sheet_w as u32, sheet_h as u32)?;
+    let mut sheet = snipemotion_render::Pixmap::new(sheet_w as u32, sheet_h as u32)?;
     let stride = sheet_w as usize;
     let delays = gif_delays(n, doc.stage.fps);
     let stem = path.file_stem().map_or_else(|| "frame".to_string(), |x| x.to_string_lossy().into_owned());
@@ -828,7 +828,7 @@ fn export_sprite_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     let atlas = json!({
         "frames": map,
         "meta": {
-            "app": "AniCraft",
+            "app": "SnipeMotion",
             "version": env!("CARGO_PKG_VERSION"),
             "image": image,
             "format": "RGBA8888",
@@ -844,12 +844,12 @@ fn export_sprite_sheet(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(cut.noted(json!({"written": path.display().to_string(), "map": json_path.display().to_string(), "frames": n, "columns": cols, "rows": rows, "width": sheet_w, "height": sheet_h})))
 }
 
-/// The ffmpeg to run: `ffmpeg` param, else `ANICRAFT_FFMPEG`, else `ffmpeg` on the PATH.
+/// The ffmpeg to run: `ffmpeg` param, else `SNIPEMOTION_FFMPEG`, else `ffmpeg` on the PATH.
 pub(crate) fn ffmpeg_program(p: &Value) -> Result<std::ffi::OsString> {
     Ok(crate::video::program(opt_str(p, "ffmpeg")?))
 }
 
-/// Export Video: movie frames streamed in order to the user's own ffmpeg (AniCraft bundles no
+/// Export Video: movie frames streamed in order to the user's own ffmpeg (SnipeMotion bundles no
 /// video encoder; see docs/legal/compliance.md). `.webm` is VP9 (royalty-free); `.mp4` is H.264
 /// from whatever encoder that ffmpeg has. Frames render in parallel batches; odd sizes are
 /// padded to even, as 4:2:0 video needs.
@@ -881,7 +881,7 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
     let size = format!("{w}x{h}");
     let rate = format!("{fps}");
     // The soundtrack (when the movie has sounds) goes to ffmpeg as a WAV beside the frames.
-    let track = if opt_bool(p, "audio")?.unwrap_or(true) && anicraft_doc::sound::has_sounds(&s.doc) { Some(crate::cmds_sound::temp_track(s, from, to)?) } else { None };
+    let track = if opt_bool(p, "audio")?.unwrap_or(true) && snipemotion_doc::sound::has_sounds(&s.doc) { Some(crate::cmds_sound::temp_track(s, from, to)?) } else { None };
     let mut args: Vec<&std::ffi::OsStr> = Vec::new();
     for a in ["-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", &size, "-r", &rate, "-i", "-"] {
         args.push(a.as_ref());
@@ -909,7 +909,7 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
         .spawn()
         .map_err(|e| {
             EngineError::State(format!(
-                "AniCraft makes video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."
+                "SnipeMotion makes video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point SNIPEMOTION_FFMPEG at it."
             ))
         })?;
     // Read ffmpeg's messages as they come, so a full pipe never stalls it.
@@ -1048,7 +1048,7 @@ pub fn gif_delays(frames: usize, fps: f32) -> Vec<u16> {
 }
 
 /// The movie as a Lottie (JSON) animation, keyed with eases and equal to `evaluate` at every
-/// frame (see `anicraft_render::lottie`, ADR 0089).
+/// frame (see `snipemotion_render::lottie`, ADR 0089).
 fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
     let path = PathBuf::from(str_req(p, "path")?);
     let last = s.doc.frame_count().saturating_sub(1);
@@ -1058,8 +1058,8 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::Param("'to' must not be before 'from'".into()));
     }
     let background = opt_bool(p, "background")?.unwrap_or(false);
-    let name: String = path.file_stem().map_or_else(|| "AniCraft".into(), |n| n.to_string_lossy().chars().take(128).collect());
-    let out = anicraft_render::lottie::to_lottie(&s.doc, &name, from, to, background);
+    let name: String = path.file_stem().map_or_else(|| "SnipeMotion".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let out = snipemotion_render::lottie::to_lottie(&s.doc, &name, from, to, background);
     crate::vfs::write(&path, out.json.as_bytes())?;
     let summary = if out.report.is_empty() {
         String::new()
@@ -1070,10 +1070,10 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// The movie as one web page that plays in a browser, buttons and frame actions included
-/// (see `anicraft_render::html`, ADR 0028).
+/// (see `snipemotion_render::html`, ADR 0028).
 fn export_html(s: &mut Session, p: &Value) -> Result<Value> {
     let path = PathBuf::from(str_req(p, "path")?);
-    let stem: String = path.file_stem().map_or_else(|| "AniCraft movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let stem: String = path.file_stem().map_or_else(|| "SnipeMotion movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let title = match opt_str(p, "title")? {
         Some(t) if t.chars().count() > 256 => return Err(EngineError::Param("param 'title' is at most 256 characters".into())),
         Some(t) if !t.trim().is_empty() => t.to_string(),
@@ -1082,8 +1082,8 @@ fn export_html(s: &mut Session, p: &Value) -> Result<Value> {
     let started = web_time::Instant::now();
     // Glyph outlines for fields that embed characters (ADR 0107), where the fonts allow it.
     let embedded = crate::embed::embedded_faces(&s.doc);
-    let opts = anicraft_render::html::HtmlOptions { title, sound: opt_bool(p, "sound")?.unwrap_or(true), fit: opt_bool(p, "fit")?.unwrap_or(true), fonts: embedded.faces };
-    let mut out = anicraft_render::html::to_html(&s.doc, &opts).map_err(EngineError::Param)?;
+    let opts = snipemotion_render::html::HtmlOptions { title, sound: opt_bool(p, "sound")?.unwrap_or(true), fit: opt_bool(p, "fit")?.unwrap_or(true), fonts: embedded.faces };
+    let mut out = snipemotion_render::html::to_html(&s.doc, &opts).map_err(EngineError::Param)?;
     for (note, n) in embedded.notes {
         out.report.insert(note, n);
     }
@@ -1181,7 +1181,7 @@ mod tests {
     fn svg_sequence_writes_each_frame_as_the_single_frame_export_does() {
         std::thread::spawn(|| {
             crate::vfs::use_memory();
-            let mut s = Session::new(anicraft_doc::sample::demo());
+            let mut s = Session::new(snipemotion_doc::sample::demo());
             let info = s.info();
             let v = s.execute("file.export_svg_sequence", &json!({"dir": "seq", "from": 2, "to": 5})).unwrap();
             assert_eq!(v["frames"], 4);

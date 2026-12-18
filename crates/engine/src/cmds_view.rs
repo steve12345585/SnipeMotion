@@ -6,8 +6,8 @@
 use crate::params::*;
 use crate::snap::{Accuracy, ViewAids};
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::aids::{GRID_MAX, GRID_MIN};
-use anicraft_doc::{Guide, GuideAxis, MAX_GUIDES};
+use snipemotion_doc::aids::{GRID_MAX, GRID_MIN};
+use snipemotion_doc::{Guide, GuideAxis, MAX_GUIDES};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -49,7 +49,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Marquee Takes Touched Objects",
             "",
             None,
-            "{on?: bool} (default: toggle) the marquee takes the objects it only touches (on, as AniCraft starts) or only the objects wholly inside it; kept with the preferences",
+            "{on?: bool} (default: toggle) the marquee takes the objects it only touches (on, as SnipeMotion starts) or only the objects wholly inside it; kept with the preferences",
             false,
             |s, p| toggle(s, p, |a| &mut a.select_touching),
         ),
@@ -78,7 +78,7 @@ pub(crate) fn aids_json(s: &Session) -> Value {
     })
 }
 
-fn color_hex(c: anicraft_doc::Rgba) -> String {
+fn color_hex(c: snipemotion_doc::Rgba) -> String {
     c.to_hex_alpha()
 }
 
@@ -112,7 +112,7 @@ fn grid_set(s: &mut Session, p: &Value) -> Result<Value> {
     let mut g = s.doc.aids.grid;
     g.spacing_x = sx.unwrap_or(g.spacing_x);
     g.spacing_y = sy.unwrap_or(g.spacing_y);
-    g.color = color.map_or(g.color, anicraft_doc::Rgba::sanitized);
+    g.color = color.map_or(g.color, snipemotion_doc::Rgba::sanitized);
     g.over_objects = over.unwrap_or(g.over_objects);
     if g != s.doc.aids.grid {
         Arc::make_mut(&mut s.doc.aids).grid = g;
@@ -127,7 +127,7 @@ fn grid_set(s: &mut Session, p: &Value) -> Result<Value> {
 fn guides_set(s: &mut Session, p: &Value) -> Result<Value> {
     let color = opt_color(p, "color")?;
     let (show, lock, snap, acc) = (opt_bool(p, "show")?, opt_bool(p, "lock")?, opt_bool(p, "snap")?, accuracy(p, false)?);
-    if let Some(c) = color.map(anicraft_doc::Rgba::sanitized)
+    if let Some(c) = color.map(snipemotion_doc::Rgba::sanitized)
         && c != s.doc.aids.guide_color
     {
         Arc::make_mut(&mut s.doc.aids).guide_color = c;
@@ -149,8 +149,8 @@ fn guides_mut(s: &mut Session) -> Result<&mut Vec<Guide>> {
 
 fn position(p: &Value) -> Result<f32> {
     let at = f32_req(p, "at")?;
-    if at.abs() > anicraft_doc::GUIDE_REACH {
-        return Err(EngineError::Param(format!("'at' must be within {} pixels of the stage's corner", anicraft_doc::GUIDE_REACH)));
+    if at.abs() > snipemotion_doc::GUIDE_REACH {
+        return Err(EngineError::Param(format!("'at' must be within {} pixels of the stage's corner", snipemotion_doc::GUIDE_REACH)));
     }
     Ok(at)
 }

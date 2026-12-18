@@ -2,8 +2,8 @@
 
 * Status: accepted (2026-11-23)
 * Relates to: backlog item P-004 (`docs/roadmap.md`), issues
-  [#314](https://github.com/storytold/anicraft/issues/314) and
-  [#477](https://github.com/storytold/anicraft/issues/477), ADR 0002 (the render thread),
+  [#314](https://github.com/steve12345585/SnipeMotion/issues/314) and
+  [#477](https://github.com/steve12345585/SnipeMotion/issues/477), ADR 0002 (the render thread),
   ADR 0006 (latency or throughput), ADR 0007 (stage tiles), ADR 0029 (pictures kept on the
   GPU), ADR 0036 (the web build), ADR 0112 (several documents), `docs/performance.md`
 

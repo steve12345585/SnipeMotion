@@ -41,12 +41,12 @@ class NightlyMetadata(unittest.TestCase):
         for key in POLICY.ASSOCIATIONS:
             self.assertNotIn(key, rendered)
         self.assertNotEqual(rendered["CFBundleIdentifier"], stable["CFBundleIdentifier"])
-        self.assertEqual(rendered["CFBundleIdentifier"], "ai.storyteller.anicraft.nightly")
-        self.assertEqual(rendered["CFBundleExecutable"], "AniCraft")
-        self.assertEqual(rendered["AniCraftVersion"], VERSION)
-        self.assertEqual(rendered["AniCraftBuildCommit"], COMMIT)
+        self.assertEqual(rendered["CFBundleIdentifier"], "com.snipebrowser.snipemotion.nightly")
+        self.assertEqual(rendered["CFBundleExecutable"], "SnipeMotion")
+        self.assertEqual(rendered["SnipeMotionVersion"], VERSION)
+        self.assertEqual(rendered["SnipeMotionBuildCommit"], COMMIT)
         self.assertTrue(VERSION.startswith(rendered["CFBundleVersion"] + "-nightly."))
-        # The keys the stable template keeps for the platform (AniCraft declares no localizations).
+        # The keys the stable template keeps for the platform (SnipeMotion declares no localizations).
         for key in ("LSMinimumSystemVersion", "NSHighResolutionCapable", "NSHumanReadableCopyright", "LSApplicationCategoryType", "NSSupportsAutomaticGraphicsSwitching"):
             self.assertEqual(rendered[key], stable[key])
         self.assertEqual(self.template.read_bytes(), prepared)
@@ -70,8 +70,8 @@ class NightlyMetadata(unittest.TestCase):
         with mock.patch.object(sys, "argv", argv):
             runpy.run_path(str(helper), run_name="__main__")
         result = plistlib.loads(self.output.read_bytes())
-        self.assertEqual(result["AniCraftVersion"], VERSION)
-        self.assertEqual(result["AniCraftBuildCommit"], COMMIT)
+        self.assertEqual(result["SnipeMotionVersion"], VERSION)
+        self.assertEqual(result["SnipeMotionBuildCommit"], COMMIT)
         self.assertEqual(self.template.read_bytes(), self.original)
 
     def test_template_alias_or_nonfile_refuses_before_output(self):
@@ -196,7 +196,7 @@ class NightlyMetadata(unittest.TestCase):
             with mock.patch.object(POLICY.OwnedBuildRoot, "_parent", swap_after_parent_open):
                 POLICY.write_plist(self.template, destination, VERSION, COMMIT)
             self.assertFalse((Path(external) / "Info.plist").exists())
-            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["AniCraftVersion"], VERSION)
+            self.assertEqual(plistlib.loads((retained / "Info.plist").read_bytes())["SnipeMotionVersion"], VERSION)
 
 
 if __name__ == "__main__":

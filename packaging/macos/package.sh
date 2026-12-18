@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
-#   $DIST/anicraft-<version>-macos-<arch>.dmg          AniCraft.app on a drag-to-Applications DMG
-#   $DIST/anicraft-cli-<version>-macos-<arch>.zip      the headless CLI
+#   $DIST/snipemotion-<version>-macos-<arch>.dmg          SnipeMotion.app on a drag-to-Applications DMG
+#   $DIST/snipemotion-cli-<version>-macos-<arch>.zip      the headless CLI
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
 #
@@ -39,9 +39,9 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
-APP="$WORK/AniCraft.app"
-DMG="$DIST/anicraft-$VERSION-macos-$ARCH.dmg"
-CLI_ZIP="$DIST/anicraft-cli-$VERSION-macos-$ARCH.zip"
+APP="$WORK/SnipeMotion.app"
+DMG="$DIST/snipemotion-$VERSION-macos-$ARCH.dmg"
+CLI_ZIP="$DIST/snipemotion-cli-$VERSION-macos-$ARCH.zip"
 
 NOTARIZE=0
 if [[ "$IDENTITY" = "-" ]]; then
@@ -52,13 +52,13 @@ else
   warn "macOS: APPLE_ID / APPLE_PASSWORD / APPLE_TEAM_ID incomplete; signed but not notarized"
 fi
 
-echo "==> AniCraft $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
+echo "==> SnipeMotion $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
 
 # ---- build -------------------------------------------------------------------------------------
 if [[ "$SKIP_BUILD" = 0 ]]; then
   args=()
   for t in "${TARGETS[@]}"; do args+=(--target "$t"); done
-  (cd "$ROOT" && cargo build --release --locked -p anicraft -p anicraft-cli "${args[@]}")
+  (cd "$ROOT" && cargo build --release --locked -p snipemotion -p snipemotion-cli "${args[@]}")
 fi
 
 rm -rf "$WORK"
@@ -68,7 +68,7 @@ case "$ARCH" in
   aarch64)   want_archs="arm64" ;;
   x86_64)    want_archs="x86_64" ;;
 esac
-for bin in anicraft anicraft-cli; do
+for bin in snipemotion snipemotion-cli; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   if [[ "${#inputs[@]}" -eq 1 ]]; then
@@ -129,21 +129,21 @@ staple() {
   done
 }
 
-# ---- AniCraft.app ----------------------------------------------------------------------------
+# ---- SnipeMotion.app ----------------------------------------------------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
-cp "$WORK/bin/anicraft" "$APP/Contents/MacOS/AniCraft"
-cp "$WORK/bin/anicraft-cli" "$APP/Contents/MacOS/anicraft-cli"
+cp "$WORK/bin/snipemotion" "$APP/Contents/MacOS/SnipeMotion"
+cp "$WORK/bin/snipemotion-cli" "$APP/Contents/MacOS/snipemotion-cli"
 # The .icns is made here from the committed tile on Apple's grid (assets/app-icon/README.md) with
 # the system's own sips and iconutil, so no generated binary is committed for it.
-ICONSET="$WORK/AniCraft.iconset"
+ICONSET="$WORK/SnipeMotion.iconset"
 mkdir -p "$ICONSET"
 for s in 16 32 128 256 512; do
-  sips -z "$s" "$s" "$ROOT/assets/app-icon/anicraft-padded-1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
-  sips -z $((s * 2)) $((s * 2)) "$ROOT/assets/app-icon/anicraft-padded-1024.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+  sips -z "$s" "$s" "$ROOT/assets/app-icon/snipemotion-padded-1024.png" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+  sips -z $((s * 2)) $((s * 2)) "$ROOT/assets/app-icon/snipemotion-padded-1024.png" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
 done
-iconutil -c icns -o "$APP/Contents/Resources/AniCraft.icns" "$ICONSET"
+iconutil -c icns -o "$APP/Contents/Resources/SnipeMotion.icns" "$ICONSET"
 # Licences and notices, inside the bundle before it is signed.
 cp "$ROOT/NOTICE" "$ROOT/ATTRIBUTION.md" "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$APP/Contents/Resources/"
 # Licences of the embedded craft-fonts fonts (only when built with CRAFT_FONTS_DIR).
@@ -152,21 +152,21 @@ if [[ -n "${CRAFT_FONTS_DIR:-}" ]]; then
   copy_font_licences "$APP/Contents/Resources/Licenses"
 fi
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
-  -e "s/@BUILD_SHA@/${ANICRAFT_BUILD_SHA:-unknown}/g" \
+  -e "s/@BUILD_SHA@/${SNIPEMOTION_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
 
 # Sign inside-out: nested code first, then the bundle itself (no --deep on the final signature).
 # The bundled CLI is nested executable code; sign it before sealing the app bundle.
-sign --options runtime --identifier ai.storyteller.anicraft-cli "$APP/Contents/MacOS/anicraft-cli"
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/AniCraft"
+sign --options runtime --identifier com.snipebrowser.snipemotion-cli "$APP/Contents/MacOS/snipemotion-cli"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/SnipeMotion"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 
 if [[ "$NOTARIZE" = 1 ]]; then
-  ditto -c -k --keepParent "$APP" "$WORK/AniCraft-notarize.zip"
-  notarize "$WORK/AniCraft-notarize.zip"
+  ditto -c -k --keepParent "$APP" "$WORK/SnipeMotion-notarize.zip"
+  notarize "$WORK/SnipeMotion-notarize.zip"
   staple "$APP"
   spctl --assess --type execute -vvv "$APP"
 fi
@@ -175,7 +175,7 @@ fi
 echo "==> building $DMG"
 STAGE="$WORK/dmg"
 mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/AniCraft.app"
+ditto "$APP" "$STAGE/SnipeMotion.app"
 ln -s /Applications "$STAGE/Applications"
 # Finder window layout: background, icon size and positions (packaging/macos/dmg/README.md).
 mkdir -p "$STAGE/.background"
@@ -185,7 +185,7 @@ rm -f "$DMG" "$WORK/raw.dmg"
 # makehybrid + convert builds the image without attaching a device, unlike `create -srcfolder`,
 # which is flaky on CI runners ("Resource busy") and hangs in sandboxed sessions.
 # The volume name has no version: .DS_Store finds the background through an alias that includes it.
-hdiutil makehybrid -hfs -hfs-volume-name "AniCraft" -hfs-openfolder "$STAGE" -o "$WORK/raw.dmg" "$STAGE"
+hdiutil makehybrid -hfs -hfs-volume-name "SnipeMotion" -hfs-openfolder "$STAGE" -o "$WORK/raw.dmg" "$STAGE"
 hdiutil convert "$WORK/raw.dmg" -format UDZO -imagekey zlib-level=9 -o "$DMG"
 rm -f "$WORK/raw.dmg"
 sign "$DMG"
@@ -198,14 +198,14 @@ fi
 
 # ---- CLI ---------------------------------------------------------------------------------------
 echo "==> building $CLI_ZIP"
-CLI_DIR="$WORK/anicraft-cli-$VERSION-macos-$ARCH"
+CLI_DIR="$WORK/snipemotion-cli-$VERSION-macos-$ARCH"
 mkdir -p "$CLI_DIR"
-cp "$WORK/bin/anicraft-cli" "$CLI_DIR/"
+cp "$WORK/bin/snipemotion-cli" "$CLI_DIR/"
 copy_docs "$CLI_DIR"
 # Same Developer ID and hardened runtime as the app, with an explicit reverse-DNS identifier
 # (codesign would otherwise use the bare file name).
-sign --options runtime --identifier ai.storyteller.anicraft-cli "$CLI_DIR/anicraft-cli"
-codesign --verify --strict --verbose=2 "$CLI_DIR/anicraft-cli"
+sign --options runtime --identifier com.snipebrowser.snipemotion-cli "$CLI_DIR/snipemotion-cli"
+codesign --verify --strict --verbose=2 "$CLI_DIR/snipemotion-cli"
 rm -f "$CLI_ZIP"
 ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
 # notarytool accepts a zip of the bare binary. A bare Mach-O can't carry a stapled ticket, so
@@ -214,11 +214,11 @@ if [[ "$NOTARIZE" = 1 ]]; then notarize "$CLI_ZIP"; fi
 
 HOST_ARCH="$(uname -m)"
 if [[ "$ARCH" = universal || ( "$ARCH" = aarch64 && "$HOST_ARCH" = arm64 ) || ( "$ARCH" = x86_64 && "$HOST_ARCH" = x86_64 ) ]]; then
-  "$WORK/bin/anicraft-cli" --version
+  "$WORK/bin/snipemotion-cli" --version
 elif [[ "$ARCH" = x86_64 ]] && arch -x86_64 /usr/bin/true 2>/dev/null; then
-  arch -x86_64 "$WORK/bin/anicraft-cli" --version
+  arch -x86_64 "$WORK/bin/snipemotion-cli" --version
 else
-  warn "macOS: skipped anicraft-cli --version (cannot execute $ARCH binary on $HOST_ARCH host without Rosetta)"
+  warn "macOS: skipped snipemotion-cli --version (cannot execute $ARCH binary on $HOST_ARCH host without Rosetta)"
 fi
 echo "==> done (check the artifacts as shipped with packaging/macos/verify.sh --arch $ARCH)"
 ls -lh "$DMG" "$CLI_ZIP"

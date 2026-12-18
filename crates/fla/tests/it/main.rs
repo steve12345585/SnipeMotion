@@ -3,19 +3,19 @@
 //! `tests/fixtures/README.md` and `ATTRIBUTION.md`). The EDAP corpus tests (`corpus.rs`,
 //! `corpus_text.rs`) need the uncommitted corpus; this one always runs.
 
-use anicraft_doc::{Element, ElementKind, LayerKind, SymbolKind, Timeline, TweenKind};
-use anicraft_geom::Vec2;
+use snipemotion_doc::{Element, ElementKind, LayerKind, SymbolKind, Timeline, TweenKind};
+use snipemotion_geom::Vec2;
 use std::sync::Arc;
 
 const FLASH8_TESTER: &[u8] = include_bytes!("../fixtures/flash8-tester.fla");
 
-fn layer<'a>(tl: &'a Timeline, name: &str) -> &'a anicraft_doc::Layer {
+fn layer<'a>(tl: &'a Timeline, name: &str) -> &'a snipemotion_doc::Layer {
     tl.layers.iter().find(|l| l.name == name).unwrap_or_else(|| panic!("no layer {name:?}"))
 }
 
 /// Where the only symbol instance a layer shows at `frame` puts its registration point.
-fn instance_at(l: &anicraft_doc::Layer, frame: u32) -> Vec2 {
-    let (_, els) = anicraft_doc::evaluate_layer_elements(l, frame).expect("the layer shows a keyframe");
+fn instance_at(l: &snipemotion_doc::Layer, frame: u32) -> Vec2 {
+    let (_, els) = snipemotion_doc::evaluate_layer_elements(l, frame).expect("the layer shows a keyframe");
     let e: &Arc<Element> = els.iter().find(|e| matches!(e.kind, ElementKind::Symbol { .. })).expect("an instance");
     e.transform.apply(Vec2::new(0.0, 0.0))
 }
@@ -25,7 +25,7 @@ fn instance_at(l: &anicraft_doc::Layer, frame: u32) -> Vec2 {
 /// component data.
 #[test]
 fn a_flash_8_file_opens_with_its_symbols_tweens_and_text() {
-    let (doc, report) = anicraft_fla::import(FLASH8_TESTER).expect("the Flash 8 file imports");
+    let (doc, report) = snipemotion_fla::import(FLASH8_TESTER).expect("the Flash 8 file imports");
     let skipped: Vec<&String> = report.skipped.keys().filter(|k| !k.contains("component")).collect();
     assert!(skipped.is_empty(), "skipped more than the component data: {skipped:?}");
 
@@ -49,7 +49,7 @@ fn a_flash_8_file_opens_with_its_symbols_tweens_and_text() {
     assert_eq!(first_frames.len(), ball.keyframes.len(), "an instance on every keyframe");
     assert!(first_frames.windows(2).all(|w| w[0] < w[1]), "first frames {first_frames:?}");
     // Mid-way through an unbraked tween the ball lies between its two keyframes.
-    let k = ball.keyframes.iter().find(|k| k.duration > 2 && k.tween.as_ref().is_some_and(|t| t.kind == TweenKind::Classic && t.easing == anicraft_doc::Easing::Linear)).expect("a linear classic tween");
+    let k = ball.keyframes.iter().find(|k| k.duration > 2 && k.tween.as_ref().is_some_and(|t| t.kind == TweenKind::Classic && t.easing == snipemotion_doc::Easing::Linear)).expect("a linear classic tween");
     let (a, b) = (instance_at(ball, k.start), instance_at(ball, k.start + k.duration));
     let mid = instance_at(ball, k.start + k.duration / 2);
     let along = (mid - a).dot(b - a) / (b - a).dot(b - a);
@@ -80,9 +80,9 @@ fn a_flash_8_file_opens_with_its_symbols_tweens_and_text() {
 /// other way round from the Classic Ease slider.
 #[test]
 fn the_eased_tweens_of_a_flash_8_file_start_as_flash_drew_them() {
-    let (doc, _) = anicraft_fla::import(FLASH8_TESTER).expect("the Flash 8 file imports");
+    let (doc, _) = snipemotion_fla::import(FLASH8_TESTER).expect("the Flash 8 file imports");
     let ball = layer(&doc.scenes[0].timeline, "ball");
-    let eased: Vec<&anicraft_doc::Easing> = ball.keyframes.iter().filter_map(|k| k.tween.as_ref()).map(|t| &t.easing).filter(|e| **e != anicraft_doc::Easing::Linear).collect();
+    let eased: Vec<&snipemotion_doc::Easing> = ball.keyframes.iter().filter_map(|k| k.tween.as_ref()).map(|t| &t.easing).filter(|e| **e != snipemotion_doc::Easing::Linear).collect();
     let (first, last) = (eased.first().expect("an eased tween"), eased.last().expect("an eased tween"));
     assert!(eased.len() >= 2, "{eased:?}");
     assert!(first.apply(0.25) < 0.25, "the first tween starts slowly: {first:?}");

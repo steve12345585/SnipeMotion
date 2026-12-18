@@ -10,7 +10,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{ElementKind, LayerKind, LoopMode, SymbolId, Timeline};
+use snipemotion_doc::{ElementKind, LayerKind, LoopMode, SymbolId, Timeline};
 use serde_json::{Value, json};
 
 /// Most frames one call lists.
@@ -33,7 +33,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 /// The layers whose keyframes count: every layer that holds frames.
-fn framed(tl: &Timeline) -> impl Iterator<Item = &anicraft_doc::Layer> {
+fn framed(tl: &Timeline) -> impl Iterator<Item = &snipemotion_doc::Layer> {
     tl.layers.iter().map(|l| &**l).filter(|l| !matches!(l.kind, LayerKind::Folder | LayerKind::Camera))
 }
 
@@ -119,7 +119,7 @@ fn frames(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::{Keyframe, Layer, LayerId, Symbol, SymbolKind, sample};
+    use snipemotion_doc::{Keyframe, Layer, LayerId, Symbol, SymbolKind, sample};
     use std::sync::Arc;
 
     /// A graphic of `frames` frames: a keyframe every `step` frames on one layer, each labelled

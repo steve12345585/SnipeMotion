@@ -24,9 +24,9 @@
 use crate::app::{App, Drag, Tool};
 use crate::pathtools::Xf;
 use crate::theme::{T, Type, font};
-use anicraft_engine::doc::{ElementId, Pin, Props};
-use anicraft_engine::geom::edit::{ANCHOR, C1, C2};
-use anicraft_engine::geom::{Affine, Path, PathCmd, Vec2};
+use snipemotion_engine::doc::{ElementId, Pin, Props};
+use snipemotion_engine::geom::edit::{ANCHOR, C1, C2};
+use snipemotion_engine::geom::{Affine, Path, PathCmd, Vec2};
 use egui::{Key, Modifiers, Painter, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
@@ -92,7 +92,7 @@ impl Shown {
 /// frame of its span is selected and it moves at all.
 pub fn shown(app: &App) -> Option<Shown> {
     let tl = app.s.timeline();
-    let layer = app.s.active_layer().filter(|l| l.visible && l.kind == anicraft_engine::doc::LayerKind::Normal)?;
+    let layer = app.s.active_layer().filter(|l| l.visible && l.kind == snipemotion_engine::doc::LayerKind::Normal)?;
     let k = layer.keyframe_at(app.s.frame)?;
     let m = k.motion.as_ref()?;
     let target = m.target_index(&k.elements).and_then(|i| k.elements.get(i))?;
@@ -106,7 +106,7 @@ pub fn shown(app: &App) -> Option<Shown> {
     let base = Props::of(target);
     let path = m.path.clone().or_else(|| m.path_from_tracks(&base))?;
     let dots = m.positions(&base, k.duration);
-    let mut keys: Vec<u32> = [anicraft_engine::doc::Property::X, anicraft_engine::doc::Property::Y].into_iter().filter_map(|p| m.track(p)).flat_map(|t| t.keys.iter().map(|k| k.frame)).filter(|f| *f < k.duration).collect();
+    let mut keys: Vec<u32> = [snipemotion_engine::doc::Property::X, snipemotion_engine::doc::Property::Y].into_iter().filter_map(|p| m.track(p)).flat_map(|t| t.keys.iter().map(|k| k.frame)).filter(|f| *f < k.duration).collect();
     keys.sort_unstable();
     keys.dedup();
     let pins = m.pinned_anchors(&base);
@@ -726,11 +726,11 @@ mod tests {
 
         #[test]
         fn ordinary_motion_tweens_preserve_pose_through_path_edits_and_reopen() {
-            use anicraft_engine::{Session, format};
+            use snipemotion_engine::{Session, format};
             use std::time::{SystemTime, UNIX_EPOCH};
 
             let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-            let dir = std::env::temp_dir().join(format!("anicraft-motion-{}-{unique}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipemotion-motion-{}-{unique}", std::process::id()));
             std::fs::create_dir(&dir).unwrap();
             for (name, basis, offset_pivot) in [
                 ("normal", [1.0, 0.0, 0.0, 1.0], false),
@@ -756,7 +756,7 @@ mod tests {
                     x+35.0, y-25.0, x+64.0, y+35.0, x+100.0, y+35.0,
                     x+136.0, y+35.0, x+175.0, y-10.0, x+215.0, y+12.0);
                 s.execute("motion.set_path", &json!({"d": path})).unwrap();
-                let file = dir.join(format!("{name}.anicraft"));
+                let file = dir.join(format!("{name}.snipemotion"));
                 format::save(&s.doc, &file).unwrap();
                 // Ordinary spans must remain readable with the pre-Array file semantics.
                 assert!(!std::fs::read_to_string(&file).unwrap().contains("exact_path_affine"));
@@ -975,7 +975,7 @@ mod tests {
 
         fn app_and_ctx() -> (App, egui::Context) {
             let ctx = egui::Context::default();
-            let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+            let session = snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo());
             // Screenshot mode: default preferences, no autosave, no plug-in folder.
             let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
             app.open_panel(Some("motionpoints"));

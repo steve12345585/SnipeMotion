@@ -2,7 +2,7 @@
 //! return, and hostile ones (endless loops, huge or misplaced output, NaN eases, eases that
 //! miss their ends, host calls from an ease, Cancel) ending in a clear error.
 
-use anicraft_plugins::{EASE_SAMPLES, Error, Host, Kind, Limits, Plugin};
+use snipemotion_plugins::{EASE_SAMPLES, Error, Host, Kind, Limits, Plugin};
 use serde_json::{Map, Value, json};
 use std::time::{Duration, Instant};
 
@@ -18,8 +18,8 @@ fn wat(text: &str) -> Vec<u8> {
 /// The exports every plug-in has, with `manifest` at 1024 and the imports.
 fn base(manifest: &str) -> String {
     format!(
-        r#"(import "anicraft" "call" (func $call (param i32 i32) (result i32)))
-  (import "anicraft" "response" (func $response (param i32 i32) (result i32)))
+        r#"(import "snipemotion" "call" (func $call (param i32 i32) (result i32)))
+  (import "snipemotion" "response" (func $response (param i32 i32) (result i32)))
   (memory (export "memory") 2)
   (data (i32.const 1024) "{}")
   (func (export "ac_abi_version") (result i32) i32.const 1)
@@ -105,12 +105,12 @@ fn ease_and_exporter_manifests_are_checked() {
         (r#"{"id":"a","name":"A","kind":"command","format":{"name":"T","extension":"txt"}}"#, "only an exporter"),
     ];
     for (m, want) in bad {
-        let err = anicraft_plugins::Manifest::parse(m.as_bytes()).expect_err(m).to_string();
+        let err = snipemotion_plugins::Manifest::parse(m.as_bytes()).expect_err(m).to_string();
         assert!(err.contains(want), "{m}: {err}");
     }
     let many: Vec<String> = (0..33).map(|i| format!(r#"{{"id":"e{i}","name":"E{i}"}}"#)).collect();
-    assert!(anicraft_plugins::Manifest::parse(format!(r#"{{"id":"a","name":"A","kind":"ease","eases":[{}]}}"#, many.join(",")).as_bytes()).is_err());
-    let ok = anicraft_plugins::Manifest::parse(br#"{"id":"a","name":"A","kind":"exporter","format":{"name":" Text ","extension":".TXT"}}"#).expect("exporter");
+    assert!(snipemotion_plugins::Manifest::parse(format!(r#"{{"id":"a","name":"A","kind":"ease","eases":[{}]}}"#, many.join(",")).as_bytes()).is_err());
+    let ok = snipemotion_plugins::Manifest::parse(br#"{"id":"a","name":"A","kind":"exporter","format":{"name":" Text ","extension":".TXT"}}"#).expect("exporter");
     let f = ok.format.expect("format");
     assert_eq!((f.name.as_str(), f.extension.as_str()), ("Text", "txt"));
 }

@@ -17,7 +17,7 @@ being built up. Three things have changed.
 * **The work arrives from outside.** On 2026-11-20 there were 27 open pull requests that
   were not ours and about a hundred open issues. Several pull requests had waited two weeks
   with no word on whether they would merge. Some fixed code that had since moved to
-  storytold/craft-libs, some had been overtaken by first-party work, and nobody had told their
+  steve12345585/snipe-libs, some had been overtaken by first-party work, and nobody had told their
   authors. A timeline of our own milestones has no place to put them.
 * **The person set a new direction:** bug fixes, user feedback and outside contributions come
   first, and above all full feature parity with the reference app (Adobe Animate). The roadmap
@@ -37,7 +37,7 @@ lists what an artist will miss, and had fallen behind the code.
 colour, text, symbols, timeline, tweens, bones, camera, layers, filters, sound, video,
 interactivity, publishing, import, assets, accessibility, preferences, automation), each with a
 status: **done**, **partial** (what is missing), **missing**, or **won't do** (why), and
-**ours** for things only AniCraft has.
+**ours** for things only SnipeMotion has.
 
 * It is clean-room: written in our own words from public documentation and general knowledge,
   with no copied wording, screenshots or assets.

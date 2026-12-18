@@ -5,8 +5,8 @@ mod spiral;
 
 use super::super::{ArrayEaseMode, ArrayEasing, ArrayPropertyStop, CLOSED_SWEEP_LIMIT, RadialDistribution, keep_pivot, posed_element};
 use crate::{EngineError, Result};
-use anicraft_doc::{Easing, Element, Keyframe, MotionTween, Property, Props};
-use anicraft_geom::{Path, PathCmd, Vec2};
+use snipemotion_doc::{Easing, Element, Keyframe, MotionTween, Property, Props};
+use snipemotion_geom::{Path, PathCmd, Vec2};
 use std::sync::Arc;
 
 /// At most 30 degrees per cubic. With tangent handles of length

@@ -9,7 +9,7 @@ A cross-context copy is refused; changing context means uninstalling the old cop
 
 App registration follows the selected context. Existing optional shortcuts and file-handler
 choices stay app-owned. Uninstalling removes the program files and registrations only:
-preferences, plug-ins and crash-recovery copies in `%APPDATA%\AniCraft` belong to the user and
+preferences, plug-ins and crash-recovery copies in `%APPDATA%\SnipeMotion` belong to the user and
 stay.
 
 ## Repeatable metadata tests

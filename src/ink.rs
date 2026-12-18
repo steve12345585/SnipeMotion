@@ -16,9 +16,9 @@
 use crate::app::{App, Tool};
 use crate::brushtool::{self, BrushOptions};
 use crate::pathtools::Xf;
-use anicraft_engine::cmds_brush::{PaintMode, PreparedStroke, stroke_request};
-use anicraft_engine::doc::Rgba;
-use anicraft_engine::geom::Vec2;
+use snipemotion_engine::cmds_brush::{PaintMode, PreparedStroke, stroke_request};
+use snipemotion_engine::doc::Rgba;
+use snipemotion_engine::geom::Vec2;
 use serde_json::Value;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
@@ -53,7 +53,7 @@ pub fn defer(app: &mut App, ctx: &egui::Context, samples: &[(Vec2, Option<f32>)]
     }
     let (tx, done) = channel();
     let wake = ctx.clone();
-    let started = std::thread::Builder::new().name("anicraft-ink".into()).spawn(move || {
+    let started = std::thread::Builder::new().name("snipemotion-ink".into()).spawn(move || {
         let _ = tx.send(request.prepare());
         wake.request_repaint();
     });

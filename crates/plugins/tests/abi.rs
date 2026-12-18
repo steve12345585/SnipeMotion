@@ -1,7 +1,7 @@
 //! ABI v1 and sandbox tests, on modules written in WebAssembly text (compiled by `wat`), so no
 //! binary fixtures are committed. Hostile modules must end in an error, quickly, every time.
 
-use anicraft_plugins::{Error, Host, Limits, Plugin, Registry};
+use snipemotion_plugins::{Error, Host, Limits, Plugin, Registry};
 use serde_json::{Map, Value, json};
 use std::time::{Duration, Instant};
 
@@ -21,8 +21,8 @@ fn module_with(manifest: &str, data: &[(u32, &str)], body: &str, extra: &str) ->
     }
     let text = format!(
         r#"(module
-  (import "anicraft" "call" (func $call (param i32 i32) (result i32)))
-  (import "anicraft" "response" (func $response (param i32 i32) (result i32)))
+  (import "snipemotion" "call" (func $call (param i32 i32) (result i32)))
+  (import "snipemotion" "response" (func $response (param i32 i32) (result i32)))
   (memory (export "memory") 2)
   (global $heap (mut i32) (i32.const 65536))
   {d}
@@ -65,7 +65,7 @@ impl Host for Rec {
     }
 }
 
-fn run(bytes: &[u8], limits: Limits) -> (Result<anicraft_plugins::RunReport, Error>, Rec, Duration) {
+fn run(bytes: &[u8], limits: Limits) -> (Result<snipemotion_plugins::RunReport, Error>, Rec, Duration) {
     let p = Plugin::load(bytes, limits).expect("loads");
     let mut host = Rec::default();
     let t = Instant::now();
@@ -150,9 +150,9 @@ fn modules_are_validated_at_load() {
         ("not wasm", b"MZ\x90\x00 definitely not wasm".to_vec(), "\\0asm"),
         ("truncated", ok[..ok.len() / 2].to_vec(), "valid"),
         ("wasi import", wat(&format!(r#"(module (import "wasi_snapshot_preview1" "fd_write" (func (param i32 i32 i32 i32) (result i32))) {base_exports} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#)), "wasi_snapshot_preview1.fd_write"),
-        ("unknown anicraft import", wat(&format!(r#"(module (import "anicraft" "open_file" (func (param i32) (result i32))) {base_exports} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#)), "anicraft.open_file"),
-        ("wrong import type", wat(&format!(r#"(module (import "anicraft" "call" (func (param i64) (result i32))) {base_exports} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#)), "must be a function"),
-        ("imported memory", wat(r#"(module (import "anicraft" "memory" (memory 1)))"#), "anicraft.memory"),
+        ("unknown snipemotion import", wat(&format!(r#"(module (import "snipemotion" "open_file" (func (param i32) (result i32))) {base_exports} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#)), "snipemotion.open_file"),
+        ("wrong import type", wat(&format!(r#"(module (import "snipemotion" "call" (func (param i64) (result i32))) {base_exports} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#)), "must be a function"),
+        ("imported memory", wat(r#"(module (import "snipemotion" "memory" (memory 1)))"#), "snipemotion.memory"),
         ("missing ac_run", wat(&format!("(module {base_exports})")), "ac_run"),
         ("wrong ac_run type", wat(&format!(r#"(module {base_exports} (func (export "ac_run") (result i32) i32.const 0))"#)), "ac_run"),
         ("no memory export", wat(r#"(module (func (export "ac_abi_version") (result i32) i32.const 1))"#), "memory"),
@@ -162,7 +162,7 @@ fn modules_are_validated_at_load() {
         ("bad manifest", module_with(r#"{"id":"bad id","name":"X","kind":"command"}"#, &[], "i32.const 0", ""), "invalid id"),
         ("memory over the cap", wat(&format!(r#"(module {} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#, base_exports.replace("(memory (export \"memory\") 1)", "(memory (export \"memory\") 5000)"))), "start"),
         ("endless start function", wat(&format!(r#"(module {base_exports} (func $s (loop $l (br $l))) (start $s) (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#)), "instruction budget"),
-        ("host call while loading", wat(&format!(r#"(module (import "anicraft" "call" (func $c (param i32 i32) (result i32))) {} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#, base_exports.replace("(result i32) i32.const 1)", "(result i32) (drop (call $c (i32.const 0) (i32.const 0))) i32.const 1)"))), "only while"),
+        ("host call while loading", wat(&format!(r#"(module (import "snipemotion" "call" (func $c (param i32 i32) (result i32))) {} (func (export "ac_run") (param i32 i32) (result i32) i32.const 0))"#, base_exports.replace("(result i32) i32.const 1)", "(result i32) (drop (call $c (i32.const 0) (i32.const 0))) i32.const 1)"))), "only while"),
     ];
     for (name, bytes, want) in cases {
         let t = Instant::now();
@@ -290,7 +290,7 @@ fn every_run_starts_from_a_fresh_instance() {
 }
 
 fn temp_dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("anicraft-plugins-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("snipemotion-plugins-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

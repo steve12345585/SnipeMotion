@@ -17,8 +17,8 @@
   timestamp server, ...). Optional overrides: WINDOWS_TIMESTAMP_URL, SIGNTOOL (path to signtool.exe).
 
 .EXAMPLE
-  pwsh packaging/windows/sign.ps1 dist/anicraft.exe dist/AniCraft.msi
-  pwsh packaging/windows/sign.ps1 -Required dist/anicraft.exe
+  pwsh packaging/windows/sign.ps1 dist/snipemotion.exe dist/SnipeMotion.msi
+  pwsh packaging/windows/sign.ps1 -Required dist/snipemotion.exe
   pwsh packaging/windows/sign.ps1 -Required -CheckOnly
   pwsh packaging/windows/sign.ps1 -CheckBuildEnvironment
 #>
@@ -98,8 +98,8 @@ if (-not $haveCert -and -not $haveAzure) {
 }
 
 $script:SignTool = Find-SignTool
-$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'AniCraft', '/du', 'https://github.com/storytold/AniCraft')
-$tmp = Join-Path ([IO.Path]::GetTempPath()) "anicraft-sign-$PID"
+$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'SnipeMotion', '/du', 'https://github.com/steve12345585/SnipeMotion')
+$tmp = Join-Path ([IO.Path]::GetTempPath()) "snipemotion-sign-$PID"
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 try {

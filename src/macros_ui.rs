@@ -8,7 +8,7 @@ use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::keymap;
 use crate::theme::{T, Type, text};
-use anicraft_engine::cmds_macro::{self, Saved};
+use snipemotion_engine::cmds_macro::{self, Saved};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -64,13 +64,13 @@ pub struct Manage {
 }
 
 /// The folder the saved commands are in. Screenshot runs never touch the real one: they use a
-/// temporary folder (unless `ANICRAFT_COMMANDS_DIR` names one). None in a browser.
+/// temporary folder (unless `SNIPEMOTION_COMMANDS_DIR` names one). None in a browser.
 pub fn folder(app: &App) -> Option<PathBuf> {
     #[cfg(test)]
     return app.macros.test_folder.clone();
     #[cfg_attr(test, allow(unreachable_code))]
-    if app.shot.is_some() && std::env::var_os("ANICRAFT_COMMANDS_DIR").is_none() && !crate::platform::WEB {
-        return Some(std::env::temp_dir().join(format!("anicraft-commands-shot-{}", std::process::id())));
+    if app.shot.is_some() && std::env::var_os("SNIPEMOTION_COMMANDS_DIR").is_none() && !crate::platform::WEB {
+        return Some(std::env::temp_dir().join(format!("snipemotion-commands-shot-{}", std::process::id())));
     }
     crate::platform::commands_dir()
 }

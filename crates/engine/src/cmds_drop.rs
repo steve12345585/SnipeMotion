@@ -10,7 +10,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{FolderId, LibraryEntry, LibraryItem};
+use snipemotion_doc::{FolderId, LibraryEntry, LibraryItem};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -20,7 +20,7 @@ pub const MAX_DROPPED: usize = 64;
 /// What a dropped file is, by its name (and, for an XFL folder, what is inside it).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DropKind {
-    /// `.anicraft`, `.fla`, `.xfl` (or an XFL folder): opens as the document.
+    /// `.snipemotion`, `.fla`, `.xfl` (or an XFL folder): opens as the document.
     Document,
     /// `.svg`.
     Drawing,
@@ -65,7 +65,7 @@ pub fn kind_of(path: &Path) -> DropKind {
     }
     let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     match ext.as_deref() {
-        Some("anicraft") => DropKind::Document,
+        Some("snipemotion") => DropKind::Document,
         Some("svg") => DropKind::Drawing,
         _ if crate::cmds_file::is_image(path) => DropKind::Image,
         _ if crate::cmds_sound::is_sound(path) => DropKind::Sound,
@@ -73,8 +73,8 @@ pub fn kind_of(path: &Path) -> DropKind {
     }
 }
 
-/// The message for a file AniCraft can't take.
-pub const UNSUPPORTED: &str = "AniCraft opens .anicraft, .fla and .xfl documents and Lottie animations, and imports SVG drawings, PNG, JPEG, BMP, WebP and GIF images, and WAV, Ogg and MP3 sounds";
+/// The message for a file SnipeMotion can't take.
+pub const UNSUPPORTED: &str = "SnipeMotion opens .snipemotion, .fla and .xfl documents and Lottie animations, and imports SVG drawings, PNG, JPEG, BMP, WebP and GIF images, and WAV, Ogg and MP3 sounds";
 
 /// What dropping a file of `kind` on `target` does.
 pub fn route(kind: DropKind, target: DropTarget) -> DropAction {
@@ -160,9 +160,9 @@ fn drop(s: &mut Session, p: &Value) -> Result<Value> {
         if target == DropTarget::Library {
             let v = crate::cmds_sound::import_to_library(s, &json!({"path": path}))?;
             let item = match (v["bitmap"].as_u64(), v["sound"].as_u64(), v["symbol"].as_u64()) {
-                (Some(b), _, _) => LibraryItem::Bitmap(anicraft_doc::BitmapId(b)),
-                (None, Some(snd), _) => LibraryItem::Sound(anicraft_doc::SoundId(snd)),
-                (None, None, Some(sym)) => LibraryItem::Symbol(anicraft_doc::SymbolId(sym)),
+                (Some(b), _, _) => LibraryItem::Bitmap(snipemotion_doc::BitmapId(b)),
+                (None, Some(snd), _) => LibraryItem::Sound(snipemotion_doc::SoundId(snd)),
+                (None, None, Some(sym)) => LibraryItem::Symbol(snipemotion_doc::SymbolId(sym)),
                 _ => return Err(EngineError::State(format!("{path} added nothing to the Library"))),
             };
             if let Some(folder) = folder {
@@ -201,7 +201,7 @@ fn drop(s: &mut Session, p: &Value) -> Result<Value> {
                 place["y"] = json!(y);
                 let placed = crate::cmds_draw::place(s, &place)?;
                 if let Some(list) = placed["elements"].as_array() {
-                    elements.extend(list.iter().filter_map(Value::as_u64).map(anicraft_doc::ElementId));
+                    elements.extend(list.iter().filter_map(Value::as_u64).map(snipemotion_doc::ElementId));
                 }
             }
         }
@@ -214,7 +214,7 @@ fn drop(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// A drop on a layer's frame in the timeline (ADR 0065).
 fn onto_timeline(s: &mut Session, p: &Value, files: &[PathBuf], x: f32, y: f32) -> Result<Value> {
-    let layer = anicraft_doc::LayerId(opt_u64(p, "layer")?.ok_or_else(|| EngineError::Param("a drop on the timeline names its 'layer' (an id)".into()))?);
+    let layer = snipemotion_doc::LayerId(opt_u64(p, "layer")?.ok_or_else(|| EngineError::Param("a drop on the timeline names its 'layer' (an id)".into()))?);
     let frame = opt_u32(p, "frame")?.ok_or_else(|| EngineError::Param("a drop on the timeline names its 'frame' (from 0)".into()))?;
     if frame > crate::MAX_FRAME {
         return Err(EngineError::Param(format!("'frame' must be at most {}", crate::MAX_FRAME)));
@@ -222,9 +222,9 @@ fn onto_timeline(s: &mut Session, p: &Value, files: &[PathBuf], x: f32, y: f32) 
     let tl = s.timeline();
     let l = tl.layer(layer).ok_or_else(|| EngineError::State(format!("no layer with id {} here", layer.0)))?;
     let refuse = match l.kind {
-        anicraft_doc::LayerKind::Folder => Some("is a folder: drop on one of its layers"),
-        anicraft_doc::LayerKind::Camera => Some("is the camera layer: drop on a layer below it"),
-        anicraft_doc::LayerKind::Armature => Some("holds an armature, posed by its bones: drop on another layer"),
+        snipemotion_doc::LayerKind::Folder => Some("is a folder: drop on one of its layers"),
+        snipemotion_doc::LayerKind::Camera => Some("is the camera layer: drop on a layer below it"),
+        snipemotion_doc::LayerKind::Armature => Some("holds an armature, posed by its bones: drop on another layer"),
         _ if l.locked || tl.locked_by_folder(layer) => Some("is locked: unlock it to drop onto it"),
         _ => None,
     };
@@ -244,7 +244,7 @@ fn onto_timeline(s: &mut Session, p: &Value, files: &[PathBuf], x: f32, y: f32) 
         crate::cmds_timeline::insert_keyframe_at(s.layer_mut(Some(layer))?, frame, true)?;
     }
     let (mut elements, mut items) = (Vec::new(), Vec::new());
-    let placed_ids = |v: &Value| -> Vec<anicraft_doc::ElementId> { v["elements"].as_array().into_iter().flatten().filter_map(Value::as_u64).map(anicraft_doc::ElementId).collect() };
+    let placed_ids = |v: &Value| -> Vec<snipemotion_doc::ElementId> { v["elements"].as_array().into_iter().flatten().filter_map(Value::as_u64).map(snipemotion_doc::ElementId).collect() };
     for f in files {
         let path = f.display().to_string();
         let nothing = || EngineError::State(format!("{path} added nothing to the Library"));

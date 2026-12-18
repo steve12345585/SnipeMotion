@@ -12,10 +12,10 @@
 
 use crate::app::{App, Drag, Tool};
 use crate::theme::T;
-use anicraft_engine::cmds_rawsub::{Handle, RawPoints};
-use anicraft_engine::doc::{ElementId, ElementKind};
-use anicraft_engine::geom::edit::{ANCHOR, C1, C2};
-use anicraft_engine::geom::{Affine, Path, PathCmd, Vec2};
+use snipemotion_engine::cmds_rawsub::{Handle, RawPoints};
+use snipemotion_engine::doc::{ElementId, ElementKind};
+use snipemotion_engine::geom::edit::{ANCHOR, C1, C2};
+use snipemotion_engine::geom::{Affine, Path, PathCmd, Vec2};
 use egui::{Color32, Key, Modifiers, Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 use std::sync::Arc;
@@ -617,7 +617,7 @@ pub fn subselect_alt_anchor(app: &App, at: Pos2, xf: Xf) -> bool {
         return pt.2 == ANCHOR;
     }
     let sp = xf.to_stage(at);
-    matches!(app.s.raw_grab(sp, 3.0 * xf.unit(), GRAB_POINT * xf.unit()), Some((_, anicraft_engine::cmds_raw::Grab::Point { .. })))
+    matches!(app.s.raw_grab(sp, 3.0 * xf.unit(), GRAB_POINT * xf.unit()), Some((_, snipemotion_engine::cmds_raw::Grab::Point { .. })))
 }
 
 /// Press with the Subselection tool: grab a point (Alt on an anchor pulls out curve handles),
@@ -870,11 +870,11 @@ pub fn point_menu(app: &mut App, ui: &mut egui::Ui) -> bool {
 // ----- Subselection on raw shapes (ADR 0042) -------------------------------------------------
 
 /// Two positions this close are one shared point.
-const SNAP: f32 = anicraft_engine::geom::planar::SNAP;
+const SNAP: f32 = snipemotion_engine::geom::planar::SNAP;
 /// How near (screen pixels) a press takes an anchor of a raw shape that isn't shown yet.
 const GRAB_POINT: f32 = 6.0;
 
-fn is_raw(e: &anicraft_engine::doc::Element) -> bool {
+fn is_raw(e: &snipemotion_engine::doc::Element) -> bool {
     matches!(&e.kind, ElementKind::Shape(sh) if sh.merge)
 }
 
@@ -976,7 +976,7 @@ fn raw_drag_start(app: &mut App, press: Pos2, shift: bool, alt: bool, xf: Xf) ->
         Some(RawHit::Anchor(q)) => Some(q),
         // An unselected raw shape's corner or end: show its shapes, then take the point.
         None => match app.s.raw_grab(sp, 3.0 * xf.unit(), GRAB_POINT * xf.unit()) {
-            Some((_, anicraft_engine::cmds_raw::Grab::Point { at })) if raw_show_at(app, at, false, xf) => Some(at),
+            Some((_, snipemotion_engine::cmds_raw::Grab::Point { at })) if raw_show_at(app, at, false, xf) => Some(at),
             _ => None,
         },
     };
@@ -1322,7 +1322,7 @@ mod tests {
         let d = pen.to_svg(false);
         assert!(d.contains(" C0 0 80 -10 100 0") && d.contains(" C120 10 100 50 100 50"), "{d}");
         // The engine takes it.
-        let mut s = anicraft_engine::Session::default();
+        let mut s = snipemotion_engine::Session::default();
         assert!(s.execute("draw.path", &json!({"d": pen.to_svg(true)})).is_ok());
     }
 
@@ -1338,7 +1338,7 @@ mod tests {
 
         fn app() -> App {
             let ctx = egui::Context::default();
-            let session = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
+            let session = snipemotion_engine::Session::new(snipemotion_engine::doc::Document::default());
             let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
             app.tool = Tool::Pen;
             app.view.zoom = 1.0;
@@ -1622,7 +1622,7 @@ mod tests {
 
         fn app_and_ctx() -> (App, egui::Context) {
             let ctx = egui::Context::default();
-            let session = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
+            let session = snipemotion_engine::Session::new(snipemotion_engine::doc::Document::default());
             let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
             app.run("draw.rect", json!({"x": 0, "y": 0, "w": 100, "h": 80, "fill": "#ff0000", "stroke": "#000000", "object": false}));
             app.run("edit.deselect", json!({}));
@@ -1758,7 +1758,7 @@ mod tests {
 
             // Drawing object rectangle: Alt-drag pulls mirrored handles; Alt-click changes nothing.
             let ctx = egui::Context::default();
-            let session = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
+            let session = snipemotion_engine::Session::new(snipemotion_engine::doc::Document::default());
             let mut obj_app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
             obj_app.tool = Tool::Subselect;
             obj_app.view.zoom = 1.0;
@@ -1803,7 +1803,7 @@ mod tests {
             // Drawing object: sub-threshold press stays unchanged, then once pulled past DRAG_MIN,
             // moving back within DRAG_MIN still updates the handle instead of keeping the old one.
             let ctx = egui::Context::default();
-            let session = anicraft_engine::Session::new(anicraft_engine::doc::Document::default());
+            let session = snipemotion_engine::Session::new(snipemotion_engine::doc::Document::default());
             let mut obj_app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
             obj_app.tool = Tool::Subselect;
             obj_app.view.zoom = 1.0;

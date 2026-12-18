@@ -6,8 +6,8 @@
 //! shows: the downloads folder, the site's storage, whether the page was reloaded.
 //!
 //! It needs the built bundle and a browser, so it is not part of `cargo test`:
-//! `scripts/web-check.sh` builds `web/` and runs it. `ANICRAFT_WEB_DIR` names another bundle
-//! (an unzipped release asset), `ANICRAFT_BROWSER` the browser, and `ANICRAFT_BROWSER_ARGS`
+//! `scripts/web-check.sh` builds `web/` and runs it. `SNIPEMOTION_WEB_DIR` names another bundle
+//! (an unzipped release asset), `SNIPEMOTION_BROWSER` the browser, and `SNIPEMOTION_BROWSER_ARGS`
 //! adds arguments (`--no-sandbox` in a container).
 //!
 //! Only the standard library: a few lines of HTTP for the site and of WebSocket (RFC 6455) for
@@ -74,7 +74,7 @@ fn answer(mut stream: TcpStream, root: &Path) {
 // ----- the browser ------------------------------------------------------------------------------
 
 fn find_browser() -> PathBuf {
-    if let Some(b) = std::env::var_os("ANICRAFT_BROWSER") {
+    if let Some(b) = std::env::var_os("SNIPEMOTION_BROWSER") {
         return PathBuf::from(b);
     }
     let fixed = [
@@ -87,7 +87,7 @@ fn find_browser() -> PathBuf {
     ];
     let named = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge"];
     let on_path = std::env::var_os("PATH").into_iter().flat_map(|p| std::env::split_paths(&p).collect::<Vec<_>>()).flat_map(|dir| named.map(|n| dir.join(n)));
-    fixed.iter().map(PathBuf::from).chain(on_path).find(|p| p.is_file()).expect("no Chrome, Chromium or Edge found: set ANICRAFT_BROWSER to one")
+    fixed.iter().map(PathBuf::from).chain(on_path).find(|p| p.is_file()).expect("no Chrome, Chromium or Edge found: set SNIPEMOTION_BROWSER to one")
 }
 
 /// The browser process; it and its profile folder go when the test ends, passed or failed.
@@ -114,7 +114,7 @@ impl Drop for Browser {
 /// its DevTools WebSocket.
 fn launch(dir: &Path) -> (Browser, String) {
     let exe = find_browser();
-    let extra: Vec<String> = std::env::var("ANICRAFT_BROWSER_ARGS").map(|a| a.split_whitespace().map(str::to_string).collect()).unwrap_or_default();
+    let extra: Vec<String> = std::env::var("SNIPEMOTION_BROWSER_ARGS").map(|a| a.split_whitespace().map(str::to_string).collect()).unwrap_or_default();
     let mut child = Command::new(&exe)
         .args(["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--window-size=1400,900"])
         // WebGL2 without a graphics card (a CI runner).
@@ -358,7 +358,7 @@ fn downloaded(dir: &Path, t: &mut DevTools) -> Vec<(String, Vec<u8>)> {
 fn started(t: &mut DevTools) {
     let until = Instant::now() + Duration::from_secs(180);
     loop {
-        let text = t.eval("document.getElementById('anicraft_loading')?.textContent ?? null");
+        let text = t.eval("document.getElementById('snipemotion_loading')?.textContent ?? null");
         match text.as_str() {
             None => break,
             Some(s) if s.contains("could not start") => panic!("{s}"),
@@ -367,7 +367,7 @@ fn started(t: &mut DevTools) {
         t.pump(Duration::from_millis(250));
     }
     t.pump(Duration::from_millis(1000));
-    t.eval("document.getElementById('anicraft_canvas').focus(); true");
+    t.eval("document.getElementById('snipemotion_canvas').focus(); true");
     // Leave the start screen for the document (the sample animation).
     t.key("Escape", "Escape", 27, false, None);
 }
@@ -385,11 +385,11 @@ fn zip_entries(zip: &[u8]) -> usize {
 #[ignore = "needs the built web/ folder and Chrome, Chromium or Edge: run scripts/web-check.sh"]
 fn an_artist_can_work_in_a_real_browser() {
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let web = std::env::var_os("ANICRAFT_WEB_DIR").map_or_else(|| repo.join("web"), PathBuf::from);
-    for f in ["index.html", "anicraft.js", "anicraft_bg.wasm"] {
+    let web = std::env::var_os("SNIPEMOTION_WEB_DIR").map_or_else(|| repo.join("web"), PathBuf::from);
+    for f in ["index.html", "snipemotion.js", "snipemotion_bg.wasm"] {
         assert!(web.join(f).is_file(), "{} is missing: build the web editor first (scripts/build-web.sh)", web.join(f).display());
     }
-    let dir = std::env::temp_dir().join(format!("anicraft-web-check-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipemotion-web-check-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let got = dir.join("downloads");
     std::fs::create_dir_all(&got).expect("a folder for the downloads");
@@ -414,17 +414,17 @@ fn an_artist_can_work_in_a_real_browser() {
     let first = downloaded(&got, &mut t);
     assert_eq!(first.len(), 1, "Save downloads the document: {:?}", names(&first));
     let (name, saved) = &first[0];
-    let sample: Value = serde_json::from_slice(saved).expect("the saved document is the .anicraft JSON");
+    let sample: Value = serde_json::from_slice(saved).expect("the saved document is the .snipemotion JSON");
 
     // Preferences are kept in the site's storage (#56): the saved file is now a recent one.
-    let prefs = t.eval("localStorage.getItem('anicraft.prefs')");
+    let prefs = t.eval("localStorage.getItem('snipemotion.prefs')");
     assert!(prefs.as_str().is_some_and(|p| p.contains(name.as_str())), "the preferences in the site's storage list the saved file as recent: {prefs}");
 
     // Open (#55): another document that happens to have the open one's name, as a backup in
     // another folder does. It opens; saving it downloads it, not the first one again.
     let other = dir.join("other").join(name);
     std::fs::create_dir_all(other.parent().expect("its folder")).expect("a folder");
-    std::fs::copy(repo.join("crates/engine/tests/fixtures/armature-v3-shape.anicraft"), &other).expect("the fixture document");
+    std::fs::copy(repo.join("crates/engine/tests/fixtures/armature-v3-shape.snipemotion"), &other).expect("the fixture document");
     t.ctrl('o');
     t.choose(&other);
     t.ctrl('s');
@@ -435,8 +435,8 @@ fn an_artist_can_work_in_a_real_browser() {
 
     // Import to Stage (Ctrl+R, which a browser would reload the page on): the picture is in
     // the document that is saved next.
-    t.eval("window.anicraftCheck = true");
-    let picture = repo.join("assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png");
+    t.eval("window.snipemotionCheck = true");
+    let picture = repo.join("assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipemotion.png");
     t.ctrl('r');
     t.choose(&picture);
     t.ctrl('s');
@@ -448,7 +448,7 @@ fn an_artist_can_work_in_a_real_browser() {
     // saved, so nothing would even ask).
     t.key("F5", "F5", 116, false, None);
     t.pump(Duration::from_millis(1500));
-    assert_eq!(t.eval("window.anicraftCheck === true"), json!(true), "F5 and Ctrl+R are the editor's keys: the page was not reloaded");
+    assert_eq!(t.eval("window.snipemotionCheck === true"), json!(true), "F5 and Ctrl+R are the editor's keys: the page was not reloaded");
 
     // Export a PNG sequence from the command palette: every frame arrives, as one archive (a
     // browser drops most of a run of downloads).
@@ -465,15 +465,15 @@ fn an_artist_can_work_in_a_real_browser() {
 
     // Preferences are read back when the page loads (#56): with autosave set to every edit,
     // one edit after a reload leaves a recovery copy in the site's storage at once.
-    t.eval("(() => { const p = JSON.parse(localStorage.getItem('anicraft.prefs')); p.autosave_edits = 1; localStorage.setItem('anicraft.prefs', JSON.stringify(p)); return true; })()");
+    t.eval("(() => { const p = JSON.parse(localStorage.getItem('snipemotion.prefs')); p.autosave_edits = 1; localStorage.setItem('snipemotion.prefs', JSON.stringify(p)); return true; })()");
     t.call("Page.reload", json!({}));
     // Unsaved work (the inserted frame) asks before leaving: the browser's own question.
     assert!(t.event("Page.javascriptDialogOpening", Duration::from_secs(10)).is_some(), "leaving with unsaved work asks first");
     t.call("Page.handleJavaScriptDialog", json!({"accept": true}));
     t.pump(Duration::from_millis(1000));
     started(&mut t);
-    assert_eq!(t.eval("window.anicraftCheck ?? null"), Value::Null, "the page was reloaded");
-    let recovery = "Object.keys(localStorage).filter((k) => k.startsWith('anicraft.recovery.')).length";
+    assert_eq!(t.eval("window.snipemotionCheck ?? null"), Value::Null, "the page was reloaded");
+    let recovery = "Object.keys(localStorage).filter((k) => k.startsWith('snipemotion.recovery.')).length";
     assert_eq!(t.eval(recovery), json!(0), "nothing to recover before an edit");
     t.key("F5", "F5", 116, false, None);
     let until = Instant::now() + Duration::from_secs(20);
@@ -483,7 +483,7 @@ fn an_artist_can_work_in_a_real_browser() {
         t.pump(Duration::from_millis(300));
     }
     assert_ne!(t.eval(recovery), json!(0), "the reloaded editor read autosave-every-edit from its preferences and kept a recovery copy");
-    assert_eq!(t.eval("JSON.parse(localStorage.getItem('anicraft.prefs')).autosave_edits"), json!(1), "and the preference is still what was set");
+    assert_eq!(t.eval("JSON.parse(localStorage.getItem('snipemotion.prefs')).autosave_edits"), json!(1), "and the preference is still what was set");
 
     // Nothing went wrong on the way that the page reported.
     t.pump(Duration::from_millis(300));

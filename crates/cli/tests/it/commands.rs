@@ -32,9 +32,9 @@ fn info_reads_the_sample_and_a_file_and_an_animate_document() {
     let xfl = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../xfl/tests/corpus/shapes/shapes.xfl");
     assert!(ok(&["info", xfl.to_str().unwrap()]).contains("\"layers\""));
     let dir = workdir("info");
-    let missing = dir.join("missing.anicraft");
+    let missing = dir.join("missing.snipemotion");
     let err = failed(&["info", missing.to_str().unwrap()]);
-    assert!(err.contains("missing.anicraft"), "{err}");
+    assert!(err.contains("missing.snipemotion"), "{err}");
 }
 
 /// Frame flags on the command line count from 1, the engine's frames from 0.
@@ -101,7 +101,7 @@ fn animations_are_written_and_replacing_one_needs_overwrite() {
 #[test]
 fn new_makes_a_document_that_info_reads() {
     let dir = workdir("new");
-    let path = dir.join("n.anicraft");
+    let path = dir.join("n.snipemotion");
     ok(&["new", "--out", path.to_str().unwrap(), "--width", "320", "--height", "200", "--fps", "12.5"]);
     let info: Value = serde_json::from_str(&ok(&["info", path.to_str().unwrap()])).unwrap();
     assert!(info.to_string().contains("320") && info.to_string().contains("200"), "{info}");
@@ -142,7 +142,7 @@ fn plugins_add_formats() {
     let m = r#"{"id":"org.test.count","name":"Count","kind":"exporter","format":{"name":"Count","extension":"txt"}}"#;
     let req = r#"{"op":"movie"}"#;
     let wat = format!(
-        r#"(module (import "anicraft" "call" (func $call (param i32 i32) (result i32))) (import "anicraft" "response" (func $response (param i32 i32) (result i32)))
+        r#"(module (import "snipemotion" "call" (func $call (param i32 i32) (result i32))) (import "snipemotion" "response" (func $response (param i32 i32) (result i32)))
           (memory (export "memory") 4) (data (i32.const 1024) "{}") (data (i32.const 4096) "{}")
           (func (export "ac_abi_version") (result i32) i32.const 1)
           (func (export "ac_manifest") (result i64) (i64.or (i64.shl (i64.const {}) (i64.const 32)) (i64.const 1024)))
@@ -195,7 +195,7 @@ fn run_takes_a_script_or_a_saved_command() {
     assert!(failed(&["run", "--sample", dir.join("none.json").to_str().unwrap()]).contains("none.json"));
     // A saved command (ADR 0097) runs as one transactional step.
     let file = dir.join("Spin.json");
-    std::fs::write(&file, r#"{"format": "anicraft-command", "version": 1, "steps": [{"cmd": "edit.select_all"}, {"cmd": "modify.rotate_cw"}]}"#)
+    std::fs::write(&file, r#"{"format": "snipemotion-command", "version": 1, "steps": [{"cmd": "edit.select_all"}, {"cmd": "modify.rotate_cw"}]}"#)
         .unwrap();
     let v: Value = serde_json::from_str(&ok(&["run", "--sample", file.to_str().unwrap()])).unwrap();
     assert_eq!((v["name"].as_str(), v["steps"].as_u64()), (Some("Spin"), Some(2)), "{v}");
@@ -208,7 +208,7 @@ fn run_takes_a_script_or_a_saved_command() {
     assert!(failed(&["run", "--sample", file.to_str().unwrap()]).contains("stopped at step 3 of 3"));
     // --save writes the document, for a saved command too.
     std::fs::write(&file, r#"{"steps": [{"cmd": "edit.select_all"}]}"#).unwrap();
-    let saved = dir.join("saved.anicraft");
+    let saved = dir.join("saved.snipemotion");
     ok(&["run", "--sample", file.to_str().unwrap(), "--save", saved.to_str().unwrap()]);
     assert!(saved.exists());
 }
@@ -216,7 +216,7 @@ fn run_takes_a_script_or_a_saved_command() {
 #[test]
 fn exec_runs_one_command_and_saves() {
     let dir = workdir("exec");
-    let saved = dir.join("e.anicraft");
+    let saved = dir.join("e.snipemotion");
     let v: Value =
         serde_json::from_str(&ok(&["exec", "--sample", "draw.rect", r#"{"x":1,"y":1,"w":5,"h":5}"#, "--save", saved.to_str().unwrap()])).unwrap();
     assert!(v.is_object(), "{v}");
@@ -259,9 +259,9 @@ fn fla_dump_refuses_files_over_the_cap_and_other_formats() {
     {
         let big = dir.join("big.fla");
         let f = std::fs::File::create(&big).unwrap();
-        std::io::Write::write_all(&mut &f, &anicraft_fla::MAGIC).unwrap();
-        f.set_len(anicraft_fla::cfb::MAX_FILE + 1).unwrap();
-        assert!(failed(&["fla-dump", big.to_str().unwrap()]).contains("larger than AniCraft reads"));
+        std::io::Write::write_all(&mut &f, &snipemotion_fla::MAGIC).unwrap();
+        f.set_len(snipemotion_fla::cfb::MAX_FILE + 1).unwrap();
+        assert!(failed(&["fla-dump", big.to_str().unwrap()]).contains("larger than SnipeMotion reads"));
     }
 }
 
@@ -279,7 +279,7 @@ fn stroke_bench_paints_moves_and_merges_a_long_stroke() {
     }
     // The same steps on a saved document's artwork.
     let dir = workdir("stroke");
-    let file = dir.join("stroke.anicraft");
+    let file = dir.join("stroke.snipemotion");
     ok(&["new", "--out", file.to_str().unwrap()]);
     ok(&["exec", file.to_str().unwrap(), "draw.rect", r#"{"x":1,"y":1,"w":50,"h":50}"#, "--save", file.to_str().unwrap(), "--in-place"]);
     let out: Value = serde_json::from_str(&ok(&["bench", "--stroke-file", file.to_str().unwrap()])).unwrap();

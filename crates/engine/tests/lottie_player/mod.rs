@@ -3,7 +3,7 @@
 //! keyframed property at a frame (holds, and Bézier eases solved on their own), and turns the
 //! shape layers into a display list for the CPU oracle to draw.
 //!
-//! It plays what AniCraft writes: shape layers (paths, fills, linear and radial gradient
+//! It plays what SnipeMotion writes: shape layers (paths, fills, linear and radial gradient
 //! fills, strokes with caps, joins and dashes, group transforms with position — whole or
 //! split — anchor, scale, rotation, skew and opacity), image layers (`ty: 2`, embedded PNG
 //! assets, layer transforms `ks`), layer masks (added, in the layer's local space), track mattes
@@ -11,8 +11,8 @@
 //! shape groups do. A stroke under a stretched or skewed group would need Lottie's stretched
 //! pen, which the oracle doesn't draw: it fails the test rather than being drawn wrongly.
 
-use anicraft_engine::doc::{BitmapId, Cap, ColorTransform, Dash, DisplayItem, DisplayList, ElementId, GradientStop, Join, LayerId, MaskMode, Paint, Pixels, Rgba, Stroke, StrokeStyle, base64_decode, decode_png};
-use anicraft_engine::geom::{Affine, FillRule, Path, PathCmd, Vec2};
+use snipemotion_engine::doc::{BitmapId, Cap, ColorTransform, Dash, DisplayItem, DisplayList, ElementId, GradientStop, Join, LayerId, MaskMode, Paint, Pixels, Rgba, Stroke, StrokeStyle, base64_decode, decode_png};
+use snipemotion_engine::geom::{Affine, FillRule, Path, PathCmd, Vec2};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::Arc;

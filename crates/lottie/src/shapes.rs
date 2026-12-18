@@ -6,8 +6,8 @@
 //! first. A group's transform (`tr`) places everything in it.
 
 use crate::{Cx, first_nums, rgba};
-use anicraft_doc::{Cap, ColorEffect, Element, ElementId, ElementKind, GradientStop, Join, Paint, Shape, Spread, Stroke, StrokeStyle};
-use anicraft_geom::{Affine, FillRule, Path, Vec2};
+use snipemotion_doc::{Cap, ColorEffect, Element, ElementId, ElementKind, GradientStop, Join, Paint, Shape, Spread, Stroke, StrokeStyle};
+use snipemotion_geom::{Affine, FillRule, Path, Vec2};
 use craft_lottie::model::ShapeKind;
 use craft_lottie::{Animated, Gradient, Json, PropValue};
 use std::sync::Arc;
@@ -88,10 +88,10 @@ pub(crate) fn solid(cx: &mut Cx, s: &craft_lottie::model::SolidLayer) -> Vec<Ele
     vec![element(cx, String::new(), path, Some(Paint::Solid(c)), None, FillRule::NonZero)]
 }
 
-fn hex(s: &str) -> Option<anicraft_doc::Rgba> {
+fn hex(s: &str) -> Option<snipemotion_doc::Rgba> {
     let s = s.trim().trim_start_matches('#');
     let v = u32::from_str_radix(s, 16).ok()?;
-    (s.len() == 6).then(|| anicraft_doc::Rgba::new(((v >> 16) & 255) as f32 / 255.0, ((v >> 8) & 255) as f32 / 255.0, (v & 255) as f32 / 255.0, 1.0))
+    (s.len() == 6).then(|| snipemotion_doc::Rgba::new(((v >> 16) & 255) as f32 / 255.0, ((v >> 8) & 255) as f32 / 255.0, (v & 255) as f32 / 255.0, 1.0))
 }
 
 fn element(cx: &mut Cx, name: String, path: Path, fill: Option<Paint>, stroke: Option<Stroke>, fill_rule: FillRule) -> Element {
@@ -194,7 +194,7 @@ fn group(cx: &mut Cx, items: &[craft_lottie::Shape], parent: &Affine, out: &mut 
             ShapeKind::PuckerBloat(_) | ShapeKind::Twist(_) | ShapeKind::ZigZag(_) | ShapeKind::OffsetPath(_) => {
                 cx.report.note("path modifiers (pucker, twist, zig-zag, offset)")
             }
-            _ => cx.report.note("shape items AniCraft doesn't know"),
+            _ => cx.report.note("shape items SnipeMotion doesn't know"),
         }
         *count += 1;
         if *count > MAX_PATHS {
@@ -239,7 +239,7 @@ fn scale_of(m: &Affine) -> f32 {
     (m.m[0] * m.m[3] - m.m[1] * m.m[2]).abs().sqrt()
 }
 
-fn stroke_of(color: anicraft_doc::Rgba, width: f32, cap: Option<i64>, join: Option<i64>, miter: Option<f64>) -> Stroke {
+fn stroke_of(color: snipemotion_doc::Rgba, width: f32, cap: Option<i64>, join: Option<i64>, miter: Option<f64>) -> Stroke {
     let mut s = Stroke::new(color, width);
     s.style = StrokeStyle {
         cap: match cap {

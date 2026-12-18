@@ -3,7 +3,7 @@
 //! go onto the active layer at the playhead where they were dropped, dropped on the Library
 //! go into it, into the folder under the pointer (an SVG as a graphic symbol), and dropped on a
 //! layer's frame in the timeline go onto that layer at that frame (ADR 0065). While files are
-//! dragged over the window a highlight shows where they will land. The routing is `anicraft_engine::cmds_drop::route`;
+//! dragged over the window a highlight shows where they will land. The routing is `snipemotion_engine::cmds_drop::route`;
 //! the import is the `file.drop` command, one undo step.
 //!
 //! Where a drop lands needs the pointer. Browsers report it while dragging (our own `dragover`
@@ -15,8 +15,8 @@
 
 use crate::app::App;
 use crate::theme::{T, Type, color, font};
-use anicraft_engine::cmds_drop::{DropAction, DropKind, DropTarget, kind_of, route};
-use anicraft_engine::doc::{FolderId, LayerId, LayerKind};
+use snipemotion_engine::cmds_drop::{DropAction, DropKind, DropTarget, kind_of, route};
+use snipemotion_engine::doc::{FolderId, LayerId, LayerKind};
 use egui::{Pos2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -59,7 +59,7 @@ impl TimelineGeo {
     pub fn at(&self, p: Pos2, playhead: u32) -> Option<(LayerId, u32, Rect)> {
         let (row, layer) = *self.rows.iter().find(|(r, _)| r.contains(p))?;
         let cw = self.cell_w.max(1.0);
-        let frame = if p.x >= self.cells_left { ((p.x - self.x0) / cw).floor().clamp(0.0, anicraft_engine::MAX_FRAME as f32) as u32 } else { playhead };
+        let frame = if p.x >= self.cells_left { ((p.x - self.x0) / cw).floor().clamp(0.0, snipemotion_engine::MAX_FRAME as f32) as u32 } else { playhead };
         let left = self.x0 + frame as f32 * cw;
         Some((layer, frame, Rect::from_min_max(pos2(left.max(self.cells_left), row.top()), pos2((left + cw).max(self.cells_left), row.bottom()))))
     }
@@ -97,20 +97,20 @@ pub struct Plan {
 /// Why a file can't go there, in the interface language.
 fn refusal(kind: DropKind, start: bool) -> String {
     match kind {
-        DropKind::Unsupported => tr!("AniCraft opens .anicraft, .fla and .xfl documents and Lottie animations, and imports SVG drawings, PNG, JPEG, BMP, WebP and GIF images, and WAV, Ogg and MP3 sounds").into(),
+        DropKind::Unsupported => tr!("SnipeMotion opens .snipemotion, .fla and .xfl documents and Lottie animations, and imports SVG drawings, PNG, JPEG, BMP, WebP and GIF images, and WAV, Ogg and MP3 sounds").into(),
         _ if start => tr!("Open or create a document first, then drop drawings, images and sounds on its stage").into(),
         _ => tr!("Drop drawings, images and sounds on the stage or a layer's frame to place them, or on the Library to add them").into(),
     }
 }
 
-/// What dropping `files` at `spot` does. One document opens (AniCraft has one document
+/// What dropping `files` at `spot` does. One document opens (SnipeMotion has one document
 /// window); other files in the same drop are left out then.
 pub fn plan(files: &[PathBuf], spot: Spot) -> Plan {
     let mut out = Plan::default();
     if let Some(doc) = files.iter().find(|f| kind_of(f) == DropKind::Document) {
         out.open = Some(doc.clone());
         for f in files.iter().filter(|f| *f != doc) {
-            out.left_out.push((f.clone(), tr!("AniCraft opens one document at a time; drop the others on their own").into()));
+            out.left_out.push((f.clone(), tr!("SnipeMotion opens one document at a time; drop the others on their own").into()));
         }
         return out;
     }
@@ -226,9 +226,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         highlight(app, ctx, &files, p);
     }
     if !dropped.is_empty() {
-        let files: Vec<PathBuf> = dropped.iter().take(anicraft_engine::cmds_drop::MAX_DROPPED).map(|f| f.path().to_path_buf()).collect();
-        if dropped.len() > anicraft_engine::cmds_drop::MAX_DROPPED {
-            app.status_err(tr!("Drop at most {n} files at once", n = anicraft_engine::cmds_drop::MAX_DROPPED));
+        let files: Vec<PathBuf> = dropped.iter().take(snipemotion_engine::cmds_drop::MAX_DROPPED).map(|f| f.path().to_path_buf()).collect();
+        if dropped.len() > snipemotion_engine::cmds_drop::MAX_DROPPED {
+            app.status_err(tr!("Drop at most {n} files at once", n = snipemotion_engine::cmds_drop::MAX_DROPPED));
             app.drop.tracked = false;
             return;
         }
@@ -288,7 +288,7 @@ fn resolve_waiting(app: &mut App, _ctx: &egui::Context, _moved: bool, _now: f64)
     for (name, data) in read {
         // Only the name: the browser never says which folder a file came from.
         let path = PathBuf::from(&name);
-        match data.and_then(|d| anicraft_engine::vfs::put(&path, d).map_err(|e| e.to_string())) {
+        match data.and_then(|d| snipemotion_engine::vfs::put(&path, d).map_err(|e| e.to_string())) {
             Ok(()) => files.push(path),
             Err(e) => app.status_err(tr!("Could not open {name}: {e}", name = name, e = e)),
         }
@@ -330,8 +330,8 @@ pub fn run(app: &mut App, files: &[PathBuf], spot: Spot) {
                 // The last file added is the Library's current item.
                 let last = v["items"].as_array().and_then(|a| a.last()).cloned().unwrap_or_default();
                 match (last["bitmap"].as_u64(), last["sound"].as_u64()) {
-                    (Some(b), _) => app.library_sel = Some(anicraft_engine::doc::LibraryItem::Bitmap(anicraft_engine::doc::BitmapId(b))),
-                    (None, Some(snd)) => app.library_sel = Some(anicraft_engine::doc::LibraryItem::Sound(anicraft_engine::doc::SoundId(snd))),
+                    (Some(b), _) => app.library_sel = Some(snipemotion_engine::doc::LibraryItem::Bitmap(snipemotion_engine::doc::BitmapId(b))),
+                    (None, Some(snd)) => app.library_sel = Some(snipemotion_engine::doc::LibraryItem::Sound(snipemotion_engine::doc::SoundId(snd))),
                     _ => {}
                 }
                 match folder.and_then(|f| app.s.doc.folder(f)).map(|f| f.name.clone()) {
@@ -389,7 +389,7 @@ pub fn run(app: &mut App, files: &[PathBuf], spot: Spot) {
 /// the Dock icon, Open With; ADR 0062). The first document opens as a drop on the window would,
 /// through the unsaved-changes guard; nothing is imported this way.
 pub fn open_from_system(app: &mut App, files: &[PathBuf]) {
-    let files: Vec<PathBuf> = files.iter().take(anicraft_engine::cmds_drop::MAX_DROPPED).cloned().collect();
+    let files: Vec<PathBuf> = files.iter().take(snipemotion_engine::cmds_drop::MAX_DROPPED).cloned().collect();
     if files.iter().any(|f| kind_of(f) == DropKind::Document) {
         app.playing = false;
         run(app, &files, Spot::Window);
@@ -561,16 +561,16 @@ mod tests {
     fn drops_are_routed_by_type_and_target() {
         // A document opens wherever it lands, and only one at a time.
         for spot in [Spot::Stage(1.0, 2.0), Spot::Library(None), Spot::Timeline(LayerId(1), 0), Spot::Window, Spot::Start, Spot::Unknown] {
-            let plan = plan(&[p("walk.anicraft"), p("photo.png"), p("old.fla")], spot);
-            assert_eq!(plan.open, Some(p("walk.anicraft")), "{spot:?}");
+            let plan = plan(&[p("walk.snipemotion"), p("photo.png"), p("old.fla")], spot);
+            assert_eq!(plan.open, Some(p("walk.snipemotion")), "{spot:?}");
             assert!(plan.import.is_empty());
             assert_eq!(plan.left_out.len(), 2);
         }
         let plan_at = |spot| plan(&[p("a.svg"), p("b.png"), p("c.mp3"), p("d.psd")], spot);
-        // On the stage: everything AniCraft reads, the rest left out with a reason.
+        // On the stage: everything SnipeMotion reads, the rest left out with a reason.
         let on_stage = plan_at(Spot::Stage(10.0, 20.0));
         assert_eq!((on_stage.to, on_stage.import.len(), on_stage.left_out.len()), (Some(DropTarget::Stage), 3, 1));
-        assert!(on_stage.left_out[0].1.contains("SVG"), "says what AniCraft reads");
+        assert!(on_stage.left_out[0].1.contains("SVG"), "says what SnipeMotion reads");
         // On the Library: drawings (as graphic symbols), images and sounds.
         let in_library = plan_at(Spot::Library(Some(FolderId(7))));
         assert_eq!((in_library.to, in_library.import.len(), in_library.left_out.len()), (Some(DropTarget::Library), 3, 1));
@@ -592,7 +592,7 @@ mod tests {
     #[test]
     fn a_drop_lands_where_the_layout_says() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
         app.run("library.new_folder", json!({"name": "Props"}));
         let screen = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 940.0))), ..Default::default() };
         for _ in 0..3 {
@@ -622,12 +622,12 @@ mod tests {
 
     #[test]
     fn dropped_media_land_on_the_stage_or_in_a_library_folder() {
-        let dir = std::env::temp_dir().join(format!("anicraft-shell-drop-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-shell-drop-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let png = dir.join("dot.png");
-        std::fs::write(&png, anicraft_engine::render::encode_png(2, 2, &[200u8; 16]).unwrap()).unwrap();
+        std::fs::write(&png, snipemotion_engine::render::encode_png(2, 2, &[200u8; 16]).unwrap()).unwrap();
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
         let bitmaps = app.s.doc.bitmaps.len();
         run(&mut app, std::slice::from_ref(&png), Spot::Stage(50.0, 40.0));
         assert_eq!(app.s.doc.bitmaps.len(), bitmaps + 1);
@@ -656,7 +656,7 @@ mod tests {
         assert!(app.s.doc == before);
         assert!(app.status.as_ref().is_some_and(|s| s.error && s.text.contains("notes.txt")));
         // A document over unsaved work opens in a tab of its own (ADR 0112): nothing to ask.
-        run(&mut app, &[dir.join("other.anicraft")], Spot::Stage(0.0, 0.0));
+        run(&mut app, &[dir.join("other.snipemotion")], Spot::Stage(0.0, 0.0));
         assert!(app.confirm.is_none());
         assert!(crate::tabs::infos(&app).iter().any(|t| t.dirty), "the unsaved work is still open");
     }
@@ -666,15 +666,15 @@ mod tests {
     #[test]
     fn documents_the_system_hands_over_open_through_the_guard() {
         use crate::platform::{SystemRequest, push_request};
-        let dir = std::env::temp_dir().join(format!("anicraft-shell-system-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-shell-system-open-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let (walk, other) = (dir.join("walk.anicraft"), dir.join("other.anicraft"));
+        let (walk, other) = (dir.join("walk.snipemotion"), dir.join("other.snipemotion"));
         for f in [&walk, &other] {
-            let mut s = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+            let mut s = snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo());
             s.execute("file.save", &json!({"path": f.display().to_string()})).unwrap();
         }
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo()), Some(PathBuf::from("unused.png")));
         crate::start::open(&mut app);
         let frame = |app: &mut App| {
             let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 940.0))), ..Default::default() }, |ui| app.frame(ui));
@@ -697,7 +697,7 @@ mod tests {
         assert!(app.confirm.is_none());
         assert_eq!(app.s.path.as_deref(), Some(other.as_path()));
         assert_eq!(crate::tabs::infos(&app).iter().map(|t| (t.path.clone(), t.dirty)).collect::<Vec<_>>(), [(Some(walk.clone()), true), (Some(other.clone()), false)]);
-        // Only files AniCraft can't open: one clear message, nothing else.
+        // Only files SnipeMotion can't open: one clear message, nothing else.
         push_request(SystemRequest::Open(vec![dir.join("notes.txt")]));
         frame(&mut app);
         assert!(app.status.as_ref().is_some_and(|s| s.error && s.text.contains("notes.txt")));
@@ -706,7 +706,7 @@ mod tests {
         push_request(SystemRequest::Quit);
         frame(&mut app);
         assert!(app.tabs.asking() && !app.allow_close);
-        assert_eq!(crate::tabs::asked_about(&app), ["walk.anicraft"]);
+        assert_eq!(crate::tabs::asked_about(&app), ["walk.snipemotion"]);
         crate::tabs::answer(&mut app, crate::tabs::Answer::Discard);
         let out = frame(&mut app);
         let closes = out.viewport_output.get(&egui::ViewportId::ROOT).is_some_and(|v| v.commands.contains(&egui::ViewportCommand::Close));

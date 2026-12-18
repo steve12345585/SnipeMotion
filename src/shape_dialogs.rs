@@ -7,8 +7,8 @@
 use crate::a11y::{Named, SliderLook, slider_parts};
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DIALOG, Type, form_row, text, with_type};
-use anicraft_engine::cmds_shape::{DEFAULT_STEPS, DEFAULT_STRENGTH, MAX_DISTANCE};
-use anicraft_engine::geom::outline::MAX_SOFTEN_STEPS;
+use snipemotion_engine::cmds_shape::{DEFAULT_STEPS, DEFAULT_STRENGTH, MAX_DISTANCE};
+use snipemotion_engine::geom::outline::MAX_SOFTEN_STEPS;
 use egui::Key;
 use serde_json::json;
 
@@ -314,8 +314,8 @@ fn accept(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::{Document, ElementKind};
+    use snipemotion_engine::Session;
+    use snipemotion_engine::doc::{Document, ElementKind};
 
     fn app(ctx: &egui::Context) -> App {
         let mut app = App::with_context(ctx, Session::new(Document::default()), Some(std::path::PathBuf::from("unused.png")));
@@ -384,10 +384,10 @@ mod tests {
         ctx.enable_accesskit();
         let mut app = App::with_context(&ctx, Session::new(Document::default()), Some(std::path::PathBuf::from("unused.png")));
         // Circle with 60 segments.
-        let mut p = anicraft_engine::geom::Path::new();
+        let mut p = snipemotion_engine::geom::Path::new();
         for i in 0..60 {
             let a = i as f32 / 60.0 * std::f32::consts::TAU;
-            let pt = anicraft_engine::geom::Vec2::new(200.0 + 60.0 * a.cos(), 150.0 + 60.0 * a.sin());
+            let pt = snipemotion_engine::geom::Vec2::new(200.0 + 60.0 * a.cos(), 150.0 + 60.0 * a.sin());
             if i == 0 {
                 p.move_to(pt);
             } else {

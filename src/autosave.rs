@@ -16,10 +16,10 @@ use crate::prefs::Prefs;
 use crate::theme::{T, Type, text};
 #[cfg(target_arch = "wasm32")]
 use crate::web::BrowserSaver as Autosaver;
-use anicraft_engine::recovery::{self, Entry, Outcome};
+use snipemotion_engine::recovery::{self, Entry, Outcome};
 #[cfg(not(target_arch = "wasm32"))]
-use anicraft_engine::recovery::{Autosaver, SessionLock};
-use anicraft_engine::StateId;
+use snipemotion_engine::recovery::{Autosaver, SessionLock};
+use snipemotion_engine::StateId;
 use serde_json::json;
 use std::path::PathBuf;
 
@@ -72,7 +72,7 @@ pub fn due(unsaved_for: f64, changes: u64, in_gesture: bool, p: &Prefs) -> bool 
 
 impl Recovery {
     /// Starts this session's autosave and finds what earlier sessions left behind. Screenshot
-    /// runs leave the real folder alone unless `ANICRAFT_RECOVERY_DIR` names one.
+    /// runs leave the real folder alone unless `SNIPEMOTION_RECOVERY_DIR` names one.
     pub fn start(shot_mode: bool) -> (Recovery, Option<String>) {
         let mut r = Recovery::default();
         #[cfg(target_arch = "wasm32")]
@@ -181,7 +181,7 @@ impl DocSaver {
     /// Writes a copy of unsaved work now, without waiting for the interval (the graphics driver
     /// reported trouble, ADR 0092: the next thing may be the window going). Whether one was
     /// started; nothing to do when the newest copy already holds this state.
-    pub fn write_now(&mut self, s: &anicraft_engine::Session) -> bool {
+    pub fn write_now(&mut self, s: &snipemotion_engine::Session) -> bool {
         let Some(saver) = &mut self.saver else { return false };
         let (doc, state) = s.committed_document();
         if !s.is_dirty() || self.written == Some(state) {
@@ -198,7 +198,7 @@ impl DocSaver {
     /// Ends the document's session: a clean end (saved, closed, or the user chose Don't Save)
     /// removes its copy; anything else (unsaved work the user didn't decide about) is written
     /// one last time for the next start.
-    pub fn finish(&mut self, s: &anicraft_engine::Session, clean: bool) {
+    pub fn finish(&mut self, s: &snipemotion_engine::Session, clean: bool) {
         if let Some(saver) = self.saver.take() {
             let keep = !clean && s.is_dirty();
             saver.finish(keep.then(|| (s.committed_document().0.clone(), s.path.clone())));
@@ -260,9 +260,9 @@ fn restore(app: &mut App, id: String) {
             app.recovery.discarded(&id);
             return;
         };
-        let name = meta.original.as_deref().and_then(std::path::Path::file_name).map_or_else(|| "Untitled.anicraft".to_string(), |n| n.to_string_lossy().into_owned()); // i18n-exempt: a file name
+        let name = meta.original.as_deref().and_then(std::path::Path::file_name).map_or_else(|| "Untitled.snipemotion".to_string(), |n| n.to_string_lossy().into_owned()); // i18n-exempt: a file name
         let path = std::path::Path::new(RESTORED_DIR).join(&id).join(&name);
-        match anicraft_engine::vfs::put(&path, json.into_bytes()) {
+        match snipemotion_engine::vfs::put(&path, json.into_bytes()) {
             Ok(()) => app.request("file.open", json!({"path": path.display().to_string(), "unsaved": true, "untitled": meta.original.is_none()})),
             Err(e) => app.status_err(tr!("Could not restore {name}: {error}", name = name, error = e)),
         }
@@ -306,7 +306,7 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
             }
             Outcome::Failed { error, .. } => {
                 if !app.recovery.doc.failed {
-                    app.status_err(tr!("Autosave failed: {error}. Save your work to be safe; AniCraft will keep trying.", error = error));
+                    app.status_err(tr!("Autosave failed: {error}. Save your work to be safe; SnipeMotion will keep trying.", error = error));
                 }
                 app.recovery.doc.failed = true;
                 app.recovery.doc.written = None;
@@ -380,9 +380,9 @@ pub fn sample_entries() -> Vec<Entry> {
         meta: recovery::RecoveryMeta { name: name.into(), original: original.map(PathBuf::from), saved_at: now.saturating_sub(age), frames, scenes, ..Default::default() },
         bytes: 0,
     };
-    let walk = if crate::platform::OS == crate::platform::Os::Windows { "C:\\Users\\you\\Documents\\walk-cycle.anicraft" } else { "/home/you/Documents/walk-cycle.anicraft" };
+    let walk = if crate::platform::OS == crate::platform::Os::Windows { "C:\\Users\\you\\Documents\\walk-cycle.snipemotion" } else { "/home/you/Documents/walk-cycle.snipemotion" };
     // i18n-exempt: document names, as the engine records them
-    vec![entry("sample-1", "walk-cycle.anicraft", Some(walk), 240, 48, 2), entry("sample-2", "Untitled", None, 3 * 3600, 120, 1)]
+    vec![entry("sample-1", "walk-cycle.snipemotion", Some(walk), 240, 48, 2), entry("sample-2", "Untitled", None, 3 * 3600, 120, 1)]
 }
 
 enum Act {
@@ -418,8 +418,8 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.set_width(520.0);
             let lead = trn!(
-                "AniCraft didn't close properly last time. This document had changes that weren't saved:",
-                "AniCraft didn't close properly last time. These documents had changes that weren't saved:",
+                "SnipeMotion didn't close properly last time. This document had changes that weren't saved:",
+                "SnipeMotion didn't close properly last time. These documents had changes that weren't saved:",
                 n
             );
             ui.label(text(Type::Body, lead).color(T.text_dim));
@@ -524,11 +524,11 @@ mod tests {
     #[test]
     fn restored_browser_copies_are_recognized() {
         let open = |path: &str| json!({"path": path, "unsaved": true});
-        assert_eq!(restored_session("file.open", &open("recovered/web-1a-2b/walk.anicraft")).as_deref(), Some("web-1a-2b"));
-        assert_eq!(restored_session("file.open", &json!({"path": "recovered/web-1/walk.anicraft"})), None, "an ordinary open");
-        assert_eq!(restored_session("file.open", &open("walk.anicraft")), None);
+        assert_eq!(restored_session("file.open", &open("recovered/web-1a-2b/walk.snipemotion")).as_deref(), Some("web-1a-2b"));
+        assert_eq!(restored_session("file.open", &json!({"path": "recovered/web-1/walk.snipemotion"})), None, "an ordinary open");
+        assert_eq!(restored_session("file.open", &open("walk.snipemotion")), None);
         assert_eq!(restored_session("file.open", &open("recovered/../x/y")), None);
-        assert_eq!(restored_session("file.save", &open("recovered/web-1/walk.anicraft")), None);
+        assert_eq!(restored_session("file.save", &open("recovered/web-1/walk.snipemotion")), None);
     }
 
     #[test]

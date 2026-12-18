@@ -5,8 +5,8 @@ mod radial;
 use super::{ArrayEaseMode, ArrayEasing, ArrayPropertyStop, MAX_ARRAY_INSTANCES, keep_pivot, parse_radial, parse_stops, posed_element};
 use crate::params::{opt_bool, opt_f32, opt_str, opt_u32};
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::{ColorEffect, EaseGroup, Easing, Element, ElementKind, FilterParam, Keyframe, LayerKind, Tween, TweenKind};
-use anicraft_geom::{Decomposed, Vec2};
+use snipemotion_doc::{ColorEffect, EaseGroup, Easing, Element, ElementKind, FilterParam, Keyframe, LayerKind, Tween, TweenKind};
+use snipemotion_geom::{Decomposed, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -85,7 +85,7 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::State("Increase the duration to cover the complete source exposure.".into()));
     }
     let library_symbol = s.doc.symbol(symbol).ok_or_else(|| EngineError::State("The source Symbol definition is unavailable.".into()))?;
-    let graphic_length = (library_symbol.kind == anicraft_doc::SymbolKind::Graphic).then(|| library_symbol.timeline.frame_count());
+    let graphic_length = (library_symbol.kind == snipemotion_doc::SymbolKind::Graphic).then(|| library_symbol.timeline.frame_count());
 
     // Blank exposures may be consumed, but preserve a blank tail after the new animation.
     // Never consume an explicit tween, artwork, or frame metadata.

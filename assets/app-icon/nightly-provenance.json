@@ -1,34 +1,34 @@
 {
-  "title": "AniCraft nightly deep-background icons",
-  "author": "@skylartaylor",
+  "title": "SnipeMotion nightly icons (interim: same art as stable until the nightly derivation is re-done)",
+  "author": "Snipe project",
   "license": "MIT OR Apache-2.0",
   "inputs": {
-    "assets/app-icon/hicolor/16x16/apps/ai.storyteller.anicraft.png": {
-      "sha256": "bfe66259f05e7f0036630d1c42843035e388cfa38c9d98f58fbe6d9679bac7d1"
+    "assets/app-icon/hicolor/16x16/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "a59e0ce075d52940f3ff712d5c7a1caf6ecbaa8f740bcb7eca99ff5f5c17ddd5"
     },
-    "assets/app-icon/hicolor/24x24/apps/ai.storyteller.anicraft.png": {
-      "sha256": "c77ef8abd7af110a2c559c054fc3b993fb2f42db6607a66451f6dc0d3211fe4b"
+    "assets/app-icon/hicolor/24x24/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "76ed17a016160a349a8fe393a459d546ae56d28b8920326255d665d5adcf56eb"
     },
-    "assets/app-icon/hicolor/32x32/apps/ai.storyteller.anicraft.png": {
-      "sha256": "9376dee658a6bcd5a7954528fe969797123a2b8176259170292ba66ec3a4d032"
+    "assets/app-icon/hicolor/32x32/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "2e8e1c62ac3174973982395a54aa7d16c6c86bac033dddfa0d60f50235895ce3"
     },
-    "assets/app-icon/hicolor/48x48/apps/ai.storyteller.anicraft.png": {
-      "sha256": "41ed3edaed4a88946bc6fa7796a021eee34bc88bc8813092d767971995d5cd40"
+    "assets/app-icon/hicolor/48x48/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "95c77adba2da3da18663c88afd659f143eb2ee0712c672ee5e5c7fbcf080185f"
     },
-    "assets/app-icon/hicolor/64x64/apps/ai.storyteller.anicraft.png": {
-      "sha256": "2c416a39d7a1944d9733c77839b3354741049dbce52791c22bf5faffa7881074"
+    "assets/app-icon/hicolor/64x64/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "378300f73d53206203a8eca3b214657076d4d42f725426cf403e76ce1ca8569d"
     },
-    "assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png": {
-      "sha256": "e6754980d8a2a4acd429f6e3e3ba5569c4a761a45102a81d7edc0ef35210ce47"
+    "assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "37f373886a2c27a44b60a425160aceeef704fd205564b5a616d6ed3a02341aa2"
     },
-    "assets/app-icon/hicolor/256x256/apps/ai.storyteller.anicraft.png": {
-      "sha256": "fccf659e67a5c271a1089b566d95f339af97aa1309b209399c01d1f913e46159"
+    "assets/app-icon/hicolor/256x256/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "bc5ec29490682f6088ab5d64f0eb446f3548b689a7e851bd8a9d7fc61496b028"
     },
-    "assets/app-icon/hicolor/512x512/apps/ai.storyteller.anicraft.png": {
-      "sha256": "4db02045d783e5b6ca5c7747a526ac9f6fc3a525a21fdbae09d81eae8116ddda"
+    "assets/app-icon/hicolor/512x512/apps/com.snipebrowser.snipemotion.png": {
+      "sha256": "cabc9068a8f7c38de601af2b3ec06d7e2cdc99f6988f81e769903d6a0102a7a5"
     },
-    "assets/app-icon/anicraft-padded-1024.png": {
-      "sha256": "0fecc6e74052136de33d88964e26cae3b36adfdc0df2648f0572e02919c28153"
+    "assets/app-icon/snipemotion-padded-1024.png": {
+      "sha256": "4109091ff73b7b080658c2189668440d36aaedc331c54733089c42c3772eb550"
     }
   },
   "method": {
@@ -43,10 +43,10 @@
     "generator_sha256": "546813e47d754f940bf2854a7fdd3eed9db46254cc57a5e57caaa32030696095"
   },
   "outputs": {
-    "assets/app-icon/anicraft-nightly.png": "ffeec033901af322ae44f11aa338f2a985a25bd55f9e50ac464f41c1e2ab8a11",
-    "assets/app-icon/anicraft-nightly-1024.png": "c03e1fcbb3fd9f3afb34fc194cdd9daab5968fd48b2069dcbc331d32aed20c1c",
-    "assets/app-icon/anicraft-nightly.ico": "c86bdc3f065e9b5a12fbba9f52e593fd90aeefcfd8e1c3495dfac3831ce69e51",
-    "assets/app-icon/anicraft-nightly.icns": "ab9c90f4505dba082613526c00a96f2b3c011e9487e043a02b8ac0ab2134b27d"
+    "assets/app-icon/snipemotion-nightly.png": "bc5ec29490682f6088ab5d64f0eb446f3548b689a7e851bd8a9d7fc61496b028",
+    "assets/app-icon/snipemotion-nightly-1024.png": "6089b9fe0c4bc2cfd414a867001a0242a198420370493a17dc342f96a00bdd34",
+    "assets/app-icon/snipemotion-nightly.ico": "1d768e8e192792fe7740e6360066b5c90c45a1d307dd80d4ca48172bd932cc7a",
+    "assets/app-icon/snipemotion-nightly.icns": "433f055feed0698cbc7934acb2e96270b28df238aa0a1ff818f17cf2d0b20949"
   },
   "ico_frame_sizes": [
     16,

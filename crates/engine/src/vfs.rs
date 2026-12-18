@@ -3,7 +3,7 @@
 //! On the desktop this is the operating system's file system: every function here is the
 //! `std::fs` call it names, with nothing in between. In the browser (`wasm32`) there is no file
 //! system, so commands read and write an in-memory store instead. The web shell puts the file
-//! the user picked into it before a command runs (`file.open {"path": "walk.anicraft"}`) and
+//! the user picked into it before a command runs (`file.open {"path": "walk.snipemotion"}`) and
 //! hands what the command wrote to the browser as downloads afterwards ([`take_written`]).
 //! Commands keep taking paths, so one implementation serves the editor, the CLI, MCP and the
 //! web build.
@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn temp_files_are_created_exclusively() {
-        let dir = std::env::temp_dir().join(format!("anicraft-vfs-{}-{}", std::process::id(), random_suffix()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-vfs-{}-{}", std::process::id(), random_suffix()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("t.tmp");
         write_new(&f, b"a").unwrap();
@@ -413,8 +413,8 @@ mod tests {
     #[test]
     fn files_round_trip_and_folders_follow_their_files() {
         let mut m = MemFs::default();
-        m.put(Path::new("in/walk.anicraft"), b"{}".to_vec()).unwrap();
-        assert!(m.is_file(Path::new("in/walk.anicraft")) && m.is_dir(Path::new("in")) && !m.is_dir(Path::new("in/walk.anicraft")));
+        m.put(Path::new("in/walk.snipemotion"), b"{}".to_vec()).unwrap();
+        assert!(m.is_file(Path::new("in/walk.snipemotion")) && m.is_dir(Path::new("in")) && !m.is_dir(Path::new("in/walk.snipemotion")));
         assert!(!m.is_dir(Path::new("i")), "a prefix of a name is not a folder");
         m.write(Path::new("out/frame_0001.png"), vec![1, 2, 3]).unwrap();
         m.write(Path::new("out/frame_0002.png.tmp"), vec![4]).unwrap();
@@ -426,12 +426,12 @@ mod tests {
         assert_eq!(m.read(Path::new("nope")).unwrap_err().kind(), io::ErrorKind::NotFound);
         let out = m.take_written();
         assert_eq!(out.iter().map(|(p, _)| p.clone()).collect::<Vec<_>>(), vec![PathBuf::from("out").join("frame_0001.png"), PathBuf::from("out").join("frame_0002.png")]);
-        assert_eq!((m.bytes(), m.is_file(Path::new("in/walk.anicraft"))), (0, false), "emptied, the picked file too");
+        assert_eq!((m.bytes(), m.is_file(Path::new("in/walk.snipemotion"))), (0, false), "emptied, the picked file too");
     }
 
     #[test]
     fn bounded_reads_stop_one_byte_past_the_limit() {
-        let dir = std::env::temp_dir().join(format!("anicraft-vfs-{}-{}", std::process::id(), random_suffix()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-vfs-{}-{}", std::process::id(), random_suffix()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("big.bin");
         std::fs::write(&f, [7u8; 10]).unwrap();

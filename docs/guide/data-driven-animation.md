@@ -116,7 +116,7 @@ also removes the bindings that read it; **Edit › Undo** brings both back. The 
 counts the bindings that read each table, and **Select Unused Items** finds tables nothing
 reads.
 
-The numbers are saved inside your `.anicraft` file, so the document carries its data with it.
+The numbers are saved inside your `.snipemotion` file, so the document carries its data with it.
 The table remembers the name of the file it came from, never its folder.
 
 ## From scripts and AI assistants

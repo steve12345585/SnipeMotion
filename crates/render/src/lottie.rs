@@ -11,7 +11,7 @@
 //! into one key per piece; and what no Lottie ease draws (Elastic, Sine and the other curved
 //! presets, a tween inside a tweened symbol, a morph, motion along a curved path) is a hold key
 //! at every frame where it changes. Each eased span is checked at every frame against what was
-//! sampled, so any Lottie player shows exactly AniCraft's frames.
+//! sampled, so any Lottie player shows exactly SnipeMotion's frames.
 //!
 //! Artwork whose placement changes keeps its outline in its own space under a group transform
 //! (position, scale, rotation, skew) that carries the motion, so a turning or growing object is
@@ -37,8 +37,8 @@
 //! circles; and draw-order changes that one fixed layer order can't show.
 
 use crate::lottie_keys::{Eases, Key as Kf, Out, Series, fit};
-use anicraft_doc::{BitmapId, DisplayItem, Document, Paint, Rgba, base64_encode, evaluate};
-use anicraft_geom::{Affine, FillRule, Path, PathCmd, Vec2};
+use snipemotion_doc::{BitmapId, DisplayItem, Document, Paint, Rgba, base64_encode, evaluate};
+use snipemotion_geom::{Affine, FillRule, Path, PathCmd, Vec2};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -327,8 +327,8 @@ impl Line {
         Line { color, width, cap: 2, join: 2, miter: 4.0, dash: Vec::new(), offset: 0.0, hairline: true }
     }
 
-    fn of(st: &anicraft_doc::Stroke, color: Rgba) -> Line {
-        use anicraft_doc::{Cap, Join};
+    fn of(st: &snipemotion_doc::Stroke, color: Rgba) -> Line {
+        use snipemotion_doc::{Cap, Join};
         let style = &st.style;
         let cap = match style.effective_cap() {
             Cap::Butt => 1,
@@ -643,7 +643,7 @@ pub fn to_lottie_keyed(doc: &Document, name: &str, from: u32, to: u32, backgroun
                             continue;
                         }
                         // A soft mask is a track matte: alpha, or luma.
-                        matte = Some(Matte { luma: dl.clip_mode(c) == anicraft_doc::MaskMode::Luminance, art });
+                        matte = Some(Matte { luma: dl.clip_mode(c) == snipemotion_doc::MaskMode::Luminance, art });
                         Vec::new()
                     } else {
                         let art = clip_art.get(c as usize).map(Vec::len);
@@ -655,7 +655,7 @@ pub fn to_lottie_keyed(doc: &Document, name: &str, from: u32, to: u32, backgroun
                 }
             };
             let mut opacity = 1.0;
-            let mut blend_mode = anicraft_doc::BlendMode::Normal;
+            let mut blend_mode = snipemotion_doc::BlendMode::Normal;
             let mut g = item.group;
             let mut depth = 0;
             while let Some(gi) = g {
@@ -664,7 +664,7 @@ pub fn to_lottie_keyed(doc: &Document, name: &str, from: u32, to: u32, backgroun
                 if !group.filters.is_empty() {
                     flags.insert("filters (not exported; the artwork is drawn without them)");
                 }
-                if blend_mode.is_normal() && !matches!(group.blend, anicraft_doc::BlendMode::Normal | anicraft_doc::BlendMode::Layer) {
+                if blend_mode.is_normal() && !matches!(group.blend, snipemotion_doc::BlendMode::Normal | snipemotion_doc::BlendMode::Layer) {
                     // The innermost blending group decides.
                     blend_mode = group.blend;
                 }
@@ -859,15 +859,15 @@ pub fn to_lottie_keyed(doc: &Document, name: &str, from: u32, to: u32, backgroun
         "ddd": 0,
         "assets": assets.list,
         "layers": layers,
-        "meta": {"g": format!("AniCraft {}", env!("CARGO_PKG_VERSION"))}
+        "meta": {"g": format!("SnipeMotion {}", env!("CARGO_PKG_VERSION"))}
     });
     let report = notes.into_iter().map(|(k, v)| (k.to_string(), v.len())).collect();
     LottieExport { json: root.to_string(), layers: artwork_layers, report }
 }
 
 /// Lottie's layer blend mode for ours, where it has one.
-fn lottie_blend(m: anicraft_doc::BlendMode) -> Option<u8> {
-    use anicraft_doc::BlendMode as B;
+fn lottie_blend(m: snipemotion_doc::BlendMode) -> Option<u8> {
+    use snipemotion_doc::BlendMode as B;
     Some(match m {
         B::Normal | B::Layer => 0,
         B::Multiply => 1,
@@ -1387,7 +1387,7 @@ fn bake(s: &mut Sample) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::sample;
+    use snipemotion_doc::sample;
 
     fn parse(e: &LottieExport) -> Value {
         serde_json::from_str(&e.json).unwrap()
@@ -1407,8 +1407,8 @@ mod tests {
     }
 
     /// A mask layer (in `mode`) whose artwork is a white-to-clear gradient, over a masked red square.
-    pub(crate) fn soft_mask_doc(mode: anicraft_doc::MaskMode) -> Document {
-        use anicraft_doc::{ColorEffect, Element, ElementId, ElementKind, GradientStop, Layer, LayerId, LayerKind, Scene, Shape};
+    pub(crate) fn soft_mask_doc(mode: snipemotion_doc::MaskMode) -> Document {
+        use snipemotion_doc::{ColorEffect, Element, ElementId, ElementKind, GradientStop, Layer, LayerId, LayerKind, Scene, Shape};
         use std::sync::Arc;
         let mut d = Document { scenes: vec![Arc::new(Scene::new("Scene 1"))], ..Document::default() };
         let stops = vec![GradientStop { offset: 0.0, color: Rgba::WHITE }, GradientStop { offset: 1.0, color: Rgba::new(1.0, 1.0, 1.0, 0.0) }];
@@ -1466,7 +1466,7 @@ mod tests {
 
     #[test]
     fn soft_masks_become_track_mattes() {
-        use anicraft_doc::MaskMode;
+        use snipemotion_doc::MaskMode;
         for (mode, tt) in [(MaskMode::Alpha, 1), (MaskMode::Luminance, 3)] {
             let e = to_lottie(&soft_mask_doc(mode), "soft", 0, 0, false);
             let v = parse(&e);
@@ -1490,7 +1490,7 @@ mod tests {
     #[test]
     fn transparent_stage_background_has_no_solid_layer() {
         let mut d = sample::demo();
-        d.stage.background = anicraft_doc::Rgba::new(1.0, 0.0, 0.0, 0.0);
+        d.stage.background = snipemotion_doc::Rgba::new(1.0, 0.0, 0.0, 0.0);
         let v = parse(&to_lottie(&d, "x", 0, 1, true));
         assert!(v["layers"].as_array().unwrap().iter().all(|l| l["ty"] != 1));
     }
@@ -1498,7 +1498,7 @@ mod tests {
     #[test]
     fn semi_transparent_stage_background_sets_layer_opacity() {
         let mut d = sample::demo();
-        d.stage.background = anicraft_doc::Rgba::new(1.0, 0.0, 0.0, 0.5);
+        d.stage.background = snipemotion_doc::Rgba::new(1.0, 0.0, 0.0, 0.5);
         let v = parse(&to_lottie(&d, "x", 0, 1, true));
         let l = v["layers"].as_array().unwrap().iter().find(|l| l["ty"] == 1).unwrap();
         assert_eq!(l["ks"]["o"]["k"].as_f64(), Some(50.0));
@@ -1629,8 +1629,8 @@ mod tests {
     }
 
     /// A square on layer 1 tweening from `a` to `b` over ten frames with `ease`.
-    fn tweened(a: Affine, b: Affine, ease: anicraft_doc::Easing, stroke: bool) -> Document {
-        use anicraft_doc::{ColorEffect, Element, ElementId, ElementKind, Keyframe, Shape, Stroke, Tween, TweenKind};
+    fn tweened(a: Affine, b: Affine, ease: snipemotion_doc::Easing, stroke: bool) -> Document {
+        use snipemotion_doc::{ColorEffect, Element, ElementId, ElementKind, Keyframe, Shape, Stroke, Tween, TweenKind};
         use std::sync::Arc;
         let mut shape = Shape::filled(Path::rect(-5.0, -5.0, 10.0, 10.0), Paint::Solid(Rgba::BLACK));
         if stroke {
@@ -1664,7 +1664,7 @@ mod tests {
     fn custom_eases_become_eased_keys_one_per_piece() {
         // ADR 0089: a custom curve of two cubic pieces is three position keys with Lottie
         // eases, the second at the time the curve's middle point falls; the outline stays put.
-        use anicraft_doc::{CustomEase, Easing};
+        use snipemotion_doc::{CustomEase, Easing};
         use std::sync::Arc;
         let curve = CustomEase::from_flat(
             &[(0.0, 0.0), (0.2, 1.4), (0.3, 1.4), (0.4, 1.4), (0.6, 0.5), (0.8, 1.0), (1.0, 1.0)].map(|(x, y)| Vec2::new(x, y)),
@@ -1692,7 +1692,7 @@ mod tests {
         // ADR 0115: no cubic ease draws a geometric scale curve, so the check of ADR 0089
         // refuses eased keys and the export holds every frame's own scale: the area a Lottie
         // player shows is the one `evaluate` gives, on every frame.
-        use anicraft_doc::Easing;
+        use snipemotion_doc::Easing;
         use std::sync::Arc;
         let mut doc = tweened(Affine::translate(50.0, 60.0), Affine::translate(50.0, 60.0).mul(&Affine::scale(2.0, 0.5)), Easing::Linear, false);
         let l = Arc::make_mut(&mut doc.timeline_mut(0).layers[0]);
@@ -1715,7 +1715,7 @@ mod tests {
 
     #[test]
     fn turning_and_growing_are_transform_keys() {
-        use anicraft_doc::Easing;
+        use snipemotion_doc::Easing;
         let a = Affine::translate(50.0, 60.0);
         let b = Affine::translate(150.0, 90.0).mul(&Affine::rotate(2.5)).mul(&Affine::scale(2.0, 0.5));
         let doc = tweened(a, b, Easing::Classic(-70.0), false);
@@ -1746,7 +1746,7 @@ mod tests {
 
     #[test]
     fn eases_no_cubic_draws_are_keyed_frame_by_frame_and_reported() {
-        let doc = tweened(Affine::IDENTITY, Affine::translate(100.0, 0.0), anicraft_doc::Easing::ElasticOut, false);
+        let doc = tweened(Affine::IDENTITY, Affine::translate(100.0, 0.0), snipemotion_doc::Easing::ElasticOut, false);
         let e = to_lottie(&doc, "elastic", 0, 14, false);
         assert_eq!(e.report.len(), 1, "{:?}", e.report);
         assert_eq!(e.report.keys().next().map(String::as_str), Some(STEPPED));
@@ -1760,7 +1760,7 @@ mod tests {
 
     #[test]
     fn strokes_stretched_by_a_tween_stay_in_stage_space() {
-        use anicraft_doc::Easing;
+        use snipemotion_doc::Easing;
         // Growing evenly: the stroke scales with the group, as the renderer widens it.
         let even = parse(&to_lottie(&tweened(Affine::IDENTITY, Affine::scale(3.0, 3.0), Easing::Linear, true), "s", 0, 10, false));
         let it = items(&even, 0);
@@ -1777,7 +1777,7 @@ mod tests {
     fn every_colour_effect_style_is_baked_into_the_colours() {
         // ADR 0056: Lottie has no colour transform, so the effect is in each fill colour (and
         // tweening effects become colour keyframes); nothing is reported lost.
-        use anicraft_doc::{ColorEffect, ColorTransform, Document, Element, ElementId, ElementKind, Shape};
+        use snipemotion_doc::{ColorEffect, ColorTransform, Document, Element, ElementId, ElementKind, Shape};
         let mut doc = Document::default();
         let fx = ColorEffect::Advanced(ColorTransform { mul: [-1.0, 0.5, 1.0, 1.0], add: [1.0, 0.0, 0.0, 0.0] });
         let shape = Shape::filled(Path::rect(0.0, 0.0, 20.0, 20.0), Paint::Solid(Rgba::new(0.2, 0.4, 0.6, 1.0)));
@@ -1795,7 +1795,7 @@ mod tests {
 
     #[test]
     fn variable_width_strokes_export_as_filled_outlines() {
-        use anicraft_doc::{Document, Element, ElementId, ElementKind, ProfilePreset, Shape, Stroke};
+        use snipemotion_doc::{Document, Element, ElementId, ElementKind, ProfilePreset, Shape, Stroke};
         let mut doc = Document::default();
         let shape = Shape {
             path: std::sync::Arc::new(Path::line(Vec2::new(10.0, 10.0), Vec2::new(200.0, 10.0))),
@@ -1824,7 +1824,7 @@ mod tests {
 
     #[test]
     fn stroke_caps_joins_and_dashes_carry_across() {
-        use anicraft_doc::{Cap, Dash, Document, Element, ElementId, ElementKind, Join, Shape, Stroke, StrokeStyle};
+        use snipemotion_doc::{Cap, Dash, Document, Element, ElementId, ElementKind, Join, Shape, Stroke, StrokeStyle};
         let export = |st: Stroke| {
             let mut doc = Document::default();
             let shape = Shape {
@@ -1873,7 +1873,7 @@ mod tests {
         assert_eq!((st["d"][0]["v"]["k"].as_f64(), st["d"][1]["v"]["k"].as_f64()), (Some(0.0), Some(10.0)));
     }
 
-    fn tiny_bitmap(id: u64) -> (anicraft_doc::Bitmap, Vec<u8>) {
+    fn tiny_bitmap(id: u64) -> (snipemotion_doc::Bitmap, Vec<u8>) {
         // 4×3 RGBA pixels, each distinct, including semi-transparency.
         let mut rgba = Vec::with_capacity(4 * 3 * 4);
         for y in 0..3u8 {
@@ -1881,12 +1881,12 @@ mod tests {
                 rgba.extend_from_slice(&[x * 60 + 20, y * 80 + 30, 200 - x * 30, if x == 3 && y == 2 { 128 } else { 255 }]);
             }
         }
-        let bmp = anicraft_doc::Bitmap::from_rgba(BitmapId(id), "logo.png", 4, 3, rgba.clone()).unwrap();
+        let bmp = snipemotion_doc::Bitmap::from_rgba(BitmapId(id), "logo.png", 4, 3, rgba.clone()).unwrap();
         (bmp, rgba)
     }
 
-    fn placed_bitmap_el(el_id: u64, bmp_id: u64, w: f32, h: f32, transform: Affine, color: anicraft_doc::ColorEffect) -> std::sync::Arc<anicraft_doc::Element> {
-        use anicraft_doc::{Element, ElementId, ElementKind, Shape};
+    fn placed_bitmap_el(el_id: u64, bmp_id: u64, w: f32, h: f32, transform: Affine, color: snipemotion_doc::ColorEffect) -> std::sync::Arc<snipemotion_doc::Element> {
+        use snipemotion_doc::{Element, ElementId, ElementKind, Shape};
         let shape = Shape {
             path: std::sync::Arc::new(Path::rect(0.0, 0.0, w, h)),
             fill: Some(Paint::Bitmap { bitmap: BitmapId(bmp_id), repeat: false, matrix: Affine::IDENTITY }),
@@ -1901,7 +1901,7 @@ mod tests {
 
     #[test]
     fn a_scaled_up_bitmap_outline_is_compared_on_the_stage() {
-        use anicraft_doc::{ColorEffect, Keyframe};
+        use snipemotion_doc::{ColorEffect, Keyframe};
         use std::sync::Arc;
         let ty = |outline_w: f32| {
             let (bmp, _) = tiny_bitmap(10);
@@ -1932,7 +1932,7 @@ mod tests {
                 .line_to(Vec2::new(4.0, 3.0))
                 .line_to(Vec2::new(0.0, 3.0))
                 .close();
-            if let anicraft_doc::ElementKind::Shape(s) = &mut Arc::make_mut(&mut el).kind {
+            if let snipemotion_doc::ElementKind::Shape(s) = &mut Arc::make_mut(&mut el).kind {
                 s.path = Arc::new(path);
             }
             let mut k0 = Keyframe::new(0, 1);
@@ -1946,14 +1946,14 @@ mod tests {
 
     #[test]
     fn near_duplicate_closing_vertex_is_not_exported_as_image_layer() {
-        use anicraft_doc::{ColorEffect, Keyframe};
+        use snipemotion_doc::{ColorEffect, Keyframe};
         use std::sync::Arc;
         let export = |path: Path| {
             let (bmp, _) = tiny_bitmap(10);
             let mut doc = Document::default();
             doc.bitmaps.push(Arc::new(bmp));
             let mut el = placed_bitmap_el(70, 10, 4.0, 3.0, Affine::scale(10_000.0, 10_000.0), ColorEffect::Alpha(1.0));
-            if let anicraft_doc::ElementKind::Shape(s) = &mut Arc::make_mut(&mut el).kind {
+            if let snipemotion_doc::ElementKind::Shape(s) = &mut Arc::make_mut(&mut el).kind {
                 s.path = Arc::new(path);
             }
             let mut k0 = Keyframe::new(0, 1);
@@ -1987,7 +1987,7 @@ mod tests {
 
     #[test]
     fn straight_cubic_handles_anywhere_on_chord_stay_eligible() {
-        use anicraft_doc::{ColorEffect, Keyframe};
+        use snipemotion_doc::{ColorEffect, Keyframe};
         use std::sync::Arc;
         let export = |c1: Vec2, c2: Vec2, scale: f32| {
             let (bmp, _) = tiny_bitmap(10);
@@ -2000,7 +2000,7 @@ mod tests {
                 .line_to(Vec2::new(4.0, 3.0))
                 .line_to(Vec2::new(0.0, 3.0))
                 .close();
-            if let anicraft_doc::ElementKind::Shape(s) = &mut Arc::make_mut(&mut el).kind {
+            if let snipemotion_doc::ElementKind::Shape(s) = &mut Arc::make_mut(&mut el).kind {
                 s.path = Arc::new(path);
             }
             let mut k0 = Keyframe::new(0, 1);
@@ -2030,7 +2030,7 @@ mod tests {
 
     #[test]
     fn placed_bitmap_exports_as_embedded_asset_and_tweened_image_layer() {
-        use anicraft_doc::{ColorEffect, Easing, Keyframe, Tween, TweenKind, base64_decode, decode_png};
+        use snipemotion_doc::{ColorEffect, Easing, Keyframe, Tween, TweenKind, base64_decode, decode_png};
         use std::sync::Arc;
         let (bmp, rgba) = tiny_bitmap(10);
         let mut doc = Document::default();
@@ -2078,7 +2078,7 @@ mod tests {
 
     #[test]
     fn placed_bitmaps_deduplicate_keep_order_and_report_fills_and_colour_effects() {
-        use anicraft_doc::{ColorEffect, Element, ElementId, ElementKind, Shape};
+        use snipemotion_doc::{ColorEffect, Element, ElementId, ElementKind, Shape};
         use std::sync::Arc;
         let (bmp, _) = tiny_bitmap(10);
         let mut doc = Document::default();

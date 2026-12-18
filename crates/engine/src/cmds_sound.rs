@@ -5,9 +5,9 @@
 use crate::cmds_timeline::{keyframe_mut, target};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_doc::audio::{Voice, mix, wav};
-use anicraft_doc::sound::{self, MAX_ENVELOPE_POINTS, MAX_ENVELOPE_SECONDS, MAX_REPEAT, clean_points, frame_start};
-use anicraft_doc::{EnvelopePoint, FrameSound, LayerKind, Sound, SoundEffect, SoundId, SoundSync, Timeline};
+use snipemotion_doc::audio::{Voice, mix, wav};
+use snipemotion_doc::sound::{self, MAX_ENVELOPE_POINTS, MAX_ENVELOPE_SECONDS, MAX_REPEAT, clean_points, frame_start};
+use snipemotion_doc::{EnvelopePoint, FrameSound, LayerKind, Sound, SoundEffect, SoundId, SoundSync, Timeline};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -80,7 +80,7 @@ fn with_null_sound(p: &Value) -> Value {
 /// Largest sound file read.
 const MAX_SOUND_BYTES: u64 = 256 * 1024 * 1024;
 
-/// Whether `path` names a sound file AniCraft reads.
+/// Whether `path` names a sound file SnipeMotion reads.
 pub fn is_sound(path: &Path) -> bool {
     let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     matches!(ext.as_deref(), Some("wav" | "wave" | "ogg" | "oga" | "mp3"))
@@ -120,8 +120,8 @@ pub(crate) fn import_to_library(s: &mut Session, p: &Value) -> Result<Value> {
             return Err(EngineError::Format(format!("{} is too large to import", path.display())));
         }
         let bytes = crate::vfs::read(&path)?;
-        let id = anicraft_doc::BitmapId(s.doc.alloc_id());
-        let bitmap = anicraft_doc::Bitmap::from_image(id, file_name(&path, "image"), bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
+        let id = snipemotion_doc::BitmapId(s.doc.alloc_id());
+        let bitmap = snipemotion_doc::Bitmap::from_image(id, file_name(&path, "image"), bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
         let (w, h) = (bitmap.width, bitmap.height);
         s.doc.bitmaps.push(Arc::new(bitmap));
         return Ok(json!({"bitmap": id.0, "width": w, "height": h}));
@@ -345,7 +345,7 @@ fn level_at(pts: &[EnvelopePoint], t: f64) -> (f32, f32) {
     match (i.checked_sub(1).and_then(|j| pts.get(j)), pts.get(i)) {
         (Some(a), Some(b)) if b.at > a.at => {
             let x = (t - a.at) / (b.at - a.at);
-            (anicraft_doc::audio::mix::lerp(a.left, b.left, x), anicraft_doc::audio::mix::lerp(a.right, b.right, x))
+            (snipemotion_doc::audio::mix::lerp(a.left, b.left, x), snipemotion_doc::audio::mix::lerp(a.right, b.right, x))
         }
         (Some(a), _) => (a.left, a.right),
         (None, Some(b)) => (b.left, b.right),
@@ -447,7 +447,7 @@ fn envelope_json(e: &SoundEffect) -> Value {
 
 /// Mute or unmute a layer's sounds (and those in the symbols on it).
 fn toggle_mute(s: &mut Session, p: &Value) -> Result<Value> {
-    let layer = s.layer_mut(opt_u64(p, "layer")?.map(anicraft_doc::LayerId))?;
+    let layer = s.layer_mut(opt_u64(p, "layer")?.map(snipemotion_doc::LayerId))?;
     layer.muted = !layer.muted;
     Ok(json!({"layer": layer.id.0, "muted": layer.muted, "volume": layer.volume}))
 }
@@ -462,7 +462,7 @@ fn set_volume(s: &mut Session, p: &Value) -> Result<Value> {
     if volume.is_none() && muted.is_none() {
         return Err(EngineError::Param("pass 'volume' (0–1), 'muted' or both".into()));
     }
-    let layer = s.layer_mut(opt_u64(p, "layer")?.map(anicraft_doc::LayerId))?;
+    let layer = s.layer_mut(opt_u64(p, "layer")?.map(snipemotion_doc::LayerId))?;
     if layer.kind == LayerKind::Folder {
         return Err(EngineError::State(format!("'{}' is a folder; set the volume of the layers in it", layer.name)));
     }
@@ -528,7 +528,7 @@ pub(crate) fn write_mix(path: &Path, voices: &[Voice], rate: u32, from: u64, to:
     let frames = to.saturating_sub(from);
     let header = wav::header(rate, 2, bits, frames).ok_or_else(|| EngineError::Param("that much audio does not fit in a WAV file (4 GB); lower 'rate' or the frame range".into()))?;
     let tmp = path.with_extension(format!("{}.wav.tmp", crate::vfs::random_suffix()));
-    // Staging for one of AniCraft's own temporary files is its own too (ADR 0124).
+    // Staging for one of SnipeMotion's own temporary files is its own too (ADR 0124).
     let _own = crate::access::is_own(path).then(|| crate::access::own(&tmp));
     let result = (|| -> Result<u64> {
         let mut f = crate::vfs::Writer::create_new(&tmp)?;
@@ -540,7 +540,7 @@ pub(crate) fn write_mix(path: &Path, voices: &[Voice], rate: u32, from: u64, to:
         while at < to {
             let n = (to - at).min(BLOCK) as usize;
             let out = buf.get_mut(..n * 2).unwrap_or_default();
-            mix(voices, rate, anicraft_doc::audio::MixOptions::default(), at, out);
+            mix(voices, rate, snipemotion_doc::audio::MixOptions::default(), at, out);
             bytes.clear();
             wav::append(&mut bytes, out, bits);
             f.write_all(&bytes)?;
@@ -576,7 +576,7 @@ pub(crate) fn movie_span(s: &Session, first: u32, last: u32, rate: u32) -> (u64,
 pub(crate) fn soundtrack(s: &Session, first: u32, last: u32, rate: u32) -> (Vec<Voice>, u64, u64) {
     let mut voices = sound::voices(&s.doc, rate);
     let (a, b) = movie_span(s, first, last, rate);
-    voices.retain(|v| (v.kind == anicraft_doc::audio::VoiceKind::Stream || v.at >= a) && v.at < b && v.end > a);
+    voices.retain(|v| (v.kind == snipemotion_doc::audio::VoiceKind::Stream || v.at >= a) && v.at < b && v.end > a);
     (voices, a, b)
 }
 
@@ -592,8 +592,8 @@ impl Drop for TempTrack {
 /// The soundtrack of movie frames `first..=last` as a 48 kHz 16-bit WAV in the temp folder.
 pub(crate) fn temp_track(s: &Session, first: u32, last: u32) -> Result<TempTrack> {
     const RATE: u32 = 48_000;
-    let file = std::env::temp_dir().join(format!("anicraft-track-{}-{}.wav", std::process::id(), crate::vfs::random_suffix()));
-    // AniCraft's own file: allowed whatever the automation roots are (ADR 0124).
+    let file = std::env::temp_dir().join(format!("snipemotion-track-{}-{}.wav", std::process::id(), crate::vfs::random_suffix()));
+    // SnipeMotion's own file: allowed whatever the automation roots are (ADR 0124).
     let own = crate::access::own(&file);
     let track = TempTrack(file, own);
     let (voices, a, b) = soundtrack(s, first, last, RATE);

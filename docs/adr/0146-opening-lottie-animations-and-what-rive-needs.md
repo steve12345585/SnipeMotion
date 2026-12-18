@@ -8,7 +8,7 @@
 
 ## Context
 
-Artists asked to bring Lottie animations into AniCraft, not only to export them (a user request
+Artists asked to bring Lottie animations into SnipeMotion, not only to export them (a user request
 for Lottie in particular; Rive was asked about too). The reference app opens neither, so this is
 beyond parity, like data tables (ADR 0118).
 
@@ -23,21 +23,21 @@ What we have:
   and a stream of objects (artboards, shapes, bones, animations, state machines). The format is
   described publicly by its maker and its official runtimes are MIT-licensed, but craft-libs has
   no reader, and AGENTS.md rule 9 puts a reusable parser in craft-libs first. Rive's model also
-  centres on things AniCraft has differently or not at all: state machines with inputs, blend
+  centres on things SnipeMotion has differently or not at all: state machines with inputs, blend
   states, constraints, meshes driven by bones, and runtime data binding.
 
 ## Decision
 
 ### Lottie: a new importer, `crates/lottie` (L2)
 
-`anicraft-lottie` maps `craft_lottie::Animation` onto `anicraft_doc::Document`, beside
+`snipemotion-lottie` maps `craft_lottie::Animation` onto `snipemotion_doc::Document`, beside
 `crates/svg` and `crates/xfl` (L2: it depends on `doc`, `geom` and `craft-lottie`). `file.open`
 opens `.json` and `.lottie` files as new documents, and `file.import_to_library` brings one in as
 a graphic symbol. Paths go through `engine::vfs` and `access::check`, as every importer's do.
 
 **What maps, and how** (each line is an editing structure, not a picture of the result):
 
-| Lottie | AniCraft |
+| Lottie | SnipeMotion |
 |---|---|
 | `w`, `h`, `fr`, `ip`..`op` | stage size, frame rate, frame count |
 | a layer (topmost first) | a layer, in the same order; `nm` its name; `hd` hidden; `ip`/`op` the frames it shows (blank keyframes outside) |
@@ -63,7 +63,7 @@ as text blocks when the font is present and as outlines from `chars` otherwise, 
 layers (`ddd`), layer effects and masks other than add/subtract are reported. A file over the
 limits is refused with the limit it passed.
 
-**Round trip.** A file AniCraft exported (ADR 0089) and opened again keeps its layers, keys and
+**Round trip.** A file SnipeMotion exported (ADR 0089) and opened again keeps its layers, keys and
 eases: export and import are tested as a pair, on the export tests' documents.
 
 **Staged.** (1) Static artwork: shape layers, groups, fills and strokes, solids, stage and
@@ -76,8 +76,8 @@ corpus) and a hostile-input sweep like the other importers'.
 ### Rive: held
 
 Rive needs, first, a bounded `.riv` reader in craft-libs written from the maker's public format
-description (a craft-libs issue and RFC, not an AniCraft PR), and second, a product decision on
-what a state machine becomes in AniCraft (scripts and frame labels, as ADR 0024's button events
+description (a craft-libs issue and RFC, not an SnipeMotion PR), and second, a product decision on
+what a state machine becomes in SnipeMotion (scripts and frame labels, as ADR 0024's button events
 do, or nothing). Until both, P-063 is held: we don't ship a partial Rive import that drops the
 interactivity Rive files exist for.
 
@@ -96,7 +96,7 @@ the other modifiers. `file.import_to_library` and the export round-trip test are
 
 ## Consequences
 
-* Lottie becomes a format AniCraft can open and edit, not only write, and the export gets a
+* Lottie becomes a format SnipeMotion can open and edit, not only write, and the export gets a
   round-trip test it lacks today.
 * `crates/lottie` adds a crate row to AGENTS.md's workspace map and `LAYERS`.
 * Rive stays out until a reader exists in craft-libs and the state-machine question is answered.
@@ -104,7 +104,7 @@ the other modifiers. `file.import_to_library` and the export round-trip test are
 ## Alternatives considered
 
 * **Bake everything per frame.** Simplest and exact, but an artist gets a timeline of hundreds of
-  keyframes they can't edit. Kept only for what has no AniCraft equivalent.
+  keyframes they can't edit. Kept only for what has no SnipeMotion equivalent.
 * **Import into `crates/render`, next to the export.** The renderer is not an importer; the
   layering keeps importers in their own crates (as SVG and XFL are).
 * **A Lottie reader of our own.** craft-libs already has one, used by our export.

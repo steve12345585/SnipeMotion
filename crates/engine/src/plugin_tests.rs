@@ -3,8 +3,8 @@
 
 use crate::cmds_plugin::{SessionHost, plugin_may_call};
 use crate::{Session, commands};
-use anicraft_doc::sample;
-use anicraft_plugins::Host;
+use snipemotion_doc::sample;
+use snipemotion_plugins::Host;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -24,8 +24,8 @@ pub(crate) fn plugin_then(manifest: &str, requests: &[&str], check: bool, tail: 
     let (data, body) = request_calls(manifest, requests, check);
     let text = format!(
         r#"(module
-  (import "anicraft" "call" (func $call (param i32 i32) (result i32)))
-  (import "anicraft" "response" (func $response (param i32 i32) (result i32)))
+  (import "snipemotion" "call" (func $call (param i32 i32) (result i32)))
+  (import "snipemotion" "response" (func $response (param i32 i32) (result i32)))
   (memory (export "memory") 2)
   {data}
   (func (export "ac_abi_version") (result i32) i32.const 1)
@@ -67,7 +67,7 @@ fn stars() -> Vec<u8> {
 }
 
 pub(crate) fn temp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("anicraft-engine-plugins-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("snipemotion-engine-plugins-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("temp dir");
     d
@@ -125,7 +125,7 @@ fn a_failing_run_leaves_the_document_untouched() {
     assert!(s.doc == doc && s.history_len() == steps && s.state == state);
     // An endless loop: stopped by its budget, nothing changed, quickly.
     let spin = plugin_then(r#"{"id":"org.test.spin","name":"Spin","kind":"command"}"#, &[r#"{"op":"command","id":"draw.rect","params":{"x":0,"y":0,"w":5,"h":5}}"#], true, "(loop $l (br $l))", 0);
-    s.plugins.set_limits(anicraft_plugins::Limits { fuel: 50_000_000, ..Default::default() });
+    s.plugins.set_limits(snipemotion_plugins::Limits { fuel: 50_000_000, ..Default::default() });
     install(&mut s, &dir, "spin.wasm", &spin);
     install(&mut s, &dir, "spin.wasm", &spin);
     let t = std::time::Instant::now();
@@ -139,7 +139,7 @@ fn a_failing_run_leaves_the_document_untouched() {
 #[test]
 fn plugins_cannot_reach_files_history_the_clipboard_or_other_plugins() {
     let dir = temp("policy");
-    let target = dir.join("stolen.anicraft");
+    let target = dir.join("stolen.snipemotion");
     let save = format!(r#"{{"op":"command","id":"file.save","params":{{"path":"{}","confirm":true}}}}"#, target.display().to_string().replace('\\', "/"));
     let forbidden = [
         save.as_str(),
@@ -192,7 +192,7 @@ fn every_command_namespace_has_a_plugin_policy() {
             // Data tables (ADR 0118): the document's tables and bindings yes, reading a file no.
             "data" => assert_eq!(verdict.is_ok(), c.id != "data.import_table", "{}", c.id),
             // Rulers, grid and guides (ADR 0076): a scene's guides yes, how you see and snap no.
-            // A reference video (ADR 0116) is a file read by a program AniCraft starts.
+            // A reference video (ADR 0116) is a file read by a program SnipeMotion starts.
             "layer" if c.id == "layer.set_video" => assert!(verdict.is_err(), "{} must be refused", c.id),
             "view" => assert_eq!(verdict.is_ok(), matches!(c.id, "view.aids" | "view.guide_add" | "view.guide_move" | "view.guide_delete" | "view.guides_clear"), "{}", c.id),
             _ => assert!(verdict.is_ok() || matches!(c.id, "edit.undo" | "edit.redo") || c.id.contains("copy") || c.id.contains("cut") || c.id.contains("paste"), "{} has no plug-in policy (add its namespace to plugin_may_call)", c.id),
@@ -320,6 +320,6 @@ fn hostile_requests_through_the_host_never_panic() {
                 let _ = host.request(op, &json!({"op": op, "selected": p, "paths": p, "id": p}));
             }
         }
-        let _ = anicraft_render::render_frame(&s.doc, 0, 0.1);
+        let _ = snipemotion_render::render_frame(&s.doc, 0, 0.1);
     }
 }

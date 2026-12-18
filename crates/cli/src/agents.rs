@@ -1,22 +1,22 @@
-//! Agents in the open window (docs/mcp.md): plain `anicraft-cli mcp` while agents may use
-//! AniCraft.
+//! Agents in the open window (docs/mcp.md): plain `snipemotion-cli mcp` while agents may use
+//! SnipeMotion.
 //!
-//! Without the suite's `AI-MCP` flag, AniCraft's own consent decides (Preferences › Agents › Let AI
+//! Without the suite's `AI-MCP` flag, SnipeMotion's own consent decides (Preferences › Agents › Let AI
 //! agents use this window, saved as [`CONNECT_AGENTS`] in [`SETTINGS_FILE`]); with the flag, the ArtCraft
 //! Launcher's switch (craft-libs' `agents_allowed`). While agents may, the window serves them on
 //! loopback and publishes where in the settings folder (craft-libs' `AgentLink`, `src/agents.rs`
 //! in the shell). Before every tool call the shared live client ([`Live`]) reads that file and
-//! sends the call to the window, signed in with the challenge handshake; while AniCraft is closed
-//! it follows the closed-app choice (start AniCraft, work headless, or say so). Otherwise the
+//! sends the call to the window, signed in with the challenge handshake; while SnipeMotion is closed
+//! it follows the closed-app choice (start SnipeMotion, work headless, or say so). Otherwise the
 //! calls run headless inside the automation roots given on the command line.
 //!
-//! AniCraft supplies only its own parts: the settings file ([`SETTINGS_FILE`]), its window client
-//! ([`WindowLink`], AniCraft's `tools.call` over the shared control client) and its headless
+//! SnipeMotion supplies only its own parts: the settings file ([`SETTINGS_FILE`]), its window client
+//! ([`WindowLink`], SnipeMotion's `tools.call` over the shared control client) and its headless
 //! session ([`mcp::Headless`]).
 
 use crate::mcp::{self, Backend};
-use anicraft_engine::Session;
-use anicraft_engine::access::Roots;
+use snipemotion_engine::Session;
+use snipemotion_engine::access::Roots;
 use craft_automation::client::ControlClient;
 use craft_control::agents::{
     AgentSettings, Consent, HeadlessFolders, Live, LiveConfig, Route, WhenAppClosed, Window, agents_allowed, launcher, launcher_allows, mcp_flag,
@@ -28,33 +28,33 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// AniCraft's id in the ArtCraft Launcher's catalog: the launcher's switch names it.
-pub const APP_ID: &str = "anicraft";
-/// AniCraft's name in messages and its default agent folder (`Documents/ArtCraft/Agents/AniCraft`).
-pub const APP_NAME: &str = "AniCraft";
+/// SnipeMotion's id in the ArtCraft Launcher's catalog: the launcher's switch names it.
+pub const APP_ID: &str = "snipemotion";
+/// SnipeMotion's name in messages and its default agent folder (`Documents/ArtCraft/Agents/SnipeMotion`).
+pub const APP_NAME: &str = "SnipeMotion";
 /// The agent settings in the settings folder: the control port, the folders agents may open
 /// from and save to, and the closed-app choice (`craft_control::agents::AgentSettings`, camelCase).
 pub const SETTINGS_FILE: &str = "agents.json";
 /// The largest settings file read; the settings are a few lines.
 const MAX_SETTINGS: u64 = 64 * 1024;
 
-/// AniCraft's own consent in [`SETTINGS_FILE`], beside the shared settings: without the suite's
+/// SnipeMotion's own consent in [`SETTINGS_FILE`], beside the shared settings: without the suite's
 /// `AI-MCP` flag, agents may use the open window while it is on (off by default).
 pub const CONNECT_AGENTS: &str = "connectAgents";
 
-/// What [`SETTINGS_FILE`] holds for AniCraft.
+/// What [`SETTINGS_FILE`] holds for SnipeMotion.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SavedAgents {
     /// The shared agent settings.
     pub settings: AgentSettings,
-    /// AniCraft's own consent ([`CONNECT_AGENTS`]), which counts without the `AI-MCP` flag.
+    /// SnipeMotion's own consent ([`CONNECT_AGENTS`]), which counts without the `AI-MCP` flag.
     pub connect_agents: bool,
     /// Why the file couldn't be used; agents stay out then.
     pub problem: Option<String>,
 }
 
 impl SavedAgents {
-    /// Let AI agents use this window as the Preferences show it without the flag: AniCraft's own consent,
+    /// Let AI agents use this window as the Preferences show it without the flag: SnipeMotion's own consent,
     /// with the shared `allowAgentControl` not turned off.
     pub fn allows(&self) -> bool {
         self.connect_agents && self.settings.allow_agent_control
@@ -102,7 +102,7 @@ pub fn read_settings(dir: &Path) -> (AgentSettings, Option<String>) {
     (saved.settings, saved.problem)
 }
 
-/// Saves Let AI agents use this window in `dir`: on turns on AniCraft's own consent and the shared
+/// Saves Let AI agents use this window in `dir`: on turns on SnipeMotion's own consent and the shared
 /// `allowAgentControl`; off turns off only the consent. The file's other settings stay; a damaged
 /// file is left alone and the error says why.
 pub fn save_connect_agents(dir: &Path, on: bool) -> Result<(), String> {
@@ -131,8 +131,8 @@ pub fn save_connect_agents(dir: &Path, on: bool) -> Result<(), String> {
     })
 }
 
-/// What the person allows now, read from AniCraft's settings folder before every call: with the
-/// `AI-MCP` flag, the launcher's switch; without it, Let AI agents use this window (AniCraft's own consent).
+/// What the person allows now, read from SnipeMotion's settings folder before every call: with the
+/// `AI-MCP` flag, the launcher's switch; without it, Let AI agents use this window (SnipeMotion's own consent).
 pub fn consent_now(dir: &Path) -> Consent {
     consent_in(dir, mcp_flag(), launcher_allows(APP_ID))
 }
@@ -149,7 +149,7 @@ pub fn agents_may_be_on(dir: Option<&Path>) -> bool {
     mcp_flag() || dir.is_some_and(|d| read_saved(d).allows())
 }
 
-/// AniCraft's client for its open window: its `tools.call` over the shared control client, signed
+/// SnipeMotion's client for its open window: its `tools.call` over the shared control client, signed
 /// in with the challenge handshake, so nothing derived from the token reaches a program that took
 /// the port of a window that closed.
 #[derive(Clone)]
@@ -178,18 +178,18 @@ impl WindowLink {
             let fresh = ControlClient::connect_challenged(conn.addr, &conn.token).map_err(|e| e.to_string());
             match fresh {
                 Ok(c) => *client = Some(c),
-                Err(e) => return Ok(mcp::text_result(&Value::String(format!("Couldn't reach the AniCraft window: {e}. Try again.")), true)),
+                Err(e) => return Ok(mcp::text_result(&Value::String(format!("Couldn't reach the SnipeMotion window: {e}. Try again.")), true)),
             }
         }
         let Some(c) = client.as_mut() else {
-            return Ok(mcp::text_result(&Value::String("Couldn't reach the AniCraft window. Try again.".into()), true));
+            return Ok(mcp::text_result(&Value::String("Couldn't reach the SnipeMotion window. Try again.".into()), true));
         };
         match c.call("tools.call", json!({"name": name, "arguments": args})) {
             Ok(result) => Ok(result),
             Err(e) if c.is_broken() => {
                 let what =
-                    if mcp::tool_changes_document(name) { " It may have been made: check with anicraft_document before trying again." } else { "" };
-                Ok(mcp::text_result(&Value::String(format!("The connection to AniCraft broke ({e}).{what}")), true))
+                    if mcp::tool_changes_document(name) { " It may have been made: check with snipemotion_document before trying again." } else { "" };
+                Ok(mcp::text_result(&Value::String(format!("The connection to SnipeMotion broke ({e}).{what}")), true))
             }
             Err(e) => Err(e),
         }
@@ -205,7 +205,7 @@ pub fn headless(folders: &HeadlessFolders) -> Result<HeadlessLink, String> {
     Ok(Rc::new(RefCell::new(mcp::Headless { session: Session::default(), roots: Arc::new(roots) })))
 }
 
-/// The live client's settings for AniCraft with its settings in `dir`: `consent` says whether
+/// The live client's settings for SnipeMotion with its settings in `dir`: `consent` says whether
 /// agents may use it ([`consent_now`] outside tests); `read_roots` and `write_root` (the CLI's
 /// automation roots) replace the agent folders for a headless session.
 pub fn config(
@@ -219,7 +219,7 @@ pub fn config(
     cfg.when_closed = when_closed;
     cfg.read_roots = read_roots;
     cfg.write_root = write_root;
-    cfg.launch = std::env::current_exe().ok().and_then(|exe| launcher(&exe, "anicraft"));
+    cfg.launch = std::env::current_exe().ok().and_then(|exe| launcher(&exe, "snipemotion"));
     cfg
 }
 
@@ -236,13 +236,13 @@ impl LiveBackend {
 
 /// The live server's instructions: the open window while agents may use it, otherwise a session
 /// of its own.
-pub const LIVE_INSTRUCTIONS: &str = "AniCraft is a 2D animation studio. While the person lets AI agents use AniCraft, \
-these tools act on the AniCraft window the person has open: every edit appears there immediately \
+pub const LIVE_INSTRUCTIONS: &str = "SnipeMotion is a 2D animation studio. While the person lets AI agents use SnipeMotion, \
+these tools act on the SnipeMotion window the person has open: every edit appears there immediately \
 and can be undone with Ctrl+Z (or edit.undo). Otherwise they act on a document of their own, without a window. Every edit \
-is a command: call anicraft_commands to find one (filter by words such as 'tween' or 'export'), then anicraft_run with its \
-id and params, or anicraft_run_script for several in order. Frames in params are 0-based. Commands act on the current \
-scene, layer, frame and selection, which anicraft_document reports (the person may change them between your calls). Use \
-anicraft_render to see a frame. Commands that would lose work or replace a file refuse until params include \"confirm\": \
+is a command: call snipemotion_commands to find one (filter by words such as 'tween' or 'export'), then snipemotion_run with its \
+id and params, or snipemotion_run_script for several in order. Frames in params are 0-based. Commands act on the current \
+scene, layer, frame and selection, which snipemotion_document reports (the person may change them between your calls). Use \
+snipemotion_render to see a frame. Commands that would lose work or replace a file refuse until params include \"confirm\": \
 true; ask the person before confirming. Files can be opened and saved only inside the agent folders: agent_folders says \
 which they are, and an error names them.";
 
@@ -267,7 +267,7 @@ mod tests {
     /// so a damaged file never lets them in where the person had turned them off.
     #[test]
     fn a_damaged_settings_file_keeps_agents_out() {
-        let dir = std::env::temp_dir().join(format!("anicraft-agent-settings-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-agent-settings-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let (none, problem) = read_settings(&dir);
@@ -281,12 +281,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// AniCraft's own consent is off until the person turns it on: a file without
-    /// `connectAgents` (one the launcher or an older AniCraft wrote) keeps agents out of the
+    /// SnipeMotion's own consent is off until the person turns it on: a file without
+    /// `connectAgents` (one the launcher or an older SnipeMotion wrote) keeps agents out of the
     /// window, whatever else it holds; saving it on lets them in.
     #[test]
     fn a_missing_consent_is_off() {
-        let dir = std::env::temp_dir().join(format!("anicraft-agent-consent-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-agent-consent-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         assert!(!read_saved(&dir).allows());
@@ -300,7 +300,7 @@ mod tests {
     /// Saving the consent refuses a file it would leave unreadable, and leaves it as it was.
     #[test]
     fn saving_the_consent_keeps_a_file_it_cannot_fix() {
-        let dir = std::env::temp_dir().join(format!("anicraft-agent-save-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-agent-save-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let wrong_kind = r#"{"controlPort": "bad"}"#;

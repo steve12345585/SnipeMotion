@@ -46,7 +46,7 @@ timeline animation for supported layouts.
   `path_timing.end_frame` records that pin as the end of the original explicit pacing
   and turn. Appended legs use their own X/Y keys for timing, so repeated extensions keep
   the poses on the original leg.
-* **Version by need.** The `.anicraft` writer chooses the lowest version that preserves
+* **Version by need.** The `.snipemotion` writer chooses the lowest version that preserves
   every feature in the document. The scan includes all scene and Library Symbol timelines,
   including definitions referenced through other Symbols.
   * **v6** is required when a saved tween has `path_timing.end_frame`. A v5 reader would

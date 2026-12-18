@@ -13,8 +13,8 @@ use crate::cmds_raw::{Found, select_cut};
 use crate::merge::mergeable;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, ElementKind, LayerId, Paint, Pixels};
-use anicraft_geom::{Affine, Path, Rect, Vec2, trace};
+use snipemotion_doc::{Element, ElementId, ElementKind, LayerId, Paint, Pixels};
+use snipemotion_geom::{Affine, Path, Rect, Vec2, trace};
 use serde_json::{Value, json};
 use std::sync::Arc;
 

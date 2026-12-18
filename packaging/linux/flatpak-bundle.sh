@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
-# Repackage a AniCraft Linux tarball as a single-file Flatpak bundle:
+# Repackage a SnipeMotion Linux tarball as a single-file Flatpak bundle:
 #
-#   $DIST/anicraft-<version>-linux-<arch>.flatpak
+#   $DIST/snipemotion-<version>-linux-<arch>.flatpak
 #
 # Usage: packaging/linux/flatpak-bundle.sh [--no-test] [TARBALL]
 #
-# TARBALL defaults to $DIST/anicraft-<version>-linux-<arch>.tar.gz from package.sh. The bundle
+# TARBALL defaults to $DIST/snipemotion-<version>-linux-<arch>.tar.gz from package.sh. The bundle
 # is built for the host architecture (x86_64 or aarch64), which must match the tarball's.
 # Needs flatpak, flatpak-builder and the SVG pixbuf loader (librsvg2-common) for the host's
 # `appstreamcli compose`; the freedesktop runtime and SDK named in the manifest are
 # installed per-user from Flathub. Unless --no-test, the bundle is then installed per-user and
-# `anicraft-cli --version` is run inside the sandbox as a smoke test.
-# Manifest: packaging/linux/flatpak/ai.storyteller.anicraft.bundle.yml.
+# `snipemotion-cli --version` is run inside the sandbox as a smoke test.
+# Manifest: packaging/linux/flatpak/com.snipebrowser.snipemotion.bundle.yml.
 set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.anicraft
+APP_ID=com.snipebrowser.snipemotion
 FLATPAK_ID="$APP_ID"
 # The remote indexes both app IDs on the stable ref branch; IDs isolate installations.
 FLATPAK_BRANCH=stable
-if [[ "${ANICRAFT_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
+if [[ "${SNIPEMOTION_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   FLATPAK_ID="$APP_ID.nightly"
 fi
 FLATHUB=https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -44,40 +44,40 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-BASENAME="anicraft-$VERSION-linux-$ARCH"
+BASENAME="snipemotion-$VERSION-linux-$ARCH"
 TARBALL="${TARBALL:-$DIST/$BASENAME.tar.gz}"
 [[ -f "$TARBALL" ]] || { echo "error: $TARBALL not found (run packaging/linux/package.sh --formats tar first)" >&2; exit 1; }
 for tool in flatpak flatpak-builder; do
   command -v "$tool" >/dev/null || { echo "error: $tool not found (apt install flatpak flatpak-builder librsvg2-common)" >&2; exit 1; }
 done
 
-echo "==> AniCraft $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
+echo "==> SnipeMotion $VERSION Flatpak bundle for $ARCH from $(basename "$TARBALL")"
 
 WORK="$CARGO_TARGET_DIR/flatpak-bundle"
 rm -rf "$WORK"
 mkdir -p "$WORK/stage"
 tar -xzf "$TARBALL" -C "$WORK/stage" --strip-components=1
-[[ -x "$WORK/stage/bin/anicraft" ]] || { echo "error: $TARBALL has no bin/anicraft" >&2; exit 1; }
+[[ -x "$WORK/stage/bin/snipemotion" ]] || { echo "error: $TARBALL has no bin/snipemotion" >&2; exit 1; }
 if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
-  sed -e "s#^Exec=anicraft\([[:space:]]\|$\)#Exec=anicraft-nightly\1#" \
-      -e "s|^TryExec=anicraft$|TryExec=anicraft-nightly|" \
+  sed -e "s#^Exec=snipemotion\([[:space:]]\|$\)#Exec=snipemotion-nightly\1#" \
+      -e "s|^TryExec=snipemotion$|TryExec=snipemotion-nightly|" \
       -e "s|^Icon=$APP_ID$|Icon=$FLATPAK_ID|" \
-      -e "s|^Name=AniCraft$|Name=AniCraft Nightly|" \
-      -e 's|^StartupWMClass=.*|StartupWMClass=ai.storyteller.anicraft.nightly-v1|' \
+      -e "s|^Name=SnipeMotion$|Name=SnipeMotion Nightly|" \
+      -e 's|^StartupWMClass=.*|StartupWMClass=com.snipebrowser.snipemotion.nightly-v1|' \
       -e '/^MimeType=/d' \
       "$WORK/stage/share/applications/$APP_ID.desktop" >"$WORK/stage/share/applications/$FLATPAK_ID.desktop"
   rm -f "$WORK/stage/share/applications/$APP_ID.desktop"
   sed -e "s|<id>$APP_ID</id>|<id>$FLATPAK_ID</id>|g" \
-      -e "s|<name>AniCraft</name>|<name>AniCraft Nightly</name>|g" \
+      -e "s|<name>SnipeMotion</name>|<name>SnipeMotion Nightly</name>|g" \
       -e "s|<launchable type=\"desktop-id\">$APP_ID.desktop</launchable>|<launchable type=\"desktop-id\">$FLATPAK_ID.desktop</launchable>|g" \
       -e "s|<icon type=\"stock\">$APP_ID</icon>|<icon type=\"stock\">$FLATPAK_ID</icon>|g" \
-      -e "s|<binary>anicraft</binary>|<binary>anicraft-nightly</binary>|g" \
+      -e "s|<binary>snipemotion</binary>|<binary>snipemotion-nightly</binary>|g" \
       -e '/<mediatype>/d' \
       "$WORK/stage/share/metainfo/$APP_ID.metainfo.xml" >"$WORK/stage/share/metainfo/$FLATPAK_ID.metainfo.xml"
   rm -f "$WORK/stage/share/metainfo/$APP_ID.metainfo.xml"
   # Nightly registers no file associations (its desktop entry drops MimeType= too).
   rm -rf "$WORK/stage/share/mime"
-  NIGHTLY_ICON="$ROOT/assets/app-icon/anicraft-nightly.png"
+  NIGHTLY_ICON="$ROOT/assets/app-icon/snipemotion-nightly.png"
   if [[ ! -f "$NIGHTLY_ICON" ]]; then
     NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
   fi
@@ -86,12 +86,12 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
   # The sandbox keeps its own home, but the program still needs the flavor's profile protocol: the
   # bundle runs the same launcher every distro format installs (packaging/linux/nightly-package-launch.sh).
-  install -Dm755 "$HERE/nightly-package-launch.sh" "$WORK/stage/bin/anicraft-nightly"
-  # The sandbox installs the GUI as `anicraft-bin`, the name the launcher looks for: a stable
-  # program called `anicraft` is never a candidate, in the sandbox or anywhere else.
-  sed -e "s|ai\.storyteller\.anicraft|$FLATPAK_ID|g" \
-      -e "s|^command: anicraft$|command: anicraft-nightly|" \
-      -e "s|^      - install -Dm755 bin/anicraft /app/bin/anicraft$|      - install -Dm755 bin/anicraft /app/bin/anicraft-bin\\n      - install -Dm755 bin/anicraft-nightly /app/bin/anicraft-nightly|" \
+  install -Dm755 "$HERE/nightly-package-launch.sh" "$WORK/stage/bin/snipemotion-nightly"
+  # The sandbox installs the GUI as `snipemotion-bin`, the name the launcher looks for: a stable
+  # program called `snipemotion` is never a candidate, in the sandbox or anywhere else.
+  sed -e "s|ai\.storyteller\.snipemotion|$FLATPAK_ID|g" \
+      -e "s|^command: snipemotion$|command: snipemotion-nightly|" \
+      -e "s|^      - install -Dm755 bin/snipemotion /app/bin/snipemotion$|      - install -Dm755 bin/snipemotion /app/bin/snipemotion-bin\\n      - install -Dm755 bin/snipemotion-nightly /app/bin/snipemotion-nightly|" \
       -e '/install -Dm644 share\/mime\/packages\//d' \
       "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
 else
@@ -117,14 +117,14 @@ fi
 if [[ "$TEST" = 1 ]]; then
   flatpak install --user -y --noninteractive --reinstall "$OUT"
   flatpak info --user "$FLATPAK_ID"
-  flatpak run --command=anicraft-cli "$FLATPAK_ID" --version
+  flatpak run --command=snipemotion-cli "$FLATPAK_ID" --version
   SHARE_PATHS='/app/share/applications /app/share/metainfo /app/share/icons/hicolor/*/apps'
   if [[ "$FLATPAK_ID" = "$APP_ID" ]]; then
     SHARE_PATHS='/app/share/applications /app/share/metainfo /app/share/mime/packages /app/share/icons/hicolor/*/apps'
   else
     # Nightly ships no MIME database (its metadata declares no association), so asking for that
     # folder would end the run under `set -e`; the launcher answers its version query instead.
-    flatpak run --command=anicraft-nightly "$FLATPAK_ID" --version | grep -qxF "AniCraft $VERSION (nightly-v1)"
+    flatpak run --command=snipemotion-nightly "$FLATPAK_ID" --version | grep -qxF "SnipeMotion $VERSION (nightly-v1)"
   fi
   flatpak run --command=sh "$FLATPAK_ID" -c "ls $SHARE_PATHS"
 fi

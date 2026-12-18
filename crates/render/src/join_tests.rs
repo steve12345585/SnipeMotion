@@ -2,8 +2,8 @@
 //! share an edge, nothing below shows through it.
 
 use super::*;
-use anicraft_doc::{ElementId, LayerId};
-use anicraft_geom::Path;
+use snipemotion_doc::{ElementId, LayerId};
+use snipemotion_geom::Path;
 use std::sync::Arc;
 
 fn item(path: Path, color: Rgba, joins: bool) -> DisplayItem {
@@ -115,7 +115,7 @@ fn a_joined_fill_lying_over_another_is_drawn_over_it() {
 fn a_stroke_between_two_fills_keeps_them_apart() {
     // The first fill's stroke is drawn between the two fills, so they can't be added up.
     let mut items = halves(true, RED, BLUE);
-    items[0].stroke = Some(anicraft_doc::Stroke::new(Rgba::BLACK, 2.0));
+    items[0].stroke = Some(snipemotion_doc::Stroke::new(Rgba::BLACK, 2.0));
     let dl = DisplayList { items, ..Default::default() };
     assert_eq!(joined_runs(&dl), vec![0, 0]);
     // Three in a row are one run; a fill in another clip or group is not of it.
@@ -159,7 +159,7 @@ fn joined_fills_fade_together_in_a_group() {
     for i in &mut items {
         i.group = Some(0);
     }
-    let groups = vec![anicraft_doc::Group { parent: None, alpha: 0.5, blend: BlendMode::Normal, filters: Arc::from(Vec::new()), clip: None }];
+    let groups = vec![snipemotion_doc::Group { parent: None, alpha: 0.5, blend: BlendMode::Normal, filters: Arc::from(Vec::new()), clip: None }];
     let dl = DisplayList { items, groups, ..Default::default() };
     let pm = render(&dl, &View { transform: askew(), width: 100, height: 100, background: None }).unwrap().0;
     for y in 22..78 {

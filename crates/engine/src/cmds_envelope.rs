@@ -1,5 +1,5 @@
 //! Envelope (ADR 0080): Modify › Transform › Envelope bends the selected shapes and drawing
-//! objects by a mesh of handles around them (`anicraft_geom::envelope`, a bicubic Bézier patch).
+//! objects by a mesh of handles around them (`snipemotion_geom::envelope`, a bicubic Bézier patch).
 //!
 //! The envelope is open while its shapes are the ones it made: each move bends the shapes as they
 //! were when it opened (so moves never compound their approximation), and is one undo step. Like
@@ -9,16 +9,16 @@
 //!
 //! Distort (ADR 0142) is the same session with a mesh that has only its four corners: the frame
 //! round the shapes becomes any four-sided figure with straight sides, and the shapes follow as
-//! the bilinear surface through its corners carries them (`anicraft_geom::envelope::quad_mesh`).
+//! the bilinear surface through its corners carries them (`snipemotion_geom::envelope::quad_mesh`).
 //! A gradient or bitmap fill is one matrix and can't bend: while the frame is a parallelogram the
 //! distortion is that matrix and the fill follows it exactly; otherwise the fill stays where it
 //! was, and the result says so (`fills_kept`).
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Element, ElementId, ElementKind, LayerId, Shape};
-use anicraft_geom::envelope::{self, Mesh};
-use anicraft_geom::{Affine, Rect, Vec2};
+use snipemotion_doc::{Element, ElementId, ElementKind, LayerId, Shape};
+use snipemotion_geom::envelope::{self, Mesh};
+use snipemotion_geom::{Affine, Rect, Vec2};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -247,7 +247,7 @@ fn corners_json(c: &[Vec2; 4]) -> Value {
 
 /// Whether a fill is placed by a matrix (a gradient or a bitmap), which a bend can't carry.
 fn placed(sh: &Shape) -> bool {
-    sh.fill.as_ref().is_some_and(|f| !matches!(f, anicraft_doc::Paint::Solid(_)))
+    sh.fill.as_ref().is_some_and(|f| !matches!(f, snipemotion_doc::Paint::Solid(_)))
 }
 
 /// `shape` (placed by `m`) bent in keyframe space, as an element placed at its centre. `carry`

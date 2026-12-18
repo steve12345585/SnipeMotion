@@ -1,7 +1,7 @@
 //! The importer against small Lottie documents written here from the public lottie-spec.
 
 use super::*;
-use anicraft_doc::Paint;
+use snipemotion_doc::Paint;
 use serde_json::json;
 
 fn doc(layers: Json) -> Vec<u8> {
@@ -28,9 +28,9 @@ fn still(p: [f64; 2]) -> Json {
     json!({"a": {"a": 0, "k": [0, 0]}, "p": {"a": 0, "k": p}, "s": {"a": 0, "k": [100, 100]}, "r": {"a": 0, "k": 0}, "o": {"a": 0, "k": 100}})
 }
 
-fn bounds_at(d: &Document, frame: u32) -> anicraft_geom::Rect {
-    let dl = anicraft_doc::evaluate(d, frame);
-    dl.items.iter().fold(anicraft_geom::Rect::EMPTY, |r, i| r.union(&i.path.bounds().transformed(&i.transform)))
+fn bounds_at(d: &Document, frame: u32) -> snipemotion_geom::Rect {
+    let dl = snipemotion_doc::evaluate(d, frame);
+    dl.items.iter().fold(snipemotion_geom::Rect::EMPTY, |r, i| r.union(&i.path.bounds().transformed(&i.transform)))
 }
 
 #[test]
@@ -41,7 +41,7 @@ fn a_still_shape_layer_is_drawn_where_it_stands_in_its_colour() {
     let b = bounds_at(&d, 0);
     assert!((b.center().x - 100.0).abs() < 0.5 && (b.center().y - 60.0).abs() < 0.5, "centred on the layer's position: {b:?}");
     assert!((b.width() - 40.0).abs() < 0.5, "the rectangle's size: {b:?}");
-    let dl = anicraft_doc::evaluate(&d, 0);
+    let dl = snipemotion_doc::evaluate(&d, 0);
     assert!(matches!(dl.items.first().and_then(|i| i.fill.clone()), Some(Paint::Solid(c)) if c.r > 0.99 && c.g < 0.01));
     assert!(report.notes.is_empty(), "nothing left out: {:?}", report.notes);
     assert!(d.library.is_empty(), "a still layer needs no symbol");
@@ -86,7 +86,7 @@ fn a_layer_shows_only_between_its_in_and_out_points() {
     l["ip"] = json!(6);
     l["op"] = json!(12);
     let (d, _) = import(&doc(json!([l]))).expect("imports");
-    let drawn = |f: u32| !anicraft_doc::evaluate(&d, f).items.is_empty();
+    let drawn = |f: u32| !snipemotion_doc::evaluate(&d, f).items.is_empty();
     assert!(!drawn(0) && drawn(6) && drawn(11) && !drawn(12));
 }
 
@@ -123,7 +123,7 @@ fn hostile_documents_never_panic() {
             }
         }
         if let Ok((d, _)) = import(&bad) {
-            let _ = anicraft_doc::evaluate(&d, 0);
+            let _ = snipemotion_doc::evaluate(&d, 0);
         }
     }
     // Values of the wrong kind and absurd sizes.
@@ -132,7 +132,7 @@ fn hostile_documents_never_panic() {
         json!({"w": 10, "h": 10, "layers": [{"ty": 0, "refId": "a"}], "assets": [{"id": "a", "layers": [{"ty": 0, "refId": "a"}]}]}),
     ] {
         if let Ok((d, _)) = import(odd.to_string().as_bytes()) {
-            let _ = anicraft_doc::evaluate(&d, 0);
+            let _ = snipemotion_doc::evaluate(&d, 0);
         }
     }
 }
@@ -169,15 +169,15 @@ fn shapes_strokes_and_gradients_paint_the_paths_before_them() {
     let mut items = vec![outline, wash, glow, hidden_fill];
     items.extend(["gs", "rp", "mm", "rd", "pb", "tw", "zz", "op", "xx"].iter().map(|t| json!({"ty": t})));
     let (d, report) = import(&doc(json!([layer(still([0.0, 0.0]), Json::Array(items))]))).expect("imports");
-    let dl = anicraft_doc::evaluate(&d, 0);
+    let dl = snipemotion_doc::evaluate(&d, 0);
     assert_eq!(dl.items.len(), 4, "one object per visible fill and stroke; the hidden fill paints nothing");
 
     let stroked = dl.items.iter().find(|i| i.stroke.is_some()).expect("the stroke");
     let s = stroked.stroke.as_ref().expect("a stroke");
     assert!(s.width > 3.0, "the width grows with its group: {}", s.width);
-    assert_eq!((s.style.cap, s.style.join), (anicraft_doc::Cap::Butt, anicraft_doc::Join::Bevel));
+    assert_eq!((s.style.cap, s.style.join), (snipemotion_doc::Cap::Butt, snipemotion_doc::Join::Bevel));
     let b = stroked.path.bounds().transformed(&stroked.transform);
-    assert!(b.contains(anicraft_geom::Vec2::new(200.0, 200.0)) && b.contains(anicraft_geom::Vec2::new(400.0, 200.0)), "both shapes, scaled: {b:?}");
+    assert!(b.contains(snipemotion_geom::Vec2::new(200.0, 200.0)) && b.contains(snipemotion_geom::Vec2::new(400.0, 200.0)), "both shapes, scaled: {b:?}");
 
     let linear = dl.items.iter().find_map(|i| match &i.fill {
         Some(Paint::Linear { stops, .. }) => Some(stops.clone()),
@@ -197,7 +197,7 @@ fn shapes_strokes_and_gradients_paint_the_paths_before_them() {
         "dashed strokes (drawn solid)",
         "rounded star and polygon points (drawn sharp)",
         "animated shapes and colours (held at their first frame)",
-        "shape items AniCraft doesn't know",
+        "shape items SnipeMotion doesn't know",
     ] {
         assert!(report.notes.contains_key(what), "{what}: {:?}", report.notes);
     }
@@ -259,7 +259,7 @@ fn parents_precompositions_holds_and_what_is_left_out() {
     assert!(motion.tracks.iter().any(|t| t.property == Property::Alpha), "the fade is a track");
     assert!(d.timeline(0).layers.iter().all(|l| l.name != "Rig"), "a null layer draws nothing");
     let pre = d.timeline(0).layers.iter().find(|l| l.name == "Pre").and_then(|l| l.keyframe_at(0)).expect("the precomposition's layer");
-    assert!(pre.elements.iter().any(|e| matches!(e.kind, anicraft_doc::ElementKind::Symbol { .. })), "the precomposition is a symbol instance");
+    assert!(pre.elements.iter().any(|e| matches!(e.kind, snipemotion_doc::ElementKind::Symbol { .. })), "the precomposition is a symbol instance");
 
     for what in [
         "a frame rate outside 1 to 120 fps",
@@ -268,7 +268,7 @@ fn parents_precompositions_holds_and_what_is_left_out() {
         "a precomposition that is missing or nested too deep",
         "image layers",
         "text layers",
-        "layers of a kind AniCraft doesn't know",
+        "layers of a kind SnipeMotion doesn't know",
         "track mattes (the matte layer is hidden, the layer it shapes shows whole)",
         "layer effects",
         "layer masks",

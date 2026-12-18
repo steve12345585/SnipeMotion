@@ -11,7 +11,7 @@ cargo run -- --theme high-contrast --scale 200 --screenshot x.png  # a palette a
 cargo test                                    # every crate
 cargo clippy --all-targets -- -D warnings
 cargo deny check licenses bans sources
-cargo run --release -p anicraft-cli -- bench  # performance probe
+cargo run --release -p snipemotion-cli -- bench  # performance probe
 ```
 
 Fonts: builds embed Inter, JetBrains Mono, Noto Sans Georgian (the interface offers Georgian only then) and Noto Sans Hebrew (so Hebrew letters draw; not an interface language yet) when `CRAFT_FONTS_DIR` points at a craft-fonts
@@ -26,15 +26,15 @@ silent; import, waveforms and audio export still work). Tests never open an audi
 ### Native UI verification
 
 Use the same executable for native screenshots and interactive review that the reviewer will
-launch. For the standard Windows debug build, run `cargo build --locked --bin anicraft` from
-the checkout and launch `target/debug/anicraft.exe` explicitly. Confirm Cargo completed
+launch. For the standard Windows debug build, run `cargo build --locked --bin snipemotion` from
+the checkout and launch `target/debug/snipemotion.exe` explicitly. Confirm Cargo completed
 successfully and record the resolved executable path with the review results.
 
-If Windows reports `Access is denied` while replacing `target/debug/anicraft.exe`, the file
-can still be an older build. Check running AniCraft processes by executable path.
+If Windows reports `Access is denied` while replacing `target/debug/snipemotion.exe`, the file
+can still be an older build. Check running SnipeMotion processes by executable path.
 
 ```powershell
-Get-CimInstance Win32_Process -Filter "Name = 'anicraft.exe'" | Select-Object ProcessId,ExecutablePath
+Get-CimInstance Win32_Process -Filter "Name = 'snipemotion.exe'" | Select-Object ProcessId,ExecutablePath
 ```
 
 Save any open work and close the instance using that path normally. Rebuild and verify a fresh
@@ -43,14 +43,14 @@ launch from the standard path before reporting the UI check as passed.
 ### The user guide
 
 The user guide is Markdown in `docs/guide/` (ADR 0069); `crates/guide` bundles it as HTML for
-Help › User Guide, and `cargo run -p anicraft-cli -- guide --out <folder>` writes the pages.
+Help › User Guide, and `cargo run -p snipemotion-cli -- guide --out <folder>` writes the pages.
 `cargo test` checks every link, anchor and picture and that every chapter is reachable from
 `index.md`; a new chapter needs its line in `PAGES` (`crates/guide/src/lib.rs`) and a link
 from the contents. The command and shortcut references in `docs/guide/reference/` are
 generated: when a command or a default key changes, a test fails until you run
 
 ```sh
-ANICRAFT_BLESS_GUIDE=1 cargo test -p anicraft guide_reference
+SNIPEMOTION_BLESS_GUIDE=1 cargo test -p snipemotion guide_reference
 ```
 
 and commit the result. The pictures come from `scripts/guide-shots.sh` (or `.ps1`), which runs
@@ -61,10 +61,10 @@ and commit the result. The pictures come from `scripts/guide-shots.sh` (or `.ps1
 The stage draws on the graphics card by default (ADR 0032; the shell's `gpu-stage` feature is
 on by default, and the CPU draws when there is no usable card). For a CPU-only shell:
 `cargo run --no-default-features --features sound-output`; to compare at run time,
-`ANICRAFT_STAGE_RENDERER=cpu|gpu`. The `anicraft-gpu` crate builds and tests in every build:
+`SNIPEMOTION_STAGE_RENDERER=cpu|gpu`. The `snipemotion-gpu` crate builds and tests in every build:
 its parity tests run on the graphics card, else on a software adapter (lavapipe; WARP fails the self-test, ADR 0032), and
-skip without either; `ANICRAFT_TEST_GPU=software` forces the software adapter and
-`WGPU_BACKEND=dx12|vulkan|metal` picks the backend. `cargo run --release -p anicraft-gpu
+skip without either; `SNIPEMOTION_TEST_GPU=software` forces the software adapter and
+`WGPU_BACKEND=dx12|vulkan|metal` picks the backend. `cargo run --release -p snipemotion-gpu
 --example gpu_bench` prints timings and parity.
 
 ## Test corpora
@@ -77,12 +77,12 @@ corpus file follows the fixture rules of the Craft clean-room standard (§4, sum
 | Where | What | Source and licence | Pinned by |
 |---|---|---|---|
 | `crates/xfl/tests/corpus/` | XFL packages written by hand from public descriptions of the format, one per area, with golden renders in the engine's tests (ADR 0035) | ours, committed (MIT OR Apache-2.0) | the repository |
-| `ANICRAFT_FLA_CORPUS=<folder>` | EDAP Tools' public sample rigs and templates, as Flash 8–CS4 binary `.fla` and as Animate `.fla` (ADR 0120) | EDAP Tools, CC BY-NC-SA 3.0: never committed, fetched from their URLs | `crates/fla/tests/corpus.tsv` (URL and sha256 per file) |
-| [storytold/anicraft-corpus](https://github.com/storytold/anicraft-corpus) `animate/` | Documents Animate saved, built from scratch by our generator script: motion tweens, classic eases, shape tweens (P-023 first), each with an `expect.json` of what the script built | ours (MIT OR Apache-2.0) | its `SHA256SUMS`; AniCraft's pin comes with the first tests |
+| `SNIPEMOTION_FLA_CORPUS=<folder>` | EDAP Tools' public sample rigs and templates, as Flash 8–CS4 binary `.fla` and as Animate `.fla` (ADR 0120) | EDAP Tools, CC BY-NC-SA 3.0: never committed, fetched from their URLs | `crates/fla/tests/corpus.tsv` (URL and sha256 per file) |
+| [steve12345585/SnipeMotion-corpus](https://github.com/steve12345585/SnipeMotion-corpus) `animate/` | Documents Animate saved, built from scratch by our generator script: motion tweens, classic eases, shape tweens (P-023 first), each with an `expect.json` of what the script built | ours (MIT OR Apache-2.0) | its `SHA256SUMS`; SnipeMotion's pin comes with the first tests |
 
 ```sh
 scripts/fetch-fla-corpus.sh <folder>                 # download, check each sha256, unpack
-ANICRAFT_FLA_CORPUS=<folder> cargo test -p anicraft-fla
+SNIPEMOTION_FLA_CORPUS=<folder> cargo test -p snipemotion-fla
 ```
 
 The fetched corpora are opt-in locally: their tests run only when their folder is given, so a
@@ -100,7 +100,7 @@ plain `cargo test` neither downloads nor needs them. Before you finish a change 
   a file from someone's disk that isn't one of these.
 * **Provenance in the same change**: source (URL and version, or script and inputs, or maker),
   licence and how it was obtained, in the manifest or `ATTRIBUTION.md`.
-* **Files made in Animate** go in [storytold/anicraft-corpus](https://github.com/storytold/anicraft-corpus),
+* **Files made in Animate** go in [steve12345585/SnipeMotion-corpus](https://github.com/steve12345585/SnipeMotion-corpus),
   never in this repository: add a case to its generator (`tools/animate-jsfl/generate.jsfl`),
   and a person on the team runs it in Animate and commits the output with its manifest. Agents
   write and review the generator but never run it or operate Animate (clean-room standard, §2
@@ -115,7 +115,7 @@ plain `cargo test` neither downloads nor needs them. Before you finish a change 
 
 ## CI
 
-Every workflow calls the suite's shared workflows in `storytold/craft-common-actions`, which
+Every workflow calls the suite's shared workflows in `steve12345585/snipe-common-actions`, which
 start each job with Harden-Runner and pin actions by SHA.
 
 | Workflow | Runs on | When | What |
@@ -152,7 +152,7 @@ Measured on Windows, 32 threads, offline, from an empty target directory:
 | Fresh build time | ~60 s | **44 s** (tests then add 3 s) |
 | Rebuild after editing a UI file | ~2 s (incremental) | **3.8 s** |
 | Rebuild after editing an engine file | ~3 s | **6.0 s** |
-| Debug `anicraft.exe` | 21 MB + 200 MB PDB | 21 MB + small line-table PDB |
+| Debug `snipemotion.exe` | 21 MB + 200 MB PDB | 21 MB + small line-table PDB |
 
 What does it (in `Cargo.toml`):
 

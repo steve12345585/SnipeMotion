@@ -14,7 +14,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 }
 
 fn temp_dir(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("anicraft-macros-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipemotion-macros-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -179,7 +179,7 @@ fn saved_commands_call_only_what_a_plug_in_may() {
     for c in commands().iter().filter(|c| c.id.starts_with("macro.")) {
         assert!(crate::cmds_plugin::plugin_may_call(c.id).is_err(), "{}", c.id);
     }
-    for (step, why) in [(json!({"cmd": "file.save", "params": {"path": "x.anicraft"}}), "files"), (json!({"cmd": "macro.run", "params": {"path": "x.json"}}), "saved commands"), (json!({"cmd": "no.such"}), "unknown command")] {
+    for (step, why) in [(json!({"cmd": "file.save", "params": {"path": "x.snipemotion"}}), "files"), (json!({"cmd": "macro.run", "params": {"path": "x.json"}}), "saved commands"), (json!({"cmd": "no.such"}), "unknown command")] {
         let e = Macro::from_json(&json!([step]), "x").unwrap_err().to_string();
         assert!(e.contains("step 1") && e.contains(why), "{e}");
     }
@@ -255,8 +255,8 @@ fn hostile_saved_command_files_never_panic() {
         "\"steps\"",
         "{}",
         r#"{"format": "something-else", "steps": []}"#,
-        r#"{"format": "anicraft-command", "version": 99, "steps": []}"#,
-        r#"{"format": "anicraft-command", "version": -1, "steps": []}"#,
+        r#"{"format": "snipemotion-command", "version": 99, "steps": []}"#,
+        r#"{"format": "snipemotion-command", "version": -1, "steps": []}"#,
         r#"{"steps": "no"}"#,
         r#"{"steps": [7, null, "x"]}"#,
         r#"{"steps": [{"cmd": 7}]}"#,

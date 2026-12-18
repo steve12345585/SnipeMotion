@@ -1,11 +1,11 @@
-//! AniCraft document model (layer L1).
+//! SnipeMotion document model (layer L1).
 //!
 //! A document is plain data. Time is a function: [`evaluate`] turns a document and a frame into
 //! a flat [`DisplayList`], which renderers draw. Nothing here mutates during playback.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-pub use anicraft_audio as audio;
-pub use anicraft_actions as actions;
+pub use snipemotion_audio as audio;
+pub use snipemotion_actions as actions;
 
 pub mod aids;
 pub mod parenting;
@@ -63,7 +63,7 @@ pub use armature::{Armature, Bone, BoneId, JointAngle, Limits, Pose};
 pub use eval::{DisplayItem, DisplayList, Group, MAX_EVAL_ELEMENTS, MAX_SYMBOL_DEPTH, evaluate, evaluate_guided, evaluate_layer_elements, evaluate_shown, evaluate_player, evaluate_scene, evaluate_scene_camera, evaluate_timeline, evaluate_timeline_at, guide_walk, instance_start};
 pub use actions::{Action, ButtonEvent, EventHandler, FrameScript, Language, PluginScript, SourceScript};
 
-use anicraft_geom::{Affine, FillRule, Path, Rect, Vec2};
+use snipemotion_geom::{Affine, FillRule, Path, Rect, Vec2};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -92,7 +92,7 @@ impl Rgba {
         Rgba { a, ..self }
     }
     pub fn lerp(self, o: Rgba, t: f32) -> Rgba {
-        use anicraft_geom::lerp;
+        use snipemotion_geom::lerp;
         Rgba::new(lerp(self.r, o.r, t), lerp(self.g, o.g, t), lerp(self.b, o.b, t), lerp(self.a, o.a, t))
     }
     /// Clamped to `0..=1`, NaN mapped to 0.
@@ -386,7 +386,7 @@ impl Paint {
     pub fn lerp(&self, o: &Paint, t: f32) -> Paint {
         let lerp_stops = |a: &[GradientStop], b: &[GradientStop]| -> Option<Vec<GradientStop>> {
             (a.len() == b.len()).then(|| {
-                a.iter().zip(b).map(|(x, y)| GradientStop { offset: anicraft_geom::lerp(x.offset, y.offset, t), color: x.color.lerp(y.color, t) }).collect()
+                a.iter().zip(b).map(|(x, y)| GradientStop { offset: snipemotion_geom::lerp(x.offset, y.offset, t), color: x.color.lerp(y.color, t) }).collect()
             })
         };
         match (self, o) {
@@ -399,12 +399,12 @@ impl Paint {
                 (Some(stops), Some(fa), Some(fb)) => {
                     let mut m = [0.0; 6];
                     for (k, v) in m.iter_mut().enumerate() {
-                        *v = anicraft_geom::lerp(fa.m[k], fb.m[k], t);
+                        *v = snipemotion_geom::lerp(fa.m[k], fb.m[k], t);
                     }
                     let mut p = self.with_frame(&Affine { m }, None);
                     if let Paint::Radial { stops: s, focal, .. } = &mut p {
                         *s = stops;
-                        *focal = anicraft_geom::lerp(*focal, *f1, t);
+                        *focal = snipemotion_geom::lerp(*focal, *f1, t);
                     }
                     p
                 }
@@ -476,7 +476,7 @@ impl Stroke {
     pub fn lerp(&self, o: &Stroke, t: f32) -> Stroke {
         Stroke {
             color: self.color.lerp(o.color, t),
-            width: anicraft_geom::lerp(self.width, o.width, t),
+            width: snipemotion_geom::lerp(self.width, o.width, t),
             profile: WidthProfile::lerp(self.profile.as_ref(), o.profile.as_ref(), t),
             style: self.style.lerp(&o.style, t),
         }
@@ -1999,7 +1999,7 @@ impl Scene {
 /// Most scenes in a document.
 pub const MAX_SCENES: usize = 1_000;
 
-/// A whole AniCraft document: a persistent (structurally shared) tree.
+/// A whole SnipeMotion document: a persistent (structurally shared) tree.
 ///
 /// `clone()` is O(scenes + layers + symbols) pointer copies, which makes undo snapshots and
 /// render-thread hand-off cheap, and `==` costs O(changed) because shared subtrees compare by

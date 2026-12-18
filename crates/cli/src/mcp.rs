@@ -1,4 +1,4 @@
-//! `anicraft-cli mcp`: a Model Context Protocol server on stdin/stdout.
+//! `snipemotion-cli mcp`: a Model Context Protocol server on stdin/stdout.
 //!
 //! The transport is MCP's stdio transport: JSON-RPC 2.0 messages, one per line. AI assistants
 //! (any MCP client) get a handful of tools over the engine's command registry rather than one
@@ -8,15 +8,15 @@
 //! an assistant exactly as to the app.
 //!
 //! The same tools drive the desktop app live (ADR 0104): the app runs [`call_tool`] on its own
-//! session for requests from its control port, and `anicraft-cli mcp --bridge <port>` is this
+//! session for requests from its control port, and `snipemotion-cli mcp --bridge <port>` is this
 //! server with a [`Backend`] that forwards each tool call there (`crate::control`).
 //!
 //! An assistant's commands touch files inside the automation roots only (ADR 0124): the
 //! server refuses to start without `--automation-read-root` and `--automation-write-root`
 //! ([`Headless`]), and the bridge sends its roots with every call for the app to apply.
 
-use anicraft_engine::access::Roots;
-use anicraft_engine::{Session, commands};
+use snipemotion_engine::access::Roots;
+use snipemotion_engine::{Session, commands};
 use serde_json::{Value, json};
 use std::io::{BufRead, Write};
 use std::sync::Arc;
@@ -27,15 +27,15 @@ const PROTOCOLS: &[&str] = &["2025-06-18", "2025-03-26", "2024-11-05"];
 /// Longest edge of a frame picture, in pixels (keeps replies small).
 const MAX_PICTURE_EDGE: f32 = 2048.0;
 
-/// Most steps in one `anicraft_run_script` call.
+/// Most steps in one `snipemotion_run_script` call.
 const MAX_STEPS: usize = 10_000;
 
 /// The headless server's instructions (an in-process document no one sees).
-pub const INSTRUCTIONS: &str = "AniCraft is a 2D animation studio. Every edit is a command: call \
-anicraft_commands to find one (filter by words such as 'tween' or 'export'), then anicraft_run \
-with its id and params, or anicraft_run_script for several in order. Frames in params are \
-0-based. Commands act on the current scene, layer, frame and selection, which anicraft_document \
-reports. Use anicraft_render to see a frame. Edits can be undone with edit.undo. Commands that \
+pub const INSTRUCTIONS: &str = "SnipeMotion is a 2D animation studio. Every edit is a command: call \
+snipemotion_commands to find one (filter by words such as 'tween' or 'export'), then snipemotion_run \
+with its id and params, or snipemotion_run_script for several in order. Frames in params are \
+0-based. Commands act on the current scene, layer, frame and selection, which snipemotion_document \
+reports. Use snipemotion_render to see a frame. Edits can be undone with edit.undo. Commands that \
 would lose work or replace a file refuse until params include \"confirm\": true; ask the person \
 before confirming. Files can be read only inside the automation read root and written only inside the \
 automation write root the person gave this server; an error names them.";
@@ -53,7 +53,7 @@ pub fn tools() -> Value {
 fn with_folders_tool(mut tools: Value) -> Value {
     if let Value::Array(list) = &mut tools {
         let mut folders = craft_control::agents::folders_tool();
-        folders["title"] = json!("Where AniCraft opens and saves files");
+        folders["title"] = json!("Where SnipeMotion opens and saves files");
         folders["annotations"] = json!({"readOnlyHint": true, "openWorldHint": false});
         list.push(folders);
     }
@@ -64,16 +64,16 @@ fn with_folders_tool(mut tools: Value) -> Value {
 fn own_tools() -> Value {
     json!([
         {
-            "name": "anicraft_commands",
-            "title": "List AniCraft commands",
-            "description": "Lists the commands anicraft_run accepts: id, label, menu, shortcut, a summary of their params, and whether they change the document. Optionally only those whose id or label contains `filter`.",
+            "name": "snipemotion_commands",
+            "title": "List SnipeMotion commands",
+            "description": "Lists the commands snipemotion_run accepts: id, label, menu, shortcut, a summary of their params, and whether they change the document. Optionally only those whose id or label contains `filter`.",
             "inputSchema": {"type": "object", "properties": {"filter": {"type": "string", "description": "Words to look for in the id or label, e.g. \"tween\" or \"export\"."}}},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
         },
         {
-            "name": "anicraft_run",
-            "title": "Run an AniCraft command",
-            "description": "Runs one command (see anicraft_commands) with its params and returns its result, plus the document revision and current frame. Commands that would lose work or replace a file need \"confirm\": true in params.",
+            "name": "snipemotion_run",
+            "title": "Run an SnipeMotion command",
+            "description": "Runs one command (see snipemotion_commands) with its params and returns its result, plus the document revision and current frame. Commands that would lose work or replace a file need \"confirm\": true in params.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -85,8 +85,8 @@ fn own_tools() -> Value {
             "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false}
         },
         {
-            "name": "anicraft_run_script",
-            "title": "Run several AniCraft commands",
+            "name": "snipemotion_run_script",
+            "title": "Run several SnipeMotion commands",
             "description": "Runs commands in order and returns each result. Stops at the first error and says which step failed; the steps before it stay done (undo them with edit.undo).",
             "inputSchema": {
                 "type": "object",
@@ -101,14 +101,14 @@ fn own_tools() -> Value {
             "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false}
         },
         {
-            "name": "anicraft_document",
+            "name": "snipemotion_document",
             "title": "Describe the document",
             "description": "The open document: stage size and frame rate, scenes, the current scene's layers and keyframes, library symbols, and the current scene, frame, layer and selection.",
             "inputSchema": {"type": "object", "properties": {}},
             "annotations": {"readOnlyHint": true, "openWorldHint": false}
         },
         {
-            "name": "anicraft_render",
+            "name": "snipemotion_render",
             "title": "Look at a frame",
             "description": "A frame of the current scene as a PNG picture, exactly as exported. `frame` is 0-based (default: the current frame); `scale` defaults to 0.5 of the stage size.",
             "inputSchema": {
@@ -155,7 +155,7 @@ impl Host for Session {
 /// Whether a tool can change the document (the app holds these back while the person is in
 /// the middle of a drag or typing, so the two edits never share an undo step).
 pub fn tool_changes_document(name: &str) -> bool {
-    !matches!(name, "anicraft_commands" | "anicraft_document" | "anicraft_render" | FOLDERS_TOOL)
+    !matches!(name, "snipemotion_commands" | "snipemotion_document" | "snipemotion_render" | FOLDERS_TOOL)
 }
 
 /// The tool that tells an agent which folders its commands may use (craft-control's name).
@@ -168,8 +168,8 @@ pub const FOLDERS_TOOL: &str = "agent_folders";
 /// (craft-control's shape), each a path or `null`, and `read_folders` when there is more than one
 /// read root. Without roots, none.
 fn folders_answer(roots: Option<&Arc<Roots>>) -> Value {
-    let read: Vec<String> = roots.map(|r| r.read().iter().map(|p| anicraft_engine::access::display(p)).collect()).unwrap_or_default();
-    let write = roots.and_then(|r| r.write()).map(anicraft_engine::access::display);
+    let read: Vec<String> = roots.map(|r| r.read().iter().map(|p| snipemotion_engine::access::display(p)).collect()).unwrap_or_default();
+    let write = roots.and_then(|r| r.write()).map(snipemotion_engine::access::display);
     let mut answer = json!({"read_folder": read.first(), "write_folder": write});
     if read.len() > 1 {
         answer["read_folders"] = json!(read);
@@ -197,7 +197,7 @@ pub fn call_tool_in<H: Host + ?Sized>(h: &mut H, name: &str, args: &Value, roots
         crate::execute_in(roots, || h.execute(id, &params)).map_err(|e| format!("{id}: {e}"))
     };
     Ok(match name {
-        "anicraft_commands" => {
+        "snipemotion_commands" => {
             let filter = args.get("filter").and_then(Value::as_str).unwrap_or("").to_lowercase();
             let words: Vec<&str> = filter.split_whitespace().collect();
             let list: Vec<Value> = commands()
@@ -210,14 +210,14 @@ pub fn call_tool_in<H: Host + ?Sized>(h: &mut H, name: &str, args: &Value, roots
                 .collect();
             text_result(&Value::Array(list), false)
         }
-        "anicraft_run" => match run(h, args) {
+        "snipemotion_run" => match run(h, args) {
             Ok(v) => {
                 let s = h.session();
                 text_result(&json!({"result": v, "revision": s.revision, "frame": s.frame, "scene": s.scene}), false)
             }
             Err(e) => text_result(&Value::String(e), true),
         },
-        "anicraft_run_script" => {
+        "snipemotion_run_script" => {
             let steps = args.get("steps").and_then(Value::as_array).ok_or("\"steps\" must be an array")?;
             if steps.len() > MAX_STEPS {
                 return Err(format!("at most {MAX_STEPS} steps per call"));
@@ -232,9 +232,9 @@ pub fn call_tool_in<H: Host + ?Sized>(h: &mut H, name: &str, args: &Value, roots
             let s = h.session();
             text_result(&json!({"results": results, "revision": s.revision, "frame": s.frame}), false)
         }
-        "anicraft_document" => text_result(&h.session().info(), false),
+        "snipemotion_document" => text_result(&h.session().info(), false),
         FOLDERS_TOOL => text_result(&folders_answer(roots), false),
-        "anicraft_render" => {
+        "snipemotion_render" => {
             let s = h.session();
             let frame = match args.get("frame") {
                 None | Some(Value::Null) => s.frame,
@@ -252,18 +252,18 @@ pub fn call_tool_in<H: Host + ?Sized>(h: &mut H, name: &str, args: &Value, roots
             let scale = scale.min(MAX_PICTURE_EDGE / largest);
             let movie_frame = s.doc.scene_start(s.scene).saturating_add(frame);
             // A frame cut short by its allowance of work is said to be (ADR 0128).
-            let cut = anicraft_engine::left_out::LeftOut::default();
+            let cut = snipemotion_engine::left_out::LeftOut::default();
             let dl = cut.evaluate(&s.doc, movie_frame);
-            let png = anicraft_render::render(&dl, &anicraft_render::View::stage(&s.doc, scale)).and_then(|(p, _)| p.encode_png()).map_err(|e| e.to_string())?;
+            let png = snipemotion_render::render(&dl, &snipemotion_render::View::stage(&s.doc, scale)).and_then(|(p, _)| p.encode_png()).map_err(|e| e.to_string())?;
             let mut caption = format!("Frame {frame} of scene {} at {:.0}% ({}×{} stage).", s.scene, scale * 100.0, stage.width, stage.height);
             if cut.any() {
                 caption.push_str(" Not the whole frame: ");
-                caption.push_str(anicraft_engine::left_out::WARNING);
+                caption.push_str(snipemotion_engine::left_out::WARNING);
                 caption.push('.');
             }
             json!({
                 "content": [
-                    {"type": "image", "data": anicraft_doc::base64_encode(&png), "mimeType": "image/png"},
+                    {"type": "image", "data": snipemotion_doc::base64_encode(&png), "mimeType": "image/png"},
                     {"type": "text", "text": caption}
                 ],
                 "isError": false
@@ -291,7 +291,7 @@ impl Backend for Session {
     }
 }
 
-/// What `anicraft-cli mcp` serves: a session whose commands stay inside the automation roots.
+/// What `snipemotion-cli mcp` serves: a session whose commands stay inside the automation roots.
 pub struct Headless {
     pub session: Session,
     pub roots: Arc<Roots>,
@@ -330,7 +330,7 @@ pub fn handle<B: Backend + ?Sized>(s: &mut B, line: &str) -> Option<Value> {
             json!({
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": false}},
-                "serverInfo": {"name": "anicraft", "title": "AniCraft", "version": env!("CARGO_PKG_VERSION")},
+                "serverInfo": {"name": "snipemotion", "title": "SnipeMotion", "version": env!("CARGO_PKG_VERSION")},
                 "instructions": s.instructions()
             })
         }
@@ -395,13 +395,13 @@ mod tests {
         let mut s = Session::default();
         let init = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}));
         assert_eq!(init["result"]["protocolVersion"], "2025-03-26", "a version we speak is echoed");
-        assert_eq!(init["result"]["serverInfo"]["name"], "anicraft");
+        assert_eq!(init["result"]["serverInfo"]["name"], "snipemotion");
         let newer = call(&mut s, 2, "initialize", json!({"protocolVersion": "2099-01-01"}));
         assert_eq!(newer["result"]["protocolVersion"], PROTOCOLS[0], "otherwise our newest");
         assert!(handle(&mut s, r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
         assert_eq!(call(&mut s, 3, "ping", json!({}))["result"], json!({}));
         let names: Vec<String> = call(&mut s, 4, "tools/list", json!({}))["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
-        assert_eq!(names, ["anicraft_commands", "anicraft_run", "anicraft_run_script", "anicraft_document", "anicraft_render", "agent_folders"]);
+        assert_eq!(names, ["snipemotion_commands", "snipemotion_run", "snipemotion_run_script", "snipemotion_document", "snipemotion_render", "agent_folders"]);
         // Protocol errors carry JSON-RPC codes.
         assert_eq!(call(&mut s, 5, "nope", json!({}))["error"]["code"], -32601);
         assert_eq!(handle(&mut s, "{oops").unwrap()["error"]["code"], -32700);
@@ -416,33 +416,33 @@ mod tests {
         let r = crate::tests::Roots3::new("mcp");
         let mut h = Headless { session: Session::default(), roots: r.roots.clone() };
         let mut run = |command: &str, params: Value| {
-            let line = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "anicraft_run", "arguments": {"command": command, "params": params}}});
+            let line = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "snipemotion_run", "arguments": {"command": command, "params": params}}});
             handle(&mut h, &line.to_string()).unwrap()["result"].clone()
         };
         let said = |v: &Value| v["content"][0]["text"].as_str().unwrap_or_default().to_string();
         assert_eq!(run("draw.rect", json!({"x": 1, "y": 1, "w": 9, "h": 9}))["isError"], false, "commands without files run as ever");
-        let ok = run("file.save_as", json!({"path": r.path(&["out", "a.anicraft"])}));
+        let ok = run("file.save_as", json!({"path": r.path(&["out", "a.snipemotion"])}));
         assert_eq!(ok["isError"], false, "{ok}");
         for (command, params, root) in [
-            ("file.save_as", json!({"path": r.path(&["secret", "a.anicraft"])}), "write"),
-            ("file.save_as", json!({"path": r.path(&["out", "..", "secret", "a.anicraft"])}), "write"),
+            ("file.save_as", json!({"path": r.path(&["secret", "a.snipemotion"])}), "write"),
+            ("file.save_as", json!({"path": r.path(&["out", "..", "secret", "a.snipemotion"])}), "write"),
             ("file.export_png", json!({"path": r.path(&["work", "f.png"])}), "write"),
             ("file.export_png", json!({"path": "f.png"}), "write"),
             ("file.open", json!({"path": r.path(&["secret", "s.json"]), "confirm": true}), "read"),
             ("macro.run", json!({"path": r.path(&["work", "..", "secret", "s.json"])}), "read"),
-            ("file.open", json!({"path": r.path(&["out", "a.anicraft"]), "confirm": true}), "read"),
+            ("file.open", json!({"path": r.path(&["out", "a.snipemotion"]), "confirm": true}), "read"),
         ] {
             let v = run(command, params.clone());
             assert_eq!(v["isError"], true, "{command} {params}");
             let root_dir = if root == "write" { r.roots.write().unwrap().to_path_buf() } else { r.roots.read()[0].clone() };
-            assert!(said(&v).contains(&format!("automation {root} root")) && said(&v).contains(&anicraft_engine::access::display(&root_dir)), "{}", said(&v));
+            assert!(said(&v).contains(&format!("automation {root} root")) && said(&v).contains(&snipemotion_engine::access::display(&root_dir)), "{}", said(&v));
         }
-        assert!(!std::path::Path::new(&r.path(&["secret", "a.anicraft"])).exists() && !std::path::Path::new("f.png").exists());
+        assert!(!std::path::Path::new(&r.path(&["secret", "a.snipemotion"])).exists() && !std::path::Path::new("f.png").exists());
         // The ffmpeg refusal (#497) is still the first thing checked.
         let v = run("file.export_video", json!({"path": r.path(&["out", "a.mp4"]), "ffmpeg": "/bin/sh"}));
-        assert!(said(&v).contains("ANICRAFT_FFMPEG"), "{v}");
+        assert!(said(&v).contains("SNIPEMOTION_FFMPEG"), "{v}");
         // A script stops at the refused step.
-        let line = json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "anicraft_run_script", "arguments": {"steps": [
+        let line = json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "snipemotion_run_script", "arguments": {"steps": [
             {"command": "draw.rect", "params": {"x": 30, "y": 1, "w": 9, "h": 9}},
             {"command": "file.export_svg", "params": {"path": r.path(&["secret", "f.svg"])}}
         ]}}});
@@ -460,28 +460,28 @@ mod tests {
     fn mcp_refuses_a_caller_supplied_ffmpeg() {
         let mut s = Session::default();
         for r in [
-            tool(&mut s, "anicraft_run", json!({"command": "file.export_video", "params": {"path": "a.mp4", "ffmpeg": "/bin/sh"}})),
-            tool(&mut s, "anicraft_run_script", json!({"steps": [{"command": "file.export_video", "params": {"path": "a.mp4", "ffmpeg": "/bin/sh"}}]})),
+            tool(&mut s, "snipemotion_run", json!({"command": "file.export_video", "params": {"path": "a.mp4", "ffmpeg": "/bin/sh"}})),
+            tool(&mut s, "snipemotion_run_script", json!({"steps": [{"command": "file.export_video", "params": {"path": "a.mp4", "ffmpeg": "/bin/sh"}}]})),
         ] {
             assert_eq!(r["isError"], true);
-            assert!(r["content"][0]["text"].as_str().unwrap().contains("ANICRAFT_FFMPEG"), "{r}");
+            assert!(r["content"][0]["text"].as_str().unwrap().contains("SNIPEMOTION_FFMPEG"), "{r}");
         }
     }
 
     #[test]
     fn tools_drive_the_engine() {
         let mut s = Session::default();
-        let found = text(&tool(&mut s, "anicraft_commands", json!({"filter": "shape tween"})));
+        let found = text(&tool(&mut s, "snipemotion_commands", json!({"filter": "shape tween"})));
         assert!(found.as_array().unwrap().iter().any(|c| c["id"] == "timeline.create_shape_tween"), "{found}");
-        let r = tool(&mut s, "anicraft_run", json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 50, "h": 40, "fill": "#ff0000"}}));
+        let r = tool(&mut s, "snipemotion_run", json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 50, "h": 40, "fill": "#ff0000"}}));
         assert_eq!(r["isError"], false);
         assert_eq!(s.visible_elements().len(), 1);
         // A failing command is a tool result the assistant can read, not a protocol error.
-        let bad = tool(&mut s, "anicraft_run", json!({"command": "draw.rect", "params": {"x": "left"}}));
+        let bad = tool(&mut s, "snipemotion_run", json!({"command": "draw.rect", "params": {"x": "left"}}));
         assert_eq!(bad["isError"], true);
         assert!(bad["content"][0]["text"].as_str().unwrap().starts_with("draw.rect:"));
         // Scripts run in order and stop at the first failure.
-        let script = tool(&mut s, "anicraft_run_script", json!({"steps": [
+        let script = tool(&mut s, "snipemotion_run_script", json!({"steps": [
             {"command": "draw.ellipse", "params": {"x": 100, "y": 10, "w": 30, "h": 30}},
             {"command": "no.such"},
             {"command": "draw.ellipse", "params": {"x": 200, "y": 10, "w": 30, "h": 30}}
@@ -490,15 +490,15 @@ mod tests {
         assert_eq!(text(&script)["failed_step"], 2);
         assert_eq!(s.visible_elements().len(), 2, "the step before the failure stays done");
         // Confirmation tiers apply: discarding unsaved work needs "confirm".
-        assert_eq!(tool(&mut s, "anicraft_run", json!({"command": "file.new"}))["isError"], true);
-        let doc = text(&tool(&mut s, "anicraft_document", json!({})));
+        assert_eq!(tool(&mut s, "snipemotion_run", json!({"command": "file.new"}))["isError"], true);
+        let doc = text(&tool(&mut s, "snipemotion_document", json!({})));
         assert_eq!(doc["stage"]["width"], s.doc.stage.width);
     }
 
     #[test]
     fn render_returns_a_png_picture() {
-        let mut s = Session::new(anicraft_doc::sample::demo());
-        let r = tool(&mut s, "anicraft_render", json!({"frame": 3, "scale": 0.25}));
+        let mut s = Session::new(snipemotion_doc::sample::demo());
+        let r = tool(&mut s, "snipemotion_render", json!({"frame": 3, "scale": 0.25}));
         assert_eq!(r["isError"], false);
         assert_eq!(r["content"].as_array().unwrap().len(), 2);
         assert_eq!(r["content"][1]["type"], "text");
@@ -506,11 +506,11 @@ mod tests {
         assert_eq!(r["content"][0]["type"], "image");
         assert_eq!(r["content"][0]["mimeType"], "image/png");
         assert!(r["content"][0]["data"].as_str().unwrap().starts_with("iVBORw0KGgo"), "base64 of the PNG signature");
-        let png = anicraft_doc::base64_decode(r["content"][0]["data"].as_str().unwrap()).unwrap();
-        let pixels = anicraft_doc::decode_png(&png).unwrap();
+        let png = snipemotion_doc::base64_decode(r["content"][0]["data"].as_str().unwrap()).unwrap();
+        let pixels = snipemotion_doc::decode_png(&png).unwrap();
         assert_eq!((pixels.width, pixels.height), (320, 180));
-        assert_eq!(tool(&mut s, "anicraft_render", json!({"frame": 1_000_000}))["isError"], true);
-        assert_eq!(call(&mut s, 7, "tools/call", json!({"name": "anicraft_render", "arguments": {"scale": -1}}))["error"]["code"], -32602);
+        assert_eq!(tool(&mut s, "snipemotion_render", json!({"frame": 1_000_000}))["isError"], true);
+        assert_eq!(call(&mut s, 7, "tools/call", json!({"name": "snipemotion_render", "arguments": {"scale": -1}}))["error"]["code"], -32602);
     }
 
     #[test]

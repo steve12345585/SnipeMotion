@@ -1,6 +1,6 @@
-//! Remote control (ADR 0104, `docs/control-protocol.md`): `anicraft --control <port>` opens a
-//! control port on this computer, and an assistant (through `anicraft-cli mcp --bridge`) edits
-//! the open document live. The port, its threads and the tools are `anicraft_cli::control`'s;
+//! Remote control (ADR 0104, `docs/control-protocol.md`): `snipemotion --control <port>` opens a
+//! control port on this computer, and an assistant (through `snipemotion-cli mcp --bridge`) edits
+//! the open document live. The port, its threads and the tools are `snipemotion_cli::control`'s;
 //! this module runs each call on the window's session at the start of a frame, writes the
 //! run's token to `control.json` in the settings folder, and removes it on exit.
 //!
@@ -10,8 +10,8 @@
 
 use crate::app::{App, Drag};
 use crate::platform;
-use anicraft_cli::{control, mcp};
-use anicraft_engine::Session;
+use snipemotion_cli::{control, mcp};
+use snipemotion_engine::Session;
 use serde_json::Value;
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -62,7 +62,7 @@ fn start_at(app: &mut App, ctx: &egui::Context, port: u16, file: Option<PathBuf>
     let server = match control::listen(port, token.clone(), Arc::new(move || wake_ctx.request_repaint())) {
         Ok(s) => s,
         Err(e) => {
-            app.status_err(tr!("Remote control is off: port {port} is in use or not allowed ({reason}). Is another AniCraft already open with remote control?", port = port, reason = e));
+            app.status_err(tr!("Remote control is off: port {port} is in use or not allowed ({reason}). Is another SnipeMotion already open with remote control?", port = port, reason = e));
             return;
         }
     };
@@ -71,8 +71,8 @@ fn start_at(app: &mut App, ctx: &egui::Context, port: u16, file: Option<PathBuf>
         platform::write_private_file(path, contents.to_json().to_string().as_bytes())
     });
     if let Some(Err(e)) = &written {
-        // The port works with ANICRAFT_CONTROL_TOKEN; without the file a bridge can't find it.
-        app.status_err(tr!("Remote control is on, but its token could not be saved ({reason}); set ANICRAFT_CONTROL_TOKEN for the assistant.", reason = e));
+        // The port works with SNIPEMOTION_CONTROL_TOKEN; without the file a bridge can't find it.
+        app.status_err(tr!("Remote control is on, but its token could not be saved ({reason}); set SNIPEMOTION_CONTROL_TOKEN for the assistant.", reason = e));
     }
     let file = if matches!(written, Some(Ok(()))) { file } else { None };
     app.remote = Some(Remote { port: Some(Port { server, token, file }), agents: None, waiting: VecDeque::new() });
@@ -151,7 +151,7 @@ pub fn finish(app: &mut App) {
     let Some(mut r) = app.remote.take() else { return };
     for req in r.waiting.drain(..) {
         // i18n-exempt: the protocol's English, read by the assistant (as MCP)
-        req.refuse("AniCraft is closing");
+        req.refuse("SnipeMotion is closing");
     }
     // Dropping the agents link stops its server and removes its connection file.
     r.agents = None;
@@ -183,7 +183,7 @@ impl mcp::Host for Live<'_> {
         }
         // The window's own follow-up (its settings, Open Recent) is not the assistant's file
         // access: the automation roots apply to the command above only (ADR 0124).
-        anicraft_engine::access::unconfined(|| self.0.announce(id, &v, selected));
+        snipemotion_engine::access::unconfined(|| self.0.announce(id, &v, selected));
         Ok(v)
     }
 }
@@ -198,18 +198,18 @@ mod tests {
     /// window's document, and closing removes the file and frees the port.
     #[test]
     fn an_edit_through_the_port_lands_in_the_window_and_closing_cleans_up() {
-        let dir = std::env::temp_dir().join(format!("anicraft-remote-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-remote-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let file = dir.join("control.json");
         // A file left by a run that crashed is replaced, not written through.
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&file, "stale").unwrap();
         let ctx = egui::Context::default();
-        let mut app = crate::app::App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = crate::app::App::with_context(&ctx, snipemotion_engine::Session::default(), Some(PathBuf::from("unused.png")));
         assert_eq!(super::port(&app), None);
         super::start_at(&mut app, &ctx, 0, Some(file.clone()));
         let port = super::port(&app).expect("the port is open");
-        let written = anicraft_cli::control::ControlFile::parse(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        let written = snipemotion_cli::control::ControlFile::parse(&std::fs::read_to_string(&file).unwrap()).unwrap();
         assert_eq!((written.port, written.token.len(), written.pid), (port, 64, std::process::id()));
         #[cfg(unix)]
         {
@@ -217,17 +217,17 @@ mod tests {
             assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600, "only the owner reads the token");
         }
         // A second window asking for the same port says so and stays without one.
-        let mut other = crate::app::App::with_context(&ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut other = crate::app::App::with_context(&ctx, snipemotion_engine::Session::default(), Some(PathBuf::from("unused.png")));
         super::start_at(&mut other, &ctx, port, None);
         assert!(super::port(&other).is_none() && other.status.as_ref().is_some_and(|s| s.error));
 
         let before = app.s.revision;
         let token_file = file.clone();
         let client = std::thread::spawn(move || {
-            let addr = anicraft_cli::control::parse_bridge_target(&port.to_string()).unwrap();
-            let mut bridge = anicraft_cli::control::Bridge::with_token_file(addr, Some(token_file));
-            let read = bridge.call_tool("anicraft_document", &serde_json::json!({}));
-            let edit = bridge.call_tool("anicraft_run", &serde_json::json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 40, "h": 30}}));
+            let addr = snipemotion_cli::control::parse_bridge_target(&port.to_string()).unwrap();
+            let mut bridge = snipemotion_cli::control::Bridge::with_token_file(addr, Some(token_file));
+            let read = bridge.call_tool("snipemotion_document", &serde_json::json!({}));
+            let edit = bridge.call_tool("snipemotion_run", &serde_json::json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 40, "h": 30}}));
             (read.is_ok(), edit)
         });
         while !client.is_finished() {
@@ -256,8 +256,8 @@ mod tests {
     /// the shell); they must agree, or the bridge looks in the wrong place.
     #[test]
     fn the_bridge_looks_for_the_token_in_the_settings_folder() {
-        assert_eq!(anicraft_cli::control::settings_dir(), platform::config_dir());
-        assert_eq!(anicraft_cli::control::control_file(), platform::config_dir().map(|d| d.join("control.json")));
+        assert_eq!(snipemotion_cli::control::settings_dir(), platform::config_dir());
+        assert_eq!(snipemotion_cli::control::control_file(), platform::config_dir().map(|d| d.join("control.json")));
     }
 
     // ----- agents in the open window (the ArtCraft Launcher's switch) -----
@@ -269,7 +269,7 @@ mod tests {
 
     /// A fresh, empty folder for one test.
     fn folder(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("anicraft-agents-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-agents-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -277,7 +277,7 @@ mod tests {
 
     /// A window following `switch`, with its settings folder and agent folder in `dir`.
     fn window(ctx: &egui::Context, dir: &Path, switch: AgentSwitch) -> crate::app::App {
-        let mut app = crate::app::App::with_context(ctx, anicraft_engine::Session::default(), Some(PathBuf::from("unused.png")));
+        let mut app = crate::app::App::with_context(ctx, snipemotion_engine::Session::default(), Some(PathBuf::from("unused.png")));
         let agents = crate::agents::Agents::new(Some(dir.to_path_buf()), switch, AgentSettings::default()).with_default_folder(Some(dir.join("Agents")));
         app.remote = Some(super::Remote { port: None, agents: Some(agents), waiting: std::collections::VecDeque::new() });
         app
@@ -302,13 +302,13 @@ mod tests {
 
     /// The CLI's live client for the window with its settings in `dir`; `allowed` is the
     /// launcher's switch as the CLI reads it.
-    fn live(dir: &Path, allowed: bool, roots: Option<&Path>) -> anicraft_cli::agents::LiveBackend {
+    fn live(dir: &Path, allowed: bool, roots: Option<&Path>) -> snipemotion_cli::agents::LiveBackend {
         let consent = move |_: &Path| Consent::new(allowed, AgentSettings::default());
         let read = roots.map(|r| vec![r.to_path_buf()]).unwrap_or_default();
         let when_closed = Some(craft_control::agents::WhenAppClosed::Error);
-        let mut cfg = anicraft_cli::agents::config(dir.to_path_buf(), consent, when_closed, read, roots.map(Path::to_path_buf));
+        let mut cfg = snipemotion_cli::agents::config(dir.to_path_buf(), consent, when_closed, read, roots.map(Path::to_path_buf));
         cfg.default_folder = Some(dir.join("Agents"));
-        anicraft_cli::agents::LiveBackend::new(cfg)
+        snipemotion_cli::agents::LiveBackend::new(cfg)
     }
 
     /// Runs `client` on its own thread while the window draws frames, and returns its result.
@@ -331,7 +331,7 @@ mod tests {
     /// file; closing it removes the file.
     #[test]
     fn the_window_serves_agents_only_while_the_launcher_switch_names_it() {
-        use anicraft_cli::mcp::Backend;
+        use snipemotion_cli::mcp::Backend;
         let ctx = egui::Context::default();
         let dir = folder("switch");
         let mut off = window(&ctx, &dir, AgentSwitch::fixed(true, false));
@@ -344,7 +344,7 @@ mod tests {
         let (cli_dir, cli_roots) = (dir.clone(), roots.clone());
         let edit = while_drawing(&mut off, &ctx, move || {
             let args = json!({"command": "draw.rect", "params": {"x": 1, "y": 1, "w": 9, "h": 9}});
-            live(&cli_dir, false, Some(&cli_roots)).call("anicraft_run", &args)
+            live(&cli_dir, false, Some(&cli_roots)).call("snipemotion_run", &args)
         });
         assert_eq!(edit.as_ref().map(|r| r["isError"].clone()), Ok(json!(false)), "{edit:?}");
         assert_eq!(off.s.revision, before, "an agent's edit reached the window with the switch off");
@@ -363,7 +363,7 @@ mod tests {
     /// refused before anything runs.
     #[test]
     fn an_agent_edits_the_window_with_its_token_only_and_inside_its_folders() {
-        use anicraft_cli::mcp::Backend;
+        use snipemotion_cli::mcp::Backend;
         let ctx = egui::Context::default();
         let dir = folder("token");
         let (inside, outside) = (dir.join("Agents"), dir.join("elsewhere"));
@@ -374,7 +374,7 @@ mod tests {
         assert!(std::fs::read_to_string(dir.join(TOKEN_FILE)).is_ok_and(|t| !t.trim().is_empty()));
         let before = app.s.revision;
 
-        let (cli_dir, save_in, save_out) = (dir.clone(), inside.join("a.anicraft"), outside.join("a.anicraft"));
+        let (cli_dir, save_in, save_out) = (dir.clone(), inside.join("a.snipemotion"), outside.join("a.snipemotion"));
         let (calls, stranger) = while_drawing(&mut app, &ctx, move || {
             let addr: std::net::SocketAddr = format!("127.0.0.1:{}", connection.port).parse().unwrap();
             let stranger = craft_automation::client::ControlClient::connect_challenged(addr, &"0".repeat(64)).is_err();
@@ -382,9 +382,9 @@ mod tests {
             let mut run = |name: &str, args: Value| cli.call(name, &args).unwrap_or_else(|e| json!({"protocol error": e}));
             let save = |path: &PathBuf| json!({"command": "file.save_as", "params": {"path": path, "confirm": true}});
             let calls = [
-                run("anicraft_run", json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 40, "h": 30}})),
-                run("anicraft_run", save(&save_out)),
-                run("anicraft_run", save(&save_in)),
+                run("snipemotion_run", json!({"command": "draw.rect", "params": {"x": 10, "y": 10, "w": 40, "h": 30}})),
+                run("snipemotion_run", save(&save_out)),
+                run("snipemotion_run", save(&save_in)),
                 run("agent_folders", json!({})),
             ];
             (calls, stranger)
@@ -395,13 +395,13 @@ mod tests {
         assert!(app.s.revision > before && app.s.history().undo_len() >= 1, "the edit is in the window's document and undoes");
         assert_eq!(outside_save["isError"], true, "saved outside the agent folder: {outside_save}");
         assert!(said(&outside_save).contains("automation write root"), "{outside_save}");
-        assert!(!outside.join("a.anicraft").exists(), "a file landed outside the agent folder");
+        assert!(!outside.join("a.snipemotion").exists(), "a file landed outside the agent folder");
         assert_eq!(inside_save["isError"], false, "{inside_save}");
-        assert!(inside.join("a.anicraft").exists());
+        assert!(inside.join("a.snipemotion").exists());
         let answer: Value = serde_json::from_str(&said(&folders)).unwrap_or_default();
         assert!(answer["write_folder"].as_str().is_some_and(|f| Path::new(f).ends_with("Agents")), "{folders}");
         // The person's own work in the window is not limited.
-        assert!(app.s.execute("file.save_as", &json!({"path": outside.join("mine.anicraft"), "confirm": true})).is_ok());
+        assert!(app.s.execute("file.save_as", &json!({"path": outside.join("mine.snipemotion"), "confirm": true})).is_ok());
         super::finish(&mut app);
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -410,7 +410,7 @@ mod tests {
     /// refused unrun; a control port's call queued with it still runs.
     #[test]
     fn queued_agent_calls_do_not_run_once_the_switch_turns_off() {
-        use anicraft_cli::control::{Reply, Request};
+        use snipemotion_cli::control::{Reply, Request};
         let ctx = egui::Context::default();
         let dir = folder("queued");
         let mut app = window(&ctx, &dir, AgentSwitch::fixed(true, false));
@@ -420,9 +420,9 @@ mod tests {
                 let _ = tx.send(result);
             });
             let args = json!({"command": "draw.rect", "params": {"x": 1, "y": 1, "w": 9, "h": 9}});
-            let roots = std::sync::Arc::new(anicraft_engine::access::Roots::none());
+            let roots = std::sync::Arc::new(snipemotion_engine::access::Roots::none());
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-            let req = Request::new("anicraft_run".into(), args, roots, deadline, reply);
+            let req = Request::new("snipemotion_run".into(), args, roots, deadline, reply);
             (if agent { req.from_agent() } else { req }, rx)
         };
         let ((agent, agent_answer), (port, port_answer)) = (call(true), call(false));

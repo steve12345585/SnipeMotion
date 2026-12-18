@@ -10,7 +10,7 @@ use egui::{Rect, vec2};
 fn app(pseudo: bool) -> (App, egui::Context) {
     let ctx = egui::Context::default();
     ctx.enable_accesskit();
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let session = snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo());
     let mut app = App::with_context(&ctx, session, Some(std::path::PathBuf::from("unused.png")));
     if pseudo {
         app.prefs.language = crate::i18n::PSEUDO.into();

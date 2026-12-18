@@ -78,7 +78,7 @@ pub const THUMB_H: u32 = 135;
 
 /// The document's first frame as a small PNG that fits [`THUMB_W`] × [`THUMB_H`] (the start
 /// screen's picture of a recent file), rendered by the CPU oracle.
-pub fn thumbnail_png(doc: &anicraft_doc::Document) -> Result<Vec<u8>> {
+pub fn thumbnail_png(doc: &snipemotion_doc::Document) -> Result<Vec<u8>> {
     let (w, h) = (doc.stage.width.max(1) as f32, doc.stage.height.max(1) as f32);
     let scale = (THUMB_W as f32 / w).min(THUMB_H as f32 / h).min(1.0);
     crate::cmds_file::render_png(doc, 0, scale)
@@ -292,16 +292,16 @@ mod tests {
     fn most_recent_first_ten_at_most_never_twice() {
         let mut r = RecentFiles::default();
         for i in 0..14 {
-            assert!(r.add(Path::new(&format!("f{i}.anicraft"))));
+            assert!(r.add(Path::new(&format!("f{i}.snipemotion"))));
         }
         assert_eq!(r.len(), MAX_RECENT);
-        assert_eq!(paths(&r).first().map(String::as_str), Some("f13.anicraft"));
-        assert_eq!(paths(&r).last().map(String::as_str), Some("f4.anicraft"), "the oldest drop off");
+        assert_eq!(paths(&r).first().map(String::as_str), Some("f13.snipemotion"));
+        assert_eq!(paths(&r).last().map(String::as_str), Some("f4.snipemotion"), "the oldest drop off");
         // Opening one again moves it to the top, without a second entry.
-        assert!(r.add(Path::new("f8.anicraft")));
-        assert_eq!(paths(&r)[..2], ["f8.anicraft", "f13.anicraft"]);
+        assert!(r.add(Path::new("f8.snipemotion")));
+        assert_eq!(paths(&r)[..2], ["f8.snipemotion", "f13.snipemotion"]);
         assert_eq!(r.len(), MAX_RECENT);
-        assert!(!r.add(Path::new("f8.anicraft")), "already the most recent");
+        assert!(!r.add(Path::new("f8.snipemotion")), "already the most recent");
         assert!(!r.add(Path::new("")), "no empty paths");
     }
 
@@ -353,8 +353,8 @@ mod tests {
 
     #[test]
     fn only_windows_treats_backslash_as_a_path_separator() {
-        let literal = Path::new(r"shots\opening.anicraft");
-        let nested = Path::new("shots/opening.anicraft");
+        let literal = Path::new(r"shots\opening.snipemotion");
+        let nested = Path::new("shots/opening.snipemotion");
         let mut recent = RecentFiles::default();
         recent.add(literal);
         recent.add(nested);
@@ -364,15 +364,15 @@ mod tests {
 
     #[test]
     fn thumbnail_keys_are_stable_and_distinct() {
-        assert_eq!(thumb_key(Path::new("a/b.anicraft")), thumb_key(Path::new("a/b.anicraft")));
-        assert_ne!(thumb_key(Path::new("a/b.anicraft")), thumb_key(Path::new("a/c.anicraft")));
+        assert_eq!(thumb_key(Path::new("a/b.snipemotion")), thumb_key(Path::new("a/b.snipemotion")));
+        assert_ne!(thumb_key(Path::new("a/b.snipemotion")), thumb_key(Path::new("a/c.snipemotion")));
         assert_eq!(thumb_key(Path::new("x")).len(), 16);
     }
 
     #[test]
     fn thumbnails_fit_the_start_screen() {
         let t = std::time::Instant::now();
-        let png = thumbnail_png(&anicraft_doc::sample::demo()).unwrap();
+        let png = thumbnail_png(&snipemotion_doc::sample::demo()).unwrap();
         eprintln!("thumbnail of the sample: {:.2} ms, {} bytes", t.elapsed().as_secs_f64() * 1000.0, png.len());
         let img = image_size(&png);
         assert!(img.0 <= THUMB_W && img.1 <= THUMB_H && img.0 > 0 && img.1 > 0, "{img:?}");

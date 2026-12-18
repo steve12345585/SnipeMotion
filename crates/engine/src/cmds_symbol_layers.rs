@@ -17,8 +17,8 @@
 use crate::cmds_timeline::layer_targets;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, MAX_FRAME, Result, Session};
-use anicraft_geom::Affine;
-use anicraft_doc::{ColorEffect, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, LibraryEntry, LibraryItem, LoopMode, Symbol, SymbolId, SymbolKind, Timeline};
+use snipemotion_geom::Affine;
+use snipemotion_doc::{ColorEffect, Element, ElementId, ElementKind, Keyframe, Layer, LayerId, LayerKind, LibraryEntry, LibraryItem, LoopMode, Symbol, SymbolId, SymbolKind, Timeline};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -88,7 +88,7 @@ fn break_apart_to_layers(s: &mut Session, _: &Value) -> Result<Value> {
     if !filters.is_empty() {
         left_out.push("filters");
     }
-    if *blend != anicraft_doc::BlendMode::Normal {
+    if *blend != snipemotion_doc::BlendMode::Normal {
         left_out.push("blend mode");
     }
     let (place, colour, parent) = (inst.transform, inst.color, layer.parent);
@@ -97,11 +97,11 @@ fn break_apart_to_layers(s: &mut Session, _: &Value) -> Result<Value> {
     // where the instance puts them, exact on their keys and close between them.
     let [a, b, c, d, tx, ty] = place.m;
     let even = b == 0.0 && c == 0.0 && a > 0.0 && (a - d).abs() <= 1e-6 * a;
-    check_explicit_path_placement(&sym.timeline, even, a, anicraft_geom::Vec2::new(tx, ty))?;
+    check_explicit_path_placement(&sym.timeline, even, a, snipemotion_geom::Vec2::new(tx, ty))?;
     let mut rekeyed = false;
     // A copy with ids of its own, placed as the instance placed the symbol.
     let mut next = || s.doc.alloc_id();
-    let copy = anicraft_doc::library::fresh_ids(&sym.timeline, &mut next);
+    let copy = snipemotion_doc::library::fresh_ids(&sym.timeline, &mut next);
     let folder = LayerId(s.doc.alloc_id());
     let mut made: Vec<Arc<Layer>> = Vec::with_capacity(copy.layers.len() + 1);
     let mut head = Layer::new(folder, sym.name.clone());
@@ -120,7 +120,7 @@ fn break_apart_to_layers(s: &mut Session, _: &Value) -> Result<Value> {
                 let e = Arc::make_mut(e);
                 if Some(i) == target
                     && let Some(m) = &mut k.motion
-                    && !(even && m.place_scaled(a, anicraft_geom::Vec2::new(tx, ty)))
+                    && !(even && m.place_scaled(a, snipemotion_geom::Vec2::new(tx, ty)))
                 {
                     rekeyed |= m.path.is_some() || m.tracks.iter().any(|t| t.property.is_transform());
                     m.place(e, &place);
@@ -155,7 +155,7 @@ fn break_apart_to_layers(s: &mut Session, _: &Value) -> Result<Value> {
 
 /// Explicit path timing is distance-based. Rekeying a transformed path does not
 /// preserve that distance or the handedness of a turn. Refuse before allocating IDs.
-fn check_explicit_path_placement(timeline: &anicraft_doc::Timeline, even: bool, scale: f32, delta: anicraft_geom::Vec2) -> Result<()> {
+fn check_explicit_path_placement(timeline: &snipemotion_doc::Timeline, even: bool, scale: f32, delta: snipemotion_geom::Vec2) -> Result<()> {
     for k in timeline.layers.iter().flat_map(|l| &l.keyframes) {
         if let Some(motion) = &k.motion
             && motion.has_extended_path_options()
@@ -232,7 +232,7 @@ fn layers_to_symbol(s: &mut Session, p: &Value) -> Result<Value> {
         name: String::new(),
         transform: Affine::IDENTITY,
         color: ColorEffect::default(),
-        kind: ElementKind::Symbol { symbol: sym_id, loop_mode: LoopMode::Loop, first_frame: 0, blend: anicraft_doc::BlendMode::Normal, filters: Vec::new(), events: Vec::new(), pivot: None },
+        kind: ElementKind::Symbol { symbol: sym_id, loop_mode: LoopMode::Loop, first_frame: 0, blend: snipemotion_doc::BlendMode::Normal, filters: Vec::new(), events: Vec::new(), pivot: None },
     })];
     holder.keyframes = vec![Arc::new(k)];
     tl.layers.insert(top.min(tl.layers.len()), Arc::new(holder));

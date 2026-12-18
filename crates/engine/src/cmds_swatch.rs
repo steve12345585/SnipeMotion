@@ -11,8 +11,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::swatch::{MAX_PALETTE_BYTES, clean_name, default_set, parse_gpl};
-use anicraft_doc::{GradientStop, MAX_SWATCHES, Rgba, Spread, Swatch, SwatchPaint};
+use snipemotion_doc::swatch::{MAX_PALETTE_BYTES, clean_name, default_set, parse_gpl};
+use snipemotion_doc::{GradientStop, MAX_SWATCHES, Rgba, Spread, Swatch, SwatchPaint};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -236,13 +236,13 @@ fn reset(s: &mut Session, _: &Value) -> Result<Value> {
     Ok(json!({"count": s.doc.swatches.len()}))
 }
 
-/// The JSON swatch file: `{"format": "anicraft-swatches", "version": 1, "swatches": [..]}`.
+/// The JSON swatch file: `{"format": "snipemotion-swatches", "version": 1, "swatches": [..]}`.
 pub fn file_json(swatches: &[Swatch]) -> String {
     let v = json!({"format": FORMAT, "version": 1, "swatches": swatches.iter().map(swatch_json).collect::<Vec<_>>()});
     serde_json::to_string_pretty(&v).unwrap_or_default()
 }
 
-const FORMAT: &str = "anicraft-swatches";
+const FORMAT: &str = "snipemotion-swatches";
 
 /// The swatches in a swatch file (JSON) or a GIMP palette, told apart by their content.
 pub fn parse_file(text: &str) -> Result<Vec<Swatch>> {

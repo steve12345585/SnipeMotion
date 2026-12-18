@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Check the macOS release artifacts exactly as users download them:
 #
-#   $DIST/anicraft-<version>-macos-<arch>.dmg       signed, notarized, ticket stapled
-#   $DIST/anicraft-cli-<version>-macos-<arch>.zip   unpacked here; the binary inside must be
+#   $DIST/snipemotion-<version>-macos-<arch>.dmg       signed, notarized, ticket stapled
+#   $DIST/snipemotion-cli-<version>-macos-<arch>.zip   unpacked here; the binary inside must be
 #                                                    Developer ID signed with the hardened runtime,
 #                                                    timestamped and notarized
 #
@@ -37,8 +37,8 @@ case "$ARCH" in
   *) echo "unknown --arch $ARCH" >&2; exit 2 ;;
 esac
 
-DMG="$DIST/anicraft-$VERSION-macos-$ARCH.dmg"
-CLI_ZIP="$DIST/anicraft-cli-$VERSION-macos-$ARCH.zip"
+DMG="$DIST/snipemotion-$VERSION-macos-$ARCH.dmg"
+CLI_ZIP="$DIST/snipemotion-cli-$VERSION-macos-$ARCH.zip"
 IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 STRICT=0
 if [[ "$IDENTITY" != "-" ]] && [[ -n "${APPLE_ID:-}" ]] && [[ -n "${APPLE_PASSWORD:-}" ]] && [[ -n "${APPLE_TEAM_ID:-}" ]]; then
@@ -88,7 +88,7 @@ for f in "$DMG" "$CLI_ZIP"; do
   fi
 done
 
-WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/anicraft-verify.XXXXXX")"
+WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/snipemotion-verify.XXXXXX")"
 MOUNTED_DMG=0
 cleanup() {
   if [[ "$MOUNTED_DMG" = 1 ]]; then
@@ -101,16 +101,16 @@ trap cleanup EXIT
 # ---- CLI zip -----------------------------------------------------------------------------------
 echo "==> $(basename "$CLI_ZIP")"
 ditto -x -k "$CLI_ZIP" "$WORK/cli"
-CLI="$WORK/cli/anicraft-cli-$VERSION-macos-$ARCH/anicraft-cli"
+CLI="$WORK/cli/snipemotion-cli-$VERSION-macos-$ARCH/snipemotion-cli"
 if [[ ! -x "$CLI" ]]; then
-  echo "error: $(basename "$CLI_ZIP") has no executable anicraft-cli-$VERSION-macos-$ARCH/anicraft-cli" >&2
+  echo "error: $(basename "$CLI_ZIP") has no executable snipemotion-cli-$VERSION-macos-$ARCH/snipemotion-cli" >&2
   exit 1
 fi
 
 have_archs="$(lipo -archs "$CLI" | tr ' ' '\n' | awk 'NF' | sort | paste -sd ' ' -)"
 want_archs="$(printf '%s\n' "$WANT_ARCHS" | tr ' ' '\n' | awk 'NF' | sort | paste -sd ' ' -)"
 if [[ "$have_archs" != "$want_archs" ]]; then
-  echo "error: anicraft-cli architectures mismatch (want: $want_archs, has: $have_archs)" >&2
+  echo "error: snipemotion-cli architectures mismatch (want: $want_archs, has: $have_archs)" >&2
   exit 1
 fi
 
@@ -120,22 +120,22 @@ details="$(codesign -d --verbose=2 "$CLI" 2>&1)"
 printf '%s\n' "$details" | grep -E '^(Identifier|Format|CodeDirectory|Authority|Timestamp|TeamIdentifier)[= ]' || true
 
 printf '%s\n' "$details" | grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' \
-  || fail "anicraft-cli is not signed with the hardened runtime"
+  || fail "snipemotion-cli is not signed with the hardened runtime"
 printf '%s\n' "$details" | grep -q '^Authority=Developer ID Application:' \
-  || fail "anicraft-cli is not signed with a Developer ID Application identity"
+  || fail "snipemotion-cli is not signed with a Developer ID Application identity"
 printf '%s\n' "$details" | grep -q '^Timestamp=' \
-  || fail "anicraft-cli signature has no secure timestamp"
+  || fail "snipemotion-cli signature has no secure timestamp"
 if [[ -n "${APPLE_TEAM_ID:-}" ]]; then
   printf '%s\n' "$details" | grep -qx "TeamIdentifier=$APPLE_TEAM_ID" \
-    || fail "anicraft-cli is signed by a different team"
+    || fail "snipemotion-cli is signed by a different team"
 fi
 if gk="$(assess --assess --type install -vv "$CLI")"; then
   printf '%s\n' "$gk"
   printf '%s\n' "$gk" | grep -q 'source=Notarized Developer ID' \
-    || fail "Gatekeeper accepts anicraft-cli but not as notarized"
+    || fail "Gatekeeper accepts snipemotion-cli but not as notarized"
 else
   printf '%s\n' "$gk"
-  fail "Gatekeeper rejects anicraft-cli (not notarized?)"
+  fail "Gatekeeper rejects snipemotion-cli (not notarized?)"
 fi
 HOST_ARCH="$(uname -m)"
 if [[ "$ARCH" = universal || ( "$ARCH" = aarch64 && "$HOST_ARCH" = arm64 ) || ( "$ARCH" = x86_64 && "$HOST_ARCH" = x86_64 ) ]]; then
@@ -143,7 +143,7 @@ if [[ "$ARCH" = universal || ( "$ARCH" = aarch64 && "$HOST_ARCH" = arm64 ) || ( 
 elif [[ "$ARCH" = x86_64 ]] && arch -x86_64 /usr/bin/true 2>/dev/null; then
   arch -x86_64 "$CLI" --version
 else
-  warn "macOS: skipped anicraft-cli --version (cannot execute $ARCH binary on $HOST_ARCH host without Rosetta)"
+  warn "macOS: skipped snipemotion-cli --version (cannot execute $ARCH binary on $HOST_ARCH host without Rosetta)"
 fi
 
 # ---- DMG ---------------------------------------------------------------------------------------

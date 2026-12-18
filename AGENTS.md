@@ -21,15 +21,15 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## Changing code
 
 8. A PR SHOULD cover one issue and change nothing the fix does not need, except refactors; open an issue for other bugs you find. Moving code and changing behaviour SHOULD be separate PRs, so a move reviews as a move.
-9. Reusable parsers, codecs, protocols and widgets SHOULD live in storytold/craft-libs: extend it instead of adding an app copy. A move is its own PR that keeps behaviour, limits, attribution and tests; app-specific policy stays in the app. An app SHOULD NOT depend on another app's crates.
-10. Git dependencies SHOULD come only from storytold, with all storytold/craft-libs crates at one `rev` that is merged on storytold/craft-libs `main`; a `rev` move is its own PR.
+9. Reusable parsers, codecs, protocols and widgets SHOULD live in steve12345585/snipe-libs: extend it instead of adding an app copy. A move is its own PR that keeps behaviour, limits, attribution and tests; app-specific policy stays in the app. An app SHOULD NOT depend on another app's crates.
+10. Git dependencies SHOULD come only from storytold, with all steve12345585/snipe-libs crates at one `rev` that is merged on steve12345585/snipe-libs `main`; a `rev` move is its own PR.
 11. Apps SHOULD be Rust only: no handwritten JavaScript or TypeScript, Tauri, Electron or webview.
 12. Calendar dates SHOULD use `chrono`; code SHOULD NOT hand-roll calendar or UTC math.
 13. Fix the code a lint reports; you SHOULD NOT silence it with an `allow` attribute or a lint-config edit. Non-test code SHOULD NOT panic; `unsafe`, with its `allow(unsafe_code)`, belongs only in modules `## This repository` names, each block with a `// SAFETY:` comment.
 14. Panels SHOULD change engine state only through registered commands, so the automation interface can do everything a panel does. Colours, sizes and fonts SHOULD come from theme tokens, so every theme applies. Every feature SHOULD also work without the GUI, through the automation interface.
 15. You SHOULD NOT present unsupported, partial or placeholder behaviour as success: tell the user, in the GUI and in CLI and automation results.
-16. User-facing text SHOULD go through the translation system with English as the key. Feature PRs SHOULD add English only; translations are added in storytold/craft-i18n. A missing translation shows in English and SHOULD NOT block a PR or release.
-17. Workflows SHOULD call storytold/craft-common-actions. A feature or fix PR SHOULD NOT change `.github/workflows/`; a CI change goes in its own PR, for its own review.
+16. User-facing text SHOULD go through the translation system with English as the key. Feature PRs SHOULD add English only; translations are added in steve12345585/Snipe-i18n. A missing translation shows in English and SHOULD NOT block a PR or release.
+17. Workflows SHOULD call steve12345585/snipe-common-actions. A feature or fix PR SHOULD NOT change `.github/workflows/`; a CI change goes in its own PR, for its own review.
 18. Agent entry points (`<app>-cli mcp`) MUST refuse to start without `--automation-read-root` and `--automation-write-root` and refuse file access outside them.
 19. An append-only progress log SHOULD get a new fragment file per change, at the path `## This repository` names, instead of editing the log, so parallel PRs don't conflict.
 20. You MUST keep secrets and personal details, except credits a person consented to, out of code, logs, fixtures and requests. You MUST report a vulnerability through the repository's private security advisory, never in public.
@@ -40,7 +40,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 
 23. You MUST NOT copy another product's code, assets or wording, and MUST NOT read GPL, LGPL or AGPL source. An agent that operates a proprietary app MUST only write a behaviour specification; an agent that writes code MUST NOT operate that app or read its install. Before learning from another product or adding an asset or fixture: read standards/clean-room.md.
 24. Every asset and fixture MUST be our own work or allowed by the clean-room standard, with its provenance recorded in the same change.
-25. Font files SHOULD go in storytold/craft-fonts, not other repositories. Before adding or embedding a font, read standards/licences.md.
+25. Font files SHOULD go in steve12345585/snipe-fonts, not other repositories. Before adding or embedding a font, read standards/licences.md.
 26. A new dependency's licence MUST be on standards/licences.md; one not on it needs a merged RFC first, so leave the dependency out until then.
 
 ## Tests
@@ -63,9 +63,9 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-AniCraft is an open-source, native, clean-room 2D animation studio in Rust only (egui/eframe UI). The product name is written **AniCraft**; machine names are lowercase (`anicraft-*`). The design is in `docs/`: ADRs in `docs/adr/`, UI guidelines, the backlog and status in `docs/roadmap.md` (a guideline, not a timeline: ADR 0125), and parity in `docs/parity.md`. Its **Headless** column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)) says what the CLI and MCP server reach: empty is `unknown`; `no (<reach>)`/`partial (<reach>)` with `window`, `os` or `engine-gap` (a `partial` row's notes say which part works); `yes` only for a row that cites a registry command id, never otherwise. Keep the count line under the summary in step.
+SnipeMotion is an open-source, native, clean-room 2D animation studio in Rust only (egui/eframe UI). The product name is written **SnipeMotion**; machine names are lowercase (`snipemotion-*`). The design is in `docs/`: ADRs in `docs/adr/`, UI guidelines, the backlog and status in `docs/roadmap.md` (a guideline, not a timeline: ADR 0125), and parity in `docs/parity.md`. Its **Headless** column ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)) says what the CLI and MCP server reach: empty is `unknown`; `no (<reach>)`/`partial (<reach>)` with `window`, `os` or `engine-gap` (a `partial` row's notes say which part works); `yes` only for a row that cites a registry command id, never otherwise. Keep the count line under the summary in step.
 
-MCP (`docs/mcp.md` › Setting it up): an MCP client starts `anicraft-cli mcp` itself as a stdio server; register it by absolute path. Install it from a checkout's root with `cargo install --path crates/cli --locked`, or use the absolute path to `target/release/anicraft-cli` after `cargo build --release -p anicraft-cli`. A document of its own: `mcp --headless --automation-read-root <dir> --automation-write-root <dir>`, absolute folders that exist; the assistant's commands read only inside the read roots and write only inside the write root. The open window: turn on Preferences › Agents › Let AI agents use this window in AniCraft and register plain `anicraft-cli mcp` (no roots); it finds the window by itself through `agent-connection.json` in the settings folder, and agents open and save files only in the agent folders. With the suite's `AI-MCP` flag the ArtCraft Launcher's switch (Settings › AI agents) decides instead. A window started with `--control` (or `ANICRAFT_CONTROL_PORT`) serves only that port and plain `mcp` can't find it: `anicraft --control <port>` with `mcp --bridge <port>` and both roots still works for now (deprecated).
+MCP (`docs/mcp.md` › Setting it up): an MCP client starts `snipemotion-cli mcp` itself as a stdio server; register it by absolute path. Install it from a checkout's root with `cargo install --path crates/cli --locked`, or use the absolute path to `target/release/snipemotion-cli` after `cargo build --release -p snipemotion-cli`. A document of its own: `mcp --headless --automation-read-root <dir> --automation-write-root <dir>`, absolute folders that exist; the assistant's commands read only inside the read roots and write only inside the write root. The open window: turn on Preferences › Agents › Let AI agents use this window in SnipeMotion and register plain `snipemotion-cli mcp` (no roots); it finds the window by itself through `agent-connection.json` in the settings folder, and agents open and save files only in the agent folders. With the suite's `AI-MCP` flag the ArtCraft Launcher's switch (Settings › AI agents) decides instead. A window started with `--control` (or `SNIPEMOTION_CONTROL_PORT`) serves only that port and plain `mcp` can't find it: `snipemotion --control <port>` with `mcp --bridge <port>` and both roots still works for now (deprecated).
 
 ## Workspace map
 
@@ -84,9 +84,9 @@ crates/xfl      L2  XFL/FLA import with its own XML and zip readers (ADR 0009)
 crates/svg      L2  SVG import; clips and masks become mask layers
 crates/fla      L2  Legacy Flash 8–CS4 .fla import, its container read by craft-cfb (ADR 0120)
 crates/lottie   L2  Lottie and dotLottie import into layers, symbols and motion tweens (ADR 0146)
-crates/engine   L3  Session, undo, command registry, .anicraft format
+crates/engine   L3  Session, undo, command registry, .snipemotion format
 crates/gpu      L3  wgpu stage renderer, the default (ADR 0019, 0029, 0032)
-crates/cli      L4  anicraft-cli, including serve and mcp
+crates/cli      L4  snipemotion-cli, including serve and mcp
 src/            L5  egui shell: app, menus, stage, timeline, panels, theme
 ```
 
@@ -102,7 +102,7 @@ A crate depends only on lower layers; nothing below `src/` uses egui, eframe or 
 - `unsafe_code = "forbid"`: no workspace module allows `unsafe`. The plug-in SDK in `examples/plugins/sdk` is outside the workspace and uses it for WebAssembly host calls.
 - `deny.toml` is the dependency policy (permissive licences; craft-libs, pinned by `rev`, is the one Git source). Assets get an `ATTRIBUTION.md` row with licence text in `licenses/`; fonts come from craft-fonts via `CRAFT_FONTS_DIR`. Legal notes: `docs/legal/compliance.md`.
 - `scripts/git-hooks` refuses commits on `main` (`git config core.hooksPath scripts/git-hooks`). Branches are `feat/`, `fix/`, `docs/` or `m<N>/<topic>`; subjects use conventional prefixes (`feat(render): ...`), and milestone work ends with `(M5)`. Credits: `AUTHORS.md`.
-- Test corpora: hand-written XFL in `crates/xfl/tests/corpus/` (ADR 0035); third-party `.fla` files pinned by URL and sha256 in `crates/fla/tests/corpus.tsv` (`scripts/fetch-fla-corpus.sh`, `ANICRAFT_FLA_CORPUS`); files made in Animate by a committed script in storytold/anicraft-corpus. Contributing to them: `docs/development.md` > Test corpora.
+- Test corpora: hand-written XFL in `crates/xfl/tests/corpus/` (ADR 0035); third-party `.fla` files pinned by URL and sha256 in `crates/fla/tests/corpus.tsv` (`scripts/fetch-fla-corpus.sh`, `SNIPEMOTION_FLA_CORPUS`); files made in Animate by a committed script in steve12345585/SnipeMotion-corpus. Contributing to them: `docs/development.md` > Test corpora.
 - Build footprint (one `target/`, incremental off): `docs/development.md`.
 
 ## Checks

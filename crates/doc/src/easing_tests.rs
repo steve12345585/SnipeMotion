@@ -316,7 +316,7 @@ fn custom_eases_round_trip_through_files_and_flat_lists() {
 
 /// Four steps, as the sample ease plug-in samples them.
 fn steps() -> SampledEase {
-    SampledEase::new("Stepped 4", "org.anicraft.stepped-ease", "steps4", (0..257).map(|i| ((i as f32 / 256.0) * 4.0).floor() / 4.0).collect())
+    SampledEase::new("Stepped 4", "org.snipemotion.stepped-ease", "steps4", (0..257).map(|i| ((i as f32 / 256.0) * 4.0).floor() / 4.0).collect())
 }
 
 #[test]
@@ -331,7 +331,7 @@ fn a_sampled_ease_reads_its_table_between_samples() {
     assert_eq!((e.apply(-3.0), e.apply(7.0), e.apply(f32::NAN)), (0.0, 1.0, 0.0));
     assert_eq!(e.label(), "Stepped 4");
     assert!(e.family().is_none() && e.as_bezier().is_none());
-    assert_eq!(e.sampled().map(|s| (s.plugin(), s.ease())), Some(("org.anicraft.stepped-ease", "steps4")));
+    assert_eq!(e.sampled().map(|s| (s.plugin(), s.ease())), Some(("org.snipemotion.stepped-ease", "steps4")));
 }
 
 #[test]
@@ -350,7 +350,7 @@ fn a_sampled_ease_is_always_valid() {
 fn a_sampled_ease_round_trips_through_the_file_format_and_survives_bad_files() {
     let e = Easing::Sampled(Arc::new(steps()));
     let text = serde_json::to_string(&e).unwrap();
-    assert!(text.starts_with("{\"Sampled\":{\"name\":\"Stepped 4\",\"plugin\":\"org.anicraft.stepped-ease\",\"ease\":\"steps4\",\"values\":[0.0,"), "{text}");
+    assert!(text.starts_with("{\"Sampled\":{\"name\":\"Stepped 4\",\"plugin\":\"org.snipemotion.stepped-ease\",\"ease\":\"steps4\",\"values\":[0.0,"), "{text}");
     assert_eq!(serde_json::from_str::<Easing>(&text).unwrap(), e);
     // A hand-edited table is made valid on load.
     assert!(serde_json::from_str::<Easing>(r#"{"Sampled":{"values":[5,0.5,"x"]}}"#).is_err(), "a non-number value is a broken file, refused as any other");

@@ -35,7 +35,7 @@ fn help_and_the_version_go_to_stdout_with_exit_0() {
     for args in [&["--help"][..], &["-h"], &["help"], &["--version"], &["-V"]] {
         let got = invoke(args.iter().copied());
         assert_eq!((got.code, got.err.as_str()), (0, ""), "{args:?}");
-        assert!(got.out.contains("anicraft-cli"), "{args:?}: {}", got.out);
+        assert!(got.out.contains("snipemotion-cli"), "{args:?}: {}", got.out);
     }
     let help = invoke(["--help"]).out;
     assert!(help.contains("Exit status:") && help.contains("128 + the signal number"), "{help}");
@@ -44,7 +44,7 @@ fn help_and_the_version_go_to_stdout_with_exit_0() {
         for flag in ["--help", "-h"] {
             let got = invoke([sub, &flag]);
             assert_eq!((got.code, got.err.as_str()), (0, ""), "{sub} {flag}");
-            assert!(got.out.contains(&format!("Usage: anicraft-cli {sub}")), "{sub}: {}", got.out);
+            assert!(got.out.contains(&format!("Usage: snipemotion-cli {sub}")), "{sub}: {}", got.out);
         }
         assert_eq!(invoke(["help", sub]).out, invoke([sub, "--help"]).out, "{sub}");
     }
@@ -56,10 +56,10 @@ fn every_subcommand_takes_the_version_and_there_is_no_version_subcommand() {
     for sub in SUBCOMMANDS.iter().chain(&["mcp"]) {
         for flag in ["--version", "-V"] {
             let got = invoke([sub, &flag]);
-            assert_eq!((got.code, got.out.as_str(), got.err.as_str()), (0, format!("anicraft-cli-{sub} {want}\n").as_str(), ""), "{sub} {flag}");
+            assert_eq!((got.code, got.out.as_str(), got.err.as_str()), (0, format!("snipemotion-cli-{sub} {want}\n").as_str(), ""), "{sub} {flag}");
         }
     }
-    assert_eq!(invoke(["--version"]).out, format!("anicraft-cli {want}\n"));
+    assert_eq!(invoke(["--version"]).out, format!("snipemotion-cli {want}\n"));
     usage_error(&["version"]);
 }
 
@@ -68,7 +68,7 @@ fn every_subcommand_takes_the_version_and_there_is_no_version_subcommand() {
 fn no_arguments_is_a_usage_error() {
     let got = invoke(Vec::<&str>::new());
     assert_eq!((got.code, got.out.as_str()), (2, ""));
-    assert!(got.err.contains("Usage: anicraft-cli"), "{}", got.err);
+    assert!(got.err.contains("Usage: snipemotion-cli"), "{}", got.err);
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn repeated_flags_bad_values_and_conflicts_are_usage_errors() {
         vec!["render", "--sample", "--out", out, "--scale"],
         vec!["render", "--sample", "--out"],
         vec!["render", "--sample", "--out", "--frame", "2"],
-        vec!["render", "--sample", "nowhere.anicraft", "--out", out],
+        vec!["render", "--sample", "nowhere.snipemotion", "--out", out],
         vec!["render", "--out", out],
         vec!["render", "--sample"],
         vec!["render-seq", "--sample", "--out-dir", out, "--from", "0"],
@@ -131,7 +131,7 @@ fn repeated_flags_bad_values_and_conflicts_are_usage_errors() {
         vec!["bench", "--layers", "many"],
         vec!["bench", "--stroke", "many"],
         vec!["bench", "--check", "--layers", "3"],
-        vec!["bench", "--stroke", "5", "--stroke-file", "f.anicraft"],
+        vec!["bench", "--stroke", "5", "--stroke-file", "f.snipemotion"],
         vec!["info"],
         vec!["info", "--sample", "--plugins"],
         vec!["info", "--sample", "--plugins", ""],
@@ -149,7 +149,7 @@ fn repeated_flags_bad_values_and_conflicts_are_usage_errors() {
 fn a_dash_value_needs_the_equals_form() {
     let dir = workdir("dash");
     let render = |out: &str| {
-        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_anicraft-cli"));
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_snipemotion-cli"));
         command.current_dir(&dir).args(["render", "--sample", out, "--frame=1", "--scale=0.1"]).output().unwrap()
     };
     let got = render("--out=-image.png");
@@ -163,10 +163,10 @@ fn a_blank_plugins_variable_counts_as_unset() {
     // The environment is shared by the tests of this binary: the variable is set only around one call.
     let dir = workdir("env");
     let out = dir.join("a.png");
-    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_anicraft-cli"));
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_snipemotion-cli"));
     let got = command
         .args(["render", "--sample", "--frame", "1", "--scale", "0.1", "--out", out.to_str().unwrap()])
-        .env("ANICRAFT_PLUGINS", "  ")
+        .env("SNIPEMOTION_PLUGINS", "  ")
         .output()
         .unwrap();
     assert_eq!((got.status.code(), String::from_utf8_lossy(&got.stderr).as_ref()), (Some(0), ""));
@@ -188,17 +188,17 @@ fn no_destructive_flag_reads_an_environment_variable() {
         }
     }
     let mut found = Vec::new();
-    walk(&anicraft_cli::command(), "anicraft-cli", &mut found);
+    walk(&snipemotion_cli::command(), "snipemotion-cli", &mut found);
     assert!(found.is_empty(), "{found:?}");
     // `--plugins` is the one flag with a variable, and `--help` lists it.
-    assert!(invoke(["info", "--help"]).out.contains("ANICRAFT_PLUGINS"));
+    assert!(invoke(["info", "--help"]).out.contains("SNIPEMOTION_PLUGINS"));
 }
 
 /// RFC-0018 rule 1.6: an output never replaces its input unless `--in-place` asks.
 #[test]
 fn an_output_never_replaces_its_input_unless_in_place_is_given() {
     let dir = workdir("replace");
-    let doc = dir.join("a.anicraft");
+    let doc = dir.join("a.snipemotion");
     let d = doc.to_str().unwrap();
     assert_eq!(invoke(["new", "--out", d]).code, 0);
     let before = std::fs::read(&doc).unwrap();
@@ -223,7 +223,7 @@ fn an_output_never_replaces_its_input_unless_in_place_is_given() {
     let got = invoke(["exec", d, "edit.select_all", "--save", d]);
     assert_eq!(got.code, 2, "{}", got.err);
     // --in-place with nothing to replace has nothing to allow.
-    let elsewhere = dir.join("b.anicraft");
+    let elsewhere = dir.join("b.snipemotion");
     let got = invoke(["run", d, s, "--save", elsewhere.to_str().unwrap(), "--in-place"]);
     assert_eq!(got.code, 2, "{}", got.err);
     assert!(!elsewhere.exists());
@@ -247,10 +247,10 @@ fn a_path_that_is_not_unicode_is_a_path_not_a_panic() {
     use std::ffi::OsString;
     use std::os::unix::ffi::OsStringExt;
     let dir = workdir("nonunicode");
-    let bad = dir.join(OsString::from_vec(b"caf\xe9.anicraft".to_vec()));
-    let made = invoke([OsString::from("new"), "--out".into(), dir.join("ok.anicraft").into()]);
+    let bad = dir.join(OsString::from_vec(b"caf\xe9.snipemotion".to_vec()));
+    let made = invoke([OsString::from("new"), "--out".into(), dir.join("ok.snipemotion").into()]);
     assert_eq!(made.code, 0, "{}", made.err);
-    std::fs::copy(dir.join("ok.anicraft"), &bad).unwrap();
+    std::fs::copy(dir.join("ok.snipemotion"), &bad).unwrap();
     // Reading a document by that name works: it is a PathBuf all the way to the loader.
     let got = invoke([OsString::from("info"), bad.clone().into()]);
     assert_eq!(got.code, 0, "{}", got.err);
@@ -260,7 +260,7 @@ fn a_path_that_is_not_unicode_is_a_path_not_a_panic() {
     assert!(got.err.contains("is not valid Unicode"), "{}", got.err);
 }
 
-/// `--screenshot` is the desktop app's: this binary hands the whole command line to the `anicraft`
+/// `--screenshot` is the desktop app's: this binary hands the whole command line to the `snipemotion`
 /// next to it, and ends with the code it ended with, 128 + the signal when a signal ended it.
 #[cfg(unix)]
 mod desktop {
@@ -281,13 +281,13 @@ mod desktop {
         command.output().unwrap()
     }
 
-    /// A copy of the binary in a folder of its own, with `anicraft` beside it when `app` is given.
+    /// A copy of the binary in a folder of its own, with `snipemotion` beside it when `app` is given.
     fn installed(name: &str, app: Option<&str>) -> (std::path::PathBuf, std::path::PathBuf) {
         let dir = workdir(name);
-        let cli = dir.join("anicraft-cli");
-        std::fs::copy(env!("CARGO_BIN_EXE_anicraft-cli"), &cli).unwrap();
+        let cli = dir.join("snipemotion-cli");
+        std::fs::copy(env!("CARGO_BIN_EXE_snipemotion-cli"), &cli).unwrap();
         if let Some(script) = app {
-            let app = dir.join("anicraft");
+            let app = dir.join("snipemotion");
             std::fs::write(&app, format!("#!/bin/sh\n{script}\n")).unwrap();
             std::fs::set_permissions(&app, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
@@ -299,7 +299,7 @@ mod desktop {
         let (_dir, cli) = installed("no-desktop", None);
         let got = output(Command::new(cli).args(["--screenshot", "x.png"]));
         assert_eq!(got.status.code(), Some(1));
-        assert!(String::from_utf8_lossy(&got.stderr).contains("needs the AniCraft desktop app"), "{}", String::from_utf8_lossy(&got.stderr));
+        assert!(String::from_utf8_lossy(&got.stderr).contains("needs the SnipeMotion desktop app"), "{}", String::from_utf8_lossy(&got.stderr));
     }
 
     #[test]

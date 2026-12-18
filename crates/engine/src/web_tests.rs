@@ -24,28 +24,28 @@ fn save_downloads_and_a_picked_file_opens() {
     in_browser(|| {
         let mut s = Session::new(crate::doc::sample::demo());
         let frames = s.frame_count();
-        s.execute("file.save", &json!({"path": "walk.anicraft"})).unwrap();
+        s.execute("file.save", &json!({"path": "walk.snipemotion"})).unwrap();
         let out = vfs::take_written();
-        assert_eq!(names(&out), ["walk.anicraft"], "the temporary file was renamed into place");
-        assert!(!Path::new("walk.anicraft").exists(), "nothing reached the disk");
+        assert_eq!(names(&out), ["walk.snipemotion"], "the temporary file was renamed into place");
+        assert!(!Path::new("walk.snipemotion").exists(), "nothing reached the disk");
         let bytes = out[0].1.clone();
         assert!(bytes.starts_with(b"{"));
 
         // The user picks it in the browser: the shell puts it in the store and opens it.
         let mut t = Session::default();
-        vfs::put(Path::new("walk.anicraft"), bytes.clone()).unwrap();
-        t.execute("file.open", &json!({"path": "walk.anicraft"})).unwrap();
-        assert_eq!((t.frame_count(), t.path.as_deref(), t.is_dirty()), (frames, Some(Path::new("walk.anicraft")), false));
+        vfs::put(Path::new("walk.snipemotion"), bytes.clone()).unwrap();
+        t.execute("file.open", &json!({"path": "walk.snipemotion"})).unwrap();
+        assert_eq!((t.frame_count(), t.path.as_deref(), t.is_dirty()), (frames, Some(Path::new("walk.snipemotion")), false));
         assert!(vfs::take_written().is_empty(), "opening writes nothing, and the picked file is let go");
 
         // A restored autosave copy opens as unsaved work, with its name or without one.
-        vfs::put(Path::new("recovered/s1/walk.anicraft"), bytes.clone()).unwrap();
-        t.execute("file.open", &json!({"path": "recovered/s1/walk.anicraft", "unsaved": true, "confirm": true})).unwrap();
-        assert_eq!((t.path.as_deref(), t.is_dirty()), (Some(Path::new("recovered/s1/walk.anicraft")), true));
+        vfs::put(Path::new("recovered/s1/walk.snipemotion"), bytes.clone()).unwrap();
+        t.execute("file.open", &json!({"path": "recovered/s1/walk.snipemotion", "unsaved": true, "confirm": true})).unwrap();
+        assert_eq!((t.path.as_deref(), t.is_dirty()), (Some(Path::new("recovered/s1/walk.snipemotion")), true));
         vfs::put(Path::new("recovered/s2/Untitled"), bytes).unwrap();
         t.execute("file.open", &json!({"path": "recovered/s2/Untitled", "unsaved": true, "untitled": true, "confirm": true})).unwrap();
         assert_eq!((t.path.as_deref(), t.is_dirty()), (None, true));
-        assert!(t.execute("file.open", &json!({"path": "gone.anicraft"})).is_err(), "a missing file is an error, not a crash");
+        assert!(t.execute("file.open", &json!({"path": "gone.snipemotion"})).is_err(), "a missing file is an error, not a crash");
     });
 }
 
@@ -123,10 +123,10 @@ fn a_bare_xfl_files_package_is_a_folder_that_resolves() {
 /// its own importer, anything else to the zip one, an empty file included.
 #[test]
 fn a_picked_fla_is_read_within_the_limit_and_routed_by_its_bytes() {
-    assert_eq!(anicraft_xfl::MAX_FLA_BYTES, anicraft_fla::cfb::MAX_FILE);
+    assert_eq!(snipemotion_xfl::MAX_FLA_BYTES, snipemotion_fla::cfb::MAX_FILE);
     in_browser(|| {
         let mut s = Session::new(crate::doc::sample::demo());
-        let mut legacy = anicraft_fla::MAGIC.to_vec();
+        let mut legacy = snipemotion_fla::MAGIC.to_vec();
         legacy.resize(512, 0);
         for (name, bytes, legacy) in [("old.fla", legacy, true), ("new.fla", b"PK\x03\x04 not a zip".to_vec(), false), ("empty.fla", Vec::new(), false)] {
             vfs::put(Path::new(name), bytes).unwrap();

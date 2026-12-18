@@ -8,7 +8,7 @@ use crate::platform::{APP_ID, filters};
 use std::path::Path;
 
 /// Extensions the Open dialog offers that the installers don't claim from the OS: most `.json`
-/// files are not animations, so "Open with" would list AniCraft for every one. A Lottie `.json`
+/// files are not animations, so "Open with" would list SnipeMotion for every one. A Lottie `.json`
 /// opens from the dialog or by dropping it; a `.lottie` archive is claimed (ADR 0146).
 const OPENED_NOT_CLAIMED: &[&str] = &["json"];
 
@@ -52,8 +52,8 @@ fn one_app_id_everywhere() {
 #[test]
 fn every_openable_document_type_is_registered() {
     let (_, extensions) = filters("file.open");
-    assert!(extensions.contains(&"anicraft"));
-    let wxs = read("packaging/windows/anicraft.wxs");
+    assert!(extensions.contains(&"snipemotion"));
+    let wxs = read("packaging/windows/snipemotion.wxs");
     let plist = read("packaging/macos/Info.plist.in");
     let mime = read(&format!("packaging/linux/{APP_ID}.mime.xml"));
     let desktop_types = desktop_value(&read(&format!("packaging/linux/{APP_ID}.desktop")), "MimeType").unwrap_or_default();
@@ -66,14 +66,14 @@ fn every_openable_document_type_is_registered() {
         let mime_type = &mime[open..open + mime[open..].find('"').unwrap_or(0)];
         assert!(desktop_types.split(';').any(|t| t == mime_type), "Linux: the desktop entry doesn't list {mime_type} (.{ext})");
     }
-    // .anicraft is AniCraft's own: the default app on each OS, never only an alternative.
-    assert!(wxs.contains("<Extension Id=\"anicraft\" ContentType=\"application/x-anicraft\">"));
+    // .snipemotion is SnipeMotion's own: the default app on each OS, never only an alternative.
+    assert!(wxs.contains("<Extension Id=\"snipemotion\" ContentType=\"application/x-snipemotion\">"));
     assert!(plist.contains("<string>Owner</string>"));
 }
 
 #[test]
 fn windows_registry_inventory_matches_the_installer() {
-    let wxs = read("packaging/windows/anicraft.wxs");
+    let wxs = read("packaging/windows/snipemotion.wxs");
     let policy: serde_json::Value = serde_json::from_str(&read("packaging/windows/install-policy.json")).unwrap();
     let mut from_wxs = Vec::new();
     for line in wxs.lines().map(str::trim).filter(|l| l.starts_with("<RegistryValue Root=\"HKMU\"")) {
@@ -93,15 +93,15 @@ fn windows_registry_inventory_matches_the_installer() {
         .map(|row| row.as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect())
         .collect();
     assert!(!from_wxs.is_empty());
-    assert_eq!(from_wxs, from_policy, "update packaging/windows/install-policy.json with anicraft.wxs");
-    assert_eq!(policy["name"], "AniCraft");
+    assert_eq!(from_wxs, from_policy, "update packaging/windows/install-policy.json with snipemotion.wxs");
+    assert_eq!(policy["name"], "SnipeMotion");
     assert!(wxs.contains(&format!("UpgradeCode=\"{}\"", policy["upgradeCode"].as_str().unwrap())));
 }
 
 #[test]
 fn packaging_icons_exist() {
     let icons = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/app-icon");
-    for f in ["anicraft.ico", "anicraft-padded-1024.png"] {
+    for f in ["snipemotion.ico", "snipemotion-padded-1024.png"] {
         assert!(icons.join(f).is_file(), "{f}");
     }
     for s in [16, 24, 32, 48, 64, 128, 256, 512] {

@@ -5,8 +5,8 @@
 use crate::a11y::Named;
 use crate::app::{App, Tool};
 use crate::panels::{live, row, row_prose};
-use anicraft_engine::doc::ElementId;
-use anicraft_engine::doc::primitive::{MAX_INNER, Primitive};
+use snipemotion_engine::doc::ElementId;
+use snipemotion_engine::doc::primitive::{MAX_INNER, Primitive};
 use serde_json::{Value, json};
 
 /// The widest corner radius the tools' fields take before anything is drawn (a drawn
@@ -168,8 +168,8 @@ pub fn selected_rows(app: &mut App, ui: &mut egui::Ui, id: ElementId, p: Primiti
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_engine::Session;
-    use anicraft_engine::doc::{Document, ElementKind};
+    use snipemotion_engine::Session;
+    use snipemotion_engine::doc::{Document, ElementKind};
 
     /// The tools draw what their options say, as primitives, and the selected one offers its
     /// options back.

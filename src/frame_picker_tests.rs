@@ -1,6 +1,6 @@
 use super::*;
-use anicraft_engine::Session;
-use anicraft_engine::doc::sample as docs;
+use snipemotion_engine::Session;
+use snipemotion_engine::doc::sample as docs;
 use egui::{Event, Modifiers, Pos2};
 
 fn app(ctx: &egui::Context) -> App {

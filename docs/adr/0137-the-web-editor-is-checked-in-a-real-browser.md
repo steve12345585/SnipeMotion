@@ -2,10 +2,10 @@
 
 * Status: accepted (2026-11-27)
 * Relates to: backlog item P-007 (`docs/roadmap.md`), issues
-  [#55](https://github.com/storytold/anicraft/issues/55),
-  [#56](https://github.com/storytold/anicraft/issues/56),
-  [#316](https://github.com/storytold/anicraft/issues/316) and
-  [#210](https://github.com/storytold/anicraft/issues/210), ADR 0036 (the web build), ADR 0015
+  [#55](https://github.com/steve12345585/SnipeMotion/issues/55),
+  [#56](https://github.com/steve12345585/SnipeMotion/issues/56),
+  [#316](https://github.com/steve12345585/SnipeMotion/issues/316) and
+  [#210](https://github.com/steve12345585/SnipeMotion/issues/210), ADR 0036 (the web build), ADR 0015
   (autosave), ADR 0060 (publish), ADR 0064 (the menu bar from the keyboard), ADR 0112 (several
   documents), `docs/web.md`
 
@@ -26,7 +26,7 @@ things did not, and none of them could have been seen without a browser:
 
 * **A file with the name of an open document would not open.** The shell asks "is this file
   already open?" by path, and in a browser a picked file's path is its name. Picking
-  `animation.anicraft` while a document of that name was open showed "already open" and threw
+  `animation.snipemotion` while a document of that name was open showed "already open" and threw
   the picked bytes away: a backup from another folder, or the same file edited since, could
   not be opened at all.
 * **Sequences lost most of their frames.** A PNG or SVG sequence went out as one download per
@@ -60,7 +60,7 @@ things did not, and none of them could have been seen without a browser:
      the layout does not break it.
    * **It is not part of `cargo test`.** It needs a six-minute wasm build and a browser, so it
      is marked `#[ignore]` with the reason and the script runs it; a missing bundle or browser
-     fails with what to do, never passes quietly. `ANICRAFT_WEB_DIR` points it at any bundle,
+     fails with what to do, never passes quietly. `SNIPEMOTION_WEB_DIR` points it at any bundle,
      so the same check runs on an unzipped release asset.
 
 2. **In a browser a picked or dropped file always opens, in a tab of its own.** `file.open`
@@ -89,13 +89,13 @@ things did not, and none of them could have been seen without a browser:
      are in the File menu and the command palette there, and `docs/web.md` says so.
 
 5. **Release packaging stays the team's.** The app side is done: `packaging/web/package.sh`
-   makes `dist/release/anicraft-web-<version>.zip` and the Web CI job runs it on every PR.
+   makes `dist/release/snipemotion-web-<version>.zip` and the Web CI job runs it on every PR.
    What the workflows need, each in a PR of its own (rule 17): `has-web: true` in
    `.github/workflows/release.yml`, which makes the family release workflow run that script
    and attach the zip (#316, #210); and one line in `.github/workflows/web.yml` after the
-   packaging step, `ANICRAFT_WEB_DIR=web cargo test -p anicraft --test web_browser --locked --
+   packaging step, `SNIPEMOTION_WEB_DIR=web cargo test -p snipemotion --test web_browser --locked --
    --ignored` (on a runner that has Chrome or Chromium; in a container add
-   `ANICRAFT_BROWSER_ARGS=--no-sandbox`).
+   `SNIPEMOTION_BROWSER_ARGS=--no-sandbox`).
 
 ## Consequences
 

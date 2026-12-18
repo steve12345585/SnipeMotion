@@ -1,6 +1,6 @@
 # Working headless
 
-Everything you do in AniCraft is a named command, and the same commands run without a window.
+Everything you do in SnipeMotion is a named command, and the same commands run without a window.
 This chapter is for technical artists and pipeline TDs: rendering from the command line, batch
 jobs, scripting edits as JSON, and connecting AI assistants.
 
@@ -8,26 +8,26 @@ On macOS, press ⌘ where this guide says Ctrl, and ⌥ where it says Alt.
 
 ## The command-line tool
 
-`anicraft-cli` comes with AniCraft:
+`snipemotion-cli` comes with SnipeMotion:
 
-* **Windows**: `anicraft-cli.exe` sits next to `anicraft.exe` in the install folder. It isn't
+* **Windows**: `snipemotion-cli.exe` sits next to `snipemotion.exe` in the install folder. It isn't
   added to your `PATH`, so call it by its full path or add the folder yourself.
-* **macOS**: it is inside the app at `AniCraft.app/Contents/MacOS/anicraft-cli`, and also a
-  separate download, `anicraft-cli-<version>-macos-universal.zip`, on the
-  [releases page](https://github.com/storytold/AniCraft/releases).
-* **Linux**: the deb and rpm packages install it as `/usr/bin/anicraft-cli`; the tarball has it
-  next to `anicraft`.
+* **macOS**: it is inside the app at `SnipeMotion.app/Contents/MacOS/snipemotion-cli`, and also a
+  separate download, `snipemotion-cli-<version>-macos-universal.zip`, on the
+  [releases page](https://github.com/steve12345585/SnipeMotion/releases).
+* **Linux**: the deb and rpm packages install it as `/usr/bin/snipemotion-cli`; the tarball has it
+  next to `snipemotion`.
 
-Run it with `--help` to see every subcommand, and `<subcommand> --help` for one. `anicraft-cli
+Run it with `--help` to see every subcommand, and `<subcommand> --help` for one. `snipemotion-cli
 --version` (or `-V`) prints the version, and so does `-V` after any subcommand. The Linux
-packages install a man page for each subcommand (`man anicraft-cli-render`) and completions for
+packages install a man page for each subcommand (`man snipemotion-cli-render`) and completions for
 bash, zsh and fish.
 
 These rules hold everywhere:
 
-* Subcommands that open a document accept a `.anicraft` file, an Animate `.fla` or `.xfl`
+* Subcommands that open a document accept a `.snipemotion` file, an Animate `.fla` or `.xfl`
   file, an XFL folder, or `--sample` for the built-in sample animation. See
-  [Converting Animate files](#converting-animate-files) to save an import as `.anicraft`.
+  [Converting Animate files](#converting-animate-files) to save an import as `.snipemotion`.
 * **Frame flags on the command line are 1-based**, as on the timeline: `--frame 1` is the first
   frame. Frame numbers inside JSON params are 0-based, as everywhere in the engine.
 * **The exit code says what went wrong**: 0 for success, 1 when a command ran and failed, 2 for
@@ -42,7 +42,7 @@ These rules hold everywhere:
 * **Nothing is replaced by accident.** An output that would replace the document it was made
   from is refused, and `run` and `exec` save onto the document they opened only with
   `--in-place`. See [Replacing files](#replacing-files).
-* **`--plugins <folder>`**, also read from the `ANICRAFT_PLUGINS` environment variable when the
+* **`--plugins <folder>`**, also read from the `SNIPEMOTION_PLUGINS` environment variable when the
   flag is not given (a blank variable counts as unset), loads WebAssembly plug-ins first. No
   other environment variable sets an option, and none can turn on a flag that overwrites.
 
@@ -71,7 +71,7 @@ does not meet yet:
 | `webp <file> --out anim.webp [...]` | A lossless animated WebP. |
 | `formats` | A JSON list of available export formats and their IDs. |
 | `export <file> --format ID --out PATH` | A built-in or plug-in export, selected by format ID. |
-| `new --out file.anicraft [--width W] [--height H] [--fps F]` | A new, empty document. |
+| `new --out file.snipemotion [--width W] [--height H] [--fps F]` | A new, empty document. |
 
 `apng` and `webp` take the same range and scale flags as `gif`, plus `--loop forever` (the
 default) or `--loop N` for how many times it plays, and `--background` to draw the stage
@@ -85,11 +85,11 @@ Every frame is drawn by the same renderer the app uses for its exports, so what 
 matches File › Export exactly.
 
 ```sh
-anicraft-cli render shot010.anicraft --frame 24 --out shot010_f24.png
-anicraft-cli render-seq shot010.anicraft --out-dir frames/shot010 --scale 0.5
-anicraft-cli gif --sample --out preview.gif --scale 0.5
-anicraft-cli webp shot010.anicraft --out loop.webp --loop 3
-anicraft-cli export --sample --format svg --frame 1 --out preview.svg
+snipemotion-cli render shot010.snipemotion --frame 24 --out shot010_f24.png
+snipemotion-cli render-seq shot010.snipemotion --out-dir frames/shot010 --scale 0.5
+snipemotion-cli gif --sample --out preview.gif --scale 0.5
+snipemotion-cli webp shot010.snipemotion --out loop.webp --loop 3
+snipemotion-cli export --sample --format svg --frame 1 --out preview.svg
 ```
 
 ### Replacing files
@@ -100,7 +100,7 @@ works too) to `gif`, `apng`, `webp` or `export` when you want to replace it. To 
 use `export` with the `png` format:
 
 ```sh
-anicraft-cli export shot010.anicraft --format png --frame 24 --out f24.png --overwrite
+snipemotion-cli export shot010.snipemotion --format png --frame 24 --out f24.png --overwrite
 ```
 
 An export never replaces the document it renders, and `--overwrite` doesn't change that.
@@ -108,14 +108,14 @@ An export never replaces the document it renders, and `--overwrite` doesn't chan
 it, so that needs `--in-place`:
 
 ```sh
-anicraft-cli run shot010.anicraft title.json --save shot010.anicraft --in-place
+snipemotion-cli run shot010.snipemotion title.json --save shot010.snipemotion --in-place
 ```
 
 ## Running any command
 
 Every menu item is a command with an id, and every command can be run from the command line.
 
-`anicraft-cli commands` prints the whole registry as JSON: each command's `id`, `label`, `menu`,
+`snipemotion-cli commands` prints the whole registry as JSON: each command's `id`, `label`, `menu`,
 default `shortcut`, a short `params` description, and whether it changes the document. The same
 list, readable, is in [the command reference](reference/commands.md).
 
@@ -128,19 +128,19 @@ is **File › Export › Export HTML Canvas…**.
 ### One command: exec
 
 ```sh
-anicraft-cli exec <file|--sample> <command.id> ['<json-params>'] [--save out.anicraft]
+snipemotion-cli exec <file|--sample> <command.id> ['<json-params>'] [--save out.snipemotion]
 ```
 
 The result prints as JSON. Add `--save` to write the changed document.
 
 ```sh
-anicraft-cli exec --sample draw.rect '{"x":10,"y":10,"w":80,"h":40}' --save box.anicraft
-anicraft-cli exec shot010.anicraft file.export_html '{"path":"web/shot010.html"}'
-anicraft-cli exec shot010.anicraft file.export_video '{"path":"shot010.mp4"}'
+snipemotion-cli exec --sample draw.rect '{"x":10,"y":10,"w":80,"h":40}' --save box.snipemotion
+snipemotion-cli exec shot010.snipemotion file.export_html '{"path":"web/shot010.html"}'
+snipemotion-cli exec shot010.snipemotion file.export_video '{"path":"shot010.mp4"}'
 ```
 
-Video export streams frames to your own copy of ffmpeg. AniCraft looks for it in the `ffmpeg`
-param, then the `ANICRAFT_FFMPEG` environment variable, then your `PATH`.
+Video export streams frames to your own copy of ffmpeg. SnipeMotion looks for it in the `ffmpeg`
+param, then the `SNIPEMOTION_FFMPEG` environment variable, then your `PATH`.
 
 On Windows PowerShell, quoting JSON on the command line is awkward. Put the steps in a script
 file instead (next section).
@@ -159,7 +159,7 @@ A script is a JSON array of steps, each with a `cmd` and optional `params`:
 ```
 
 ```sh
-anicraft-cli run shot010.anicraft title.json --save shot010_titled.anicraft
+snipemotion-cli run shot010.snipemotion title.json --save shot010_titled.snipemotion
 ```
 
 Steps run in order. The first one that fails stops the run, and the error names the step. The
@@ -187,7 +187,7 @@ If a document has **File › Publish Settings** set up, one command writes every
 switched on, to the output names saved in the document (relative to the document's folder):
 
 ```sh
-anicraft-cli exec shot010.anicraft file.publish '{"confirm": true}'
+snipemotion-cli exec shot010.snipemotion file.publish '{"confirm": true}'
 ```
 
 `confirm` lets it replace files left by an earlier publish. The result is the same report the
@@ -195,23 +195,23 @@ app shows: what each format wrote, skipped or why it failed.
 
 ## Batch jobs for pipelines
 
-Because each call is a plain process with JSON in and out, AniCraft fits into any build system,
+Because each call is a plain process with JSON in and out, SnipeMotion fits into any build system,
 render farm or shell loop. Exit status is 0 on success and 1 on any error, with the message on
 standard error, so a failed step stops your pipeline.
 
 Render every document in a folder to a half-size GIF:
 
 ```sh
-for f in shots/*.anicraft; do
-  anicraft-cli gif "$f" --out "out/$(basename "$f" .anicraft).gif" --scale 0.5 --overwrite yes
+for f in shots/*.snipemotion; do
+  snipemotion-cli gif "$f" --out "out/$(basename "$f" .snipemotion).gif" --scale 0.5 --overwrite yes
 done
 ```
 
 The same in PowerShell:
 
 ```powershell
-Get-ChildItem shots\*.anicraft | ForEach-Object {
-  & anicraft-cli gif $_.FullName --out "out\$($_.BaseName).gif" --scale 0.5 --overwrite yes
+Get-ChildItem shots\*.snipemotion | ForEach-Object {
+  & snipemotion-cli gif $_.FullName --out "out\$($_.BaseName).gif" --scale 0.5 --overwrite yes
 }
 ```
 
@@ -222,13 +222,13 @@ Renders are deterministic: the same document and flags give the same pixels on e
 Pass a `.fla`, `.xfl` file or XFL folder directly to any subcommand that opens a document:
 
 ```sh
-anicraft-cli info intro.fla
+snipemotion-cli info intro.fla
 ```
 
-To save an import as `.anicraft` and print its import report, use `file.open` and `--save`:
+To save an import as `.snipemotion` and print its import report, use `file.open` and `--save`:
 
 ```sh
-anicraft-cli exec --sample file.open '{"path":"intro.fla"}' --save intro.anicraft
+snipemotion-cli exec --sample file.open '{"path":"intro.fla"}' --save intro.snipemotion
 ```
 
 The result includes what was imported, kept or left out, as the app's import report does. See
@@ -237,20 +237,20 @@ The result includes what was imported, kept or left out, as the app's import rep
 ### Plug-ins on the command line
 
 Headless runs load no plug-ins unless you ask, so a script gives the same result on every
-machine. Add `--plugins <folder>` to any subcommand (or set `ANICRAFT_PLUGINS`) to load the
+machine. Add `--plugins <folder>` to any subcommand (or set `SNIPEMOTION_PLUGINS`) to load the
 `.wasm` files in that folder first, then run them with `plugin.run`:
 
 ```sh
-anicraft-cli exec --sample plugin.run '{"id":"org.anicraft.star-field","params":{"count":200}}' \
-    --plugins my-plugins --save stars.anicraft
+snipemotion-cli exec --sample plugin.run '{"id":"org.snipemotion.star-field","params":{"count":200}}' \
+    --plugins my-plugins --save stars.snipemotion
 ```
 
 See [Plug-ins](plugins.md).
 
 ## A live session: serve
 
-`anicraft-cli serve [file|--sample]` keeps one document open and reads one JSON request per
-line on standard input, answering one line each on standard output. Tools that drive AniCraft
+`snipemotion-cli serve [file|--sample]` keeps one document open and reads one JSON request per
+line on standard input, answering one line each on standard output. Tools that drive SnipeMotion
 interactively (a game engine exporter, a custom panel in another app) use it.
 
 ```text
@@ -278,7 +278,7 @@ it: they can be undone with `edit.undo` in the same session.
 
 ## AI assistants (MCP)
 
-`anicraft-cli mcp` is a Model Context Protocol server. An AI assistant that supports MCP can
+`snipemotion-cli mcp` is a Model Context Protocol server. An AI assistant that supports MCP can
 then open a document, draw, animate, look at frames and export, through the same commands the
 app uses.
 
@@ -292,26 +292,26 @@ They can be the same folder, and each must already exist.
 
 ```sh
 ROOTS="--automation-read-root /work/project --automation-write-root /work/project"
-anicraft-cli mcp $ROOTS                   # a new, empty document
-anicraft-cli mcp scene.anicraft $ROOTS    # open a document
-anicraft-cli mcp --sample $ROOTS          # the sample animation
+snipemotion-cli mcp $ROOTS                   # a new, empty document
+snipemotion-cli mcp scene.snipemotion $ROOTS    # open a document
+snipemotion-cli mcp --sample $ROOTS          # the sample animation
 ```
 
 To register it with Claude Code:
 
 ```sh
-claude mcp add anicraft -- /path/to/anicraft-cli mcp \
+claude mcp add snipemotion -- /path/to/snipemotion-cli mcp \
   --automation-read-root /work/project --automation-write-root /work/project
 ```
 
-Most other clients take an entry like this (use the full path to `anicraft-cli`):
+Most other clients take an entry like this (use the full path to `snipemotion-cli`):
 
 ```json
 {
   "mcpServers": {
-    "anicraft": {
-      "command": "/path/to/anicraft-cli",
-      "args": ["mcp", "/work/project/scene.anicraft",
+    "snipemotion": {
+      "command": "/path/to/snipemotion-cli",
+      "args": ["mcp", "/work/project/scene.snipemotion",
                "--automation-read-root", "/work/project",
                "--automation-write-root", "/work/project"]
     }
@@ -323,11 +323,11 @@ The assistant gets five tools:
 
 | Tool | What it does |
 |---|---|
-| `anicraft_commands` | Lists commands, optionally filtered by words such as `tween` or `export`. |
-| `anicraft_run` | Runs one command with its params. |
-| `anicraft_run_script` | Runs several commands in order, stopping at the first error. |
-| `anicraft_document` | Describes the document: stage, scenes, layers, keyframes, library, selection. |
-| `anicraft_render` | Returns a frame as a PNG picture, exactly as exported. |
+| `snipemotion_commands` | Lists commands, optionally filtered by words such as `tween` or `export`. |
+| `snipemotion_run` | Runs one command with its params. |
+| `snipemotion_run_script` | Runs several commands in order, stopping at the first error. |
+| `snipemotion_document` | Describes the document: stage, scenes, layers, keyframes, library, selection. |
+| `snipemotion_render` | Returns a frame as a PNG picture, exactly as exported. |
 
 Things to know:
 
@@ -343,46 +343,46 @@ Things to know:
   write root, the assistant can't save over it: it saves a copy inside the write root
   (`file.save_as`).
 * The server works on its own copy of the document, not on the window you have open. Save from
-  the assistant, then open the file in AniCraft. To have the assistant work in the window
+  the assistant, then open the file in SnipeMotion. To have the assistant work in the window
   instead, see the next section.
 
 ### An assistant in the window you have open
 
-Start AniCraft with `anicraft --control 9878`, and give the assistant
-`anicraft-cli mcp --bridge 9878` (with the same two `--automation-…-root` flags) as its server
+Start SnipeMotion with `snipemotion --control 9878`, and give the assistant
+`snipemotion-cli mcp --bridge 9878` (with the same two `--automation-…-root` flags) as its server
 instead. The same five
 tools then act on the document in front of you: each edit shows at once and undoes with
 **Ctrl+Z** like your own. While this is on, the status bar says **Remote control on (port
 9878)**.
 
 * Only programs on this computer, running as you, can connect: the port is not open to the
-  network, and each run has its own secret token, kept in the settings folder until AniCraft
+  network, and each run has its own secret token, kept in the settings folder until SnipeMotion
   closes.
 * An edit from the assistant waits while you are in the middle of a drag, so your undo steps
   and its own never mix.
 * Commands that would lose work still need `"confirm": true`, as above.
 * The two folders apply here too, to the assistant's commands only: your own work in the window
   is not limited.
-* Without `--control` nothing listens: remote control is off unless you start AniCraft this way.
+* Without `--control` nothing listens: remote control is off unless you start SnipeMotion this way.
 
 The full details are in
-[the MCP notes on GitHub](https://github.com/storytold/AniCraft/blob/main/docs/mcp.md).
+[the MCP notes on GitHub](https://github.com/steve12345585/SnipeMotion/blob/main/docs/mcp.md).
 
 ## This guide as a web page
 
-`anicraft-cli guide --out <folder>` writes this user guide as HTML pages into a folder, with its
+`snipemotion-cli guide --out <folder>` writes this user guide as HTML pages into a folder, with its
 pictures, so you can read it offline or host it next to your studio's own documentation:
 
 ```sh
-anicraft-cli guide --out docs/anicraft-guide
+snipemotion-cli guide --out docs/snipemotion-guide
 ```
 
-`anicraft-cli guide search <words>` searches it from the terminal, with the same results, in the
+`snipemotion-cli guide search <words>` searches it from the terminal, with the same results, in the
 same order, as the search field in the guide's pages:
 
 ```sh
-anicraft-cli guide search onion skin
-anicraft-cli guide search export gif --limit 3 --json
+snipemotion-cli guide search onion skin
+snipemotion-cli guide search export gif --limit 3 --json
 ```
 
 Each result gives the section's heading, its chapter, the page to open and a passage around the
@@ -390,6 +390,6 @@ first match. See [Using this guide](using-this-guide.md).
 
 ## Performance check
 
-`anicraft-cli bench` builds a large generated document and times editing, undo, rendering,
+`snipemotion-cli bench` builds a large generated document and times editing, undo, rendering,
 saving and autosave on your machine. Run it on a release build; `bench --check yes` compares the
-default scenario with AniCraft's published budgets and fails if one is missed.
+default scenario with SnipeMotion's published budgets and fails if one is missed.

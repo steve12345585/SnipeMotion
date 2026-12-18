@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-const SECRET: &str = "anicraft-secret-0124";
+const SECRET: &str = "snipemotion-secret-0124";
 
 struct Scratch(PathBuf);
 impl Drop for Scratch {
@@ -19,7 +19,7 @@ impl Drop for Scratch {
 /// `<temp>/…/{work,out,secret}`; `work` is the read root, `out` the write root, and `secret`
 /// holds a file no agent may read or replace.
 fn scratch(tag: &str) -> (Scratch, Arc<Roots>) {
-    let dir = std::env::temp_dir().join(format!("anicraft-roots-{tag}-{}-{}", std::process::id(), crate::vfs::random_suffix()));
+    let dir = std::env::temp_dir().join(format!("snipemotion-roots-{tag}-{}-{}", std::process::id(), crate::vfs::random_suffix()));
     for d in ["work", "out", "secret"] {
         std::fs::create_dir_all(dir.join(d)).unwrap();
     }
@@ -88,17 +88,17 @@ fn commands_read_and_write_inside_the_roots_only() {
     let mut session = Session::default();
     session.execute("draw.rect", &json!({"x": 1, "y": 1, "w": 9, "h": 9})).unwrap();
     // Put there by the person, before any agent: a document in the read root.
-    session.execute("file.save_as", &json!({"path": text(&work.join("a.anicraft"))})).unwrap();
+    session.execute("file.save_as", &json!({"path": text(&work.join("a.snipemotion"))})).unwrap();
 
     let _g = access::confine(roots.clone());
     // Writing: the write root, and nowhere else (the read root included).
-    session.execute("file.save_as", &json!({"path": text(&out.join("b.anicraft"))})).unwrap();
-    let e = session.execute("file.save_as", &json!({"path": text(&work.join("c.anicraft"))})).unwrap_err().to_string();
+    session.execute("file.save_as", &json!({"path": text(&out.join("b.snipemotion"))})).unwrap();
+    let e = session.execute("file.save_as", &json!({"path": text(&work.join("c.snipemotion"))})).unwrap_err().to_string();
     assert!(e.contains("param 'path'") && e.contains("automation write root") && e.contains(&access::display(roots.write().unwrap())), "{e}");
-    assert!(!work.join("c.anicraft").exists());
+    assert!(!work.join("c.snipemotion").exists());
     // Reading: the read root. What was just written to the write root is not readable.
-    session.execute("file.open", &json!({"path": text(&work.join("a.anicraft")), "confirm": true})).unwrap();
-    assert!(session.execute("file.open", &json!({"path": text(&out.join("b.anicraft")), "confirm": true})).is_err());
+    session.execute("file.open", &json!({"path": text(&work.join("a.snipemotion")), "confirm": true})).unwrap();
+    assert!(session.execute("file.open", &json!({"path": text(&out.join("b.snipemotion")), "confirm": true})).is_err());
     let e = session.execute("file.open", &json!({"path": text(&secret), "confirm": true})).unwrap_err().to_string();
     assert!(e.contains("automation read root"), "{e}");
     // `..` from inside a root, and a relative path (the working folder is not a root).
@@ -113,12 +113,12 @@ fn commands_read_and_write_inside_the_roots_only() {
     let e = session.execute("file.save", &json!({})).unwrap_err().to_string();
     assert!(e.contains("automation write root"), "{e}");
     // Replacing a file in the write root still asks first (ADR 0004): the command can see it.
-    let e = session.execute("file.export_svg", &json!({"path": text(&out.join("b.anicraft"))})).unwrap_err();
+    let e = session.execute("file.export_svg", &json!({"path": text(&out.join("b.snipemotion"))})).unwrap_err();
     assert!(matches!(e, crate::EngineError::NeedsConfirmation(_)), "{e}");
     // A saved command's steps are commands too.
-    let steps = json!({"steps": [{"cmd": "file.save_as", "params": {"path": text(&s.0.join("secret").join("x.anicraft")), "confirm": true}}]});
+    let steps = json!({"steps": [{"cmd": "file.save_as", "params": {"path": text(&s.0.join("secret").join("x.snipemotion")), "confirm": true}}]});
     assert!(session.execute("macro.run", &steps).is_err());
-    assert!(!s.0.join("secret").join("x.anicraft").exists());
+    assert!(!s.0.join("secret").join("x.snipemotion").exists());
     // Reading a saved command from outside: refused, and its text is not in the error.
     let e = session.execute("macro.run", &json!({"path": text(&secret)})).unwrap_err().to_string();
     assert!(e.contains("automation read root") && !e.contains(SECRET), "{e}");
@@ -146,7 +146,7 @@ fn panic_hunt_every_command_with_roots_set() {
     let outside = [
         aim(&secret, &secret_dir.join("new.png"), &secret_dir),
         aim(&work.join("..").join("secret").join("s.json"), &out.join("..").join("secret").join("new2.png"), &out.join("..").join("secret")),
-        aim(&secret_dir.join("new3.anicraft"), &secret, &secret_dir.join("made")),
+        aim(&secret_dir.join("new3.snipemotion"), &secret, &secret_dir.join("made")),
         json!({"path": text(&secret)}),
         json!({"path": text(&secret_dir.join("new4.json")), "confirm": true}),
         json!({"folder": text(&secret_dir), "name": "s", "confirm": true}),

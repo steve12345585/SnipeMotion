@@ -19,7 +19,7 @@ concurrency:
 jobs:
   gate:
     # Tracks @main so suite-wide CI fixes reach every app without a PR in each repository.
-    uses: storytold/craft-common-actions/.github/workflows/gate.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/gate.yml@main
     with:
       # Same craft-fonts commit as release.yml.
       craft-fonts-ref: b076417b5880bd4154bd22f00695b1d28c6bea83
@@ -34,7 +34,7 @@ jobs:
       command: cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
 
   # The licence policy (deny.toml, docs/legal/compliance.md): the shared gate doesn't run
-  # cargo-deny, so AniCraft checks its own dependency licences, bans and sources here.
+  # cargo-deny, so SnipeMotion checks its own dependency licences, bans and sources here.
   licenses:
     timeout-minutes: 20
     name: Licences, bans and sources (cargo deny)

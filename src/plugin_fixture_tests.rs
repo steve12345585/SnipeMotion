@@ -12,8 +12,8 @@ fn esc(s: &str) -> String {
 fn module(manifest: &str, body: &str) -> Vec<u8> {
     let text = format!(
         r#"(module
-  (import "anicraft" "call" (func $call (param i32 i32) (result i32)))
-  (import "anicraft" "response" (func $response (param i32 i32) (result i32)))
+  (import "snipemotion" "call" (func $call (param i32 i32) (result i32)))
+  (import "snipemotion" "response" (func $response (param i32 i32) (result i32)))
   (memory (export "memory") 8)
   (data (i32.const 1024) "{}")
   (data (i32.const 8192) "{}")
@@ -59,7 +59,7 @@ pub fn eases() -> Vec<u8> {
 
 /// A scratch folder for one test.
 pub fn temp(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("anicraft-shell-plugins-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("snipemotion-shell-plugins-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("temp dir");
     d

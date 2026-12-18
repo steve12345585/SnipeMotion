@@ -1,5 +1,5 @@
 # cargo-deny policy: every dependency must be permissively licensed, come from crates.io and
-# carry no copyleft obligation on AniCraft. Run:  cargo deny check licenses bans sources
+# carry no copyleft obligation on SnipeMotion. Run:  cargo deny check licenses bans sources
 # (and `cargo deny check advisories` when online). See docs/legal/compliance.md.
 
 [graph]
@@ -39,7 +39,7 @@ allow = ["CDLA-Permissive-2.0"]
 # through symphonia (MPL-2.0, file-level copyleft, used unmodified; its source is linked from
 # ATTRIBUTION.md) and `craft-image-codecs` encodes JPEG with jpeg-encoder (IJG, acknowledged in
 # NOTICE). Scoped to these crates; the allowlist above is unchanged. Raised with the shared
-# libraries team: storytold/craft-libs#2100.
+# libraries team: steve12345585/snipe-libs#2100.
 [[licenses.exceptions]]
 crate = "symphonia"
 allow = ["MPL-2.0"]
@@ -132,9 +132,9 @@ unknown-git = "deny"
 # Shared updater implementation, pinned to a reviewed commit in Cargo.toml.
 # The egui family and winit on the storytold forks craft-libs builds on, pinned by rev in
 # Cargo.toml's [patch.crates-io].
-# craft-ai-integrations: the ArtCraft Launcher's app list, read by craft-control's agents code.
-# vectorcraft: the geometry crates craft-svg builds on (craft-libs pins them by rev).
-allow-git = ["https://github.com/storytold/cpal", "https://github.com/storytold/craft-libs", "https://github.com/storytold/craft-ai-integrations", "https://github.com/storytold/vectorcraft.git", "https://github.com/storytold/egui.git", "https://github.com/storytold/winit.git"]
+# snipe-ai-integrations: the Snipe suite's app list, read by craft-control's agents code.
+# SnipeVector: the geometry crates craft-svg builds on (snipe-libs pins them by rev).
+allow-git = ["https://github.com/steve12345585/snipe-cpal", "https://github.com/steve12345585/snipe-libs", "https://github.com/steve12345585/snipe-ai-integrations", "https://github.com/steve12345585/SnipeVector.git", "https://github.com/steve12345585/snipe-egui.git", "https://github.com/steve12345585/snipe-winit.git"]
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 
 [advisories]

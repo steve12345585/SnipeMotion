@@ -32,8 +32,8 @@
 use crate::editing::Front;
 use crate::history::StateId;
 use crate::onion::OnionSkin;
-use anicraft_doc::{ColorTransform, DisplayList, Document, ElementId, evaluate_scene, evaluate_scene_camera};
-use anicraft_render::{RenderStats, View, render};
+use snipemotion_doc::{ColorTransform, DisplayList, Document, ElementId, evaluate_scene, evaluate_scene_camera};
+use snipemotion_render::{RenderStats, View, render};
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::{Hash, Hasher};
@@ -194,7 +194,7 @@ impl FrameJob {
 /// children are dimmed. Stack order, clipping and the document itself are unchanged.
 fn dim_surroundings(list: &mut DisplayList, focus: &[ElementId]) {
     const DIM: f32 = 0.28;
-    let preserve = |item: &anicraft_doc::DisplayItem| item.masks.is_some() || focus.binary_search(&item.element).is_ok();
+    let preserve = |item: &snipemotion_doc::DisplayItem| item.masks.is_some() || focus.binary_search(&item.element).is_ok();
     let mut contains_focus = vec![false; list.groups.len()];
     for item in list.items.iter().filter(|i| preserve(i)) {
         let mut parent = item.group;
@@ -224,7 +224,7 @@ fn dim_surroundings(list: &mut DisplayList, focus: &[ElementId]) {
 /// Move the preview to the front without changing its internal order, clip references or
 /// compositing. If a group contains both kinds of artwork, give each pass its own group run.
 fn foreground_array(list: &mut DisplayList, focus: &[ElementId]) {
-    let front = |item: &anicraft_doc::DisplayItem| usize::from(focus.binary_search(&item.element).is_ok());
+    let front = |item: &snipemotion_doc::DisplayItem| usize::from(focus.binary_search(&item.element).is_ok());
     let mut uses = vec![0; list.groups.len()];
     for item in &list.items {
         if let Some(bits) = item.group.and_then(|g| uses.get_mut(g as usize)) {
@@ -246,7 +246,7 @@ fn foreground_array(list: &mut DisplayList, focus: &[ElementId]) {
                 if let Some(set) = remap.get_mut(old) {
                     set[pass] = Some(groups.len() as u32);
                 }
-                groups.push(anicraft_doc::Group { parent, ..group.clone() });
+                groups.push(snipemotion_doc::Group { parent, ..group.clone() });
             }
         }
     }
@@ -282,11 +282,11 @@ pub fn display_list_inside(doc: &Document, frame: u32, front: &Front, skin: &Oni
     // Back to front: the picture's layers from the bottom up, each its own timeline.
     for l in doc.timeline(scene).layers.iter().rev() {
         if l.id == front.layer {
-            dl.append(crate::onion::compose_timeline(tl, front.frame, Some(skin), |f| anicraft_doc::evaluate_timeline_at(doc, tl, f, front.at)));
+            dl.append(crate::onion::compose_timeline(tl, front.frame, Some(skin), |f| snipemotion_doc::evaluate_timeline_at(doc, tl, f, front.at)));
         } else if let Some(p) = parent.filter(|p| p.layer == l.id) {
             dl.append(parent_onion(doc, p, front, skin));
         } else {
-            dl.append(anicraft_doc::evaluate_timeline(doc, &anicraft_doc::Timeline { layers: vec![l.clone()] }, local));
+            dl.append(snipemotion_doc::evaluate_timeline(doc, &snipemotion_doc::Timeline { layers: vec![l.clone()] }, local));
         }
     }
     dl
@@ -301,11 +301,11 @@ fn parent_onion(doc: &Document, p: &crate::editing::Around, front: &Front, skin:
         let (first, last) = skin.range(front.frame, front.timeline.frame_count());
         own.markers = crate::onion::Markers::Relative { before: front.frame.saturating_sub(first), after: last.saturating_sub(front.frame) };
     }
-    let composed = crate::onion::compose_timeline(&p.timeline, p.frame, Some(&own), |f| anicraft_doc::evaluate_timeline_at(doc, &p.timeline, f, p.at));
+    let composed = crate::onion::compose_timeline(&p.timeline, p.frame, Some(&own), |f| snipemotion_doc::evaluate_timeline_at(doc, &p.timeline, f, p.at));
     // It fades as one, as the dimmed instance it replaces does: everything in a group at `dim`.
     let alpha = if p.dim.is_finite() { p.dim.clamp(0.0, 1.0) } else { 1.0 };
     let mut dl = DisplayList::default();
-    dl.groups.push(anicraft_doc::Group { parent: None, alpha, blend: Default::default(), filters: Arc::from(Vec::new()), clip: None });
+    dl.groups.push(snipemotion_doc::Group { parent: None, alpha, blend: Default::default(), filters: Arc::from(Vec::new()), clip: None });
     dl.append(composed);
     for g in dl.groups.iter_mut().skip(1) {
         g.parent = Some(g.parent.unwrap_or(0));
@@ -746,7 +746,7 @@ impl RenderService {
     pub fn new(cache_bytes: usize, notify: Option<Box<dyn Fn() + Send + Sync>>) -> RenderService {
         let shared = Self::shared(cache_bytes, notify);
         let s = shared.clone();
-        let worker = std::thread::Builder::new().name("anicraft-render".into()).spawn(move || worker_loop(&s)).ok();
+        let worker = std::thread::Builder::new().name("snipemotion-render".into()).spawn(move || worker_loop(&s)).ok();
         RenderService { shared, worker }
     }
 
@@ -1108,8 +1108,8 @@ fn worker_loop(s: &Shared) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::sample;
-    use anicraft_geom::Affine;
+    use snipemotion_doc::sample;
+    use snipemotion_geom::Affine;
 
     fn job(doc: &Document, state: u64, frame: u32) -> FrameJob {
         let view = View { transform: Affine::scale(0.25, 0.25), width: 320, height: 180, background: Some(doc.stage.background) };
@@ -1254,7 +1254,7 @@ mod tests {
         let open = s.timeline().layers.iter().find(|l| l.id == s.layer).unwrap().clone();
         let front = Front {
             layer: s.layer,
-            timeline: anicraft_doc::Timeline { layers: vec![open] },
+            timeline: snipemotion_doc::Timeline { layers: vec![open] },
             frame: 0,
             at: Affine::IDENTITY,
             parent: None,
@@ -1264,8 +1264,8 @@ mod tests {
         let clip = |list: &DisplayList| list.items.iter().find(|i| i.element == masked).unwrap().clip;
         let plain_list = plain.display_list();
         let focused_list = focused.display_list();
-        assert_eq!(plain_list.clip_mode(clip(&plain_list).unwrap()), anicraft_doc::MaskMode::Alpha);
-        assert_eq!(focused_list.clip_mode(clip(&focused_list).unwrap()), anicraft_doc::MaskMode::Alpha);
+        assert_eq!(plain_list.clip_mode(clip(&plain_list).unwrap()), snipemotion_doc::MaskMode::Alpha);
+        assert_eq!(focused_list.clip_mode(clip(&focused_list).unwrap()), snipemotion_doc::MaskMode::Alpha);
     }
 
     #[test]
@@ -1323,7 +1323,7 @@ mod tests {
             assert_eq!(&foreground[at..at + 4], &[255, 0, 0, 255]);
         }
         s.finish_array_preview(true);
-        let exported = render(&anicraft_doc::evaluate(&s.doc, 0), &view).unwrap().0.to_premul_rgba8();
+        let exported = render(&snipemotion_doc::evaluate(&s.doc, 0), &view).unwrap().0.to_premul_rgba8();
         assert_eq!(exported, ordinary);
     }
 
