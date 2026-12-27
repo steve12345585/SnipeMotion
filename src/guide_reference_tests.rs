@@ -68,7 +68,7 @@ pub fn commands_md() -> String {
         "Everything you can do in SnipeMotion is a command: the menus, the shortcuts, the command palette (**Ctrl+K**, macOS **⌘K**), \
          `snipemotion-cli` and AI assistants over MCP all run the same {} commands, listed here by menu. The id is what scripts and \
          [working headless](../working-headless.md) use; the parameters are what a command takes as JSON. Commands that change the \
-         document are one undo step each. Your own shortcuts (**Help › Keyboard Shortcuts**) replace the defaults shown here; see the \
+         document are one undo step each. Your own shortcuts (**Edit › Keyboard Shortcuts**) replace the defaults shown here; see the \
          [shortcut reference](shortcuts.md).\n\n",
         cmds.len()
     ));

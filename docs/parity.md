@@ -32,7 +32,7 @@ SnipeMotion is an independent, open-source project, and is not affiliated with o
 | Area | Done (ours included) | Partial | Missing | Won't do |
 |---|---|---|---|---|
 | Workspace and panels | 24 | 5 | 3 | 2 |
-| Tools | 22 | 8 | 3 | 1 |
+| Tools | 23 | 8 | 3 | 1 |
 | Drawing model | 19 | 3 | 1 | 0 |
 | Colour | 9 | 1 | 1 | 2 |
 | Text | 9 | 4 | 5 | 2 |
@@ -52,7 +52,7 @@ SnipeMotion is an independent, open-source project, and is not affiliated with o
 | Accessibility | 4 | 2 | 1 | 0 |
 | Preferences and shortcuts | 6 | 2 | 0 | 1 |
 | Automation | 4 | 2 | 1 | 1 |
-| **All** | **217** | **57** | **48** | **27** |
+| **All** | **218** | **57** | **48** | **27** |
 
 The counts are of the rows below, so they weigh a small feature like a large one. The backlog,
 not this table, says what matters most.

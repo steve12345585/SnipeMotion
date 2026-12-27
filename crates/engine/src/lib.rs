@@ -110,7 +110,7 @@ pub use snipemotion_render as render;
 pub use snipemotion_svg as svg;
 /// Whether a path is an Animate document (`.fla`, `.xfl`, or an XFL folder) that `file.open`
 /// imports.
-pub use cmds_file::{Import, import_package, is_animate};
+pub use cmds_file::{Import, import_package, is_animate, is_image};
 pub use cmds_array::{ArrayEaseMode, ArrayEasing, ArrayPropertyStop, CLOSED_SWEEP_LIMIT, GridPropertyDistribution, GridStagger, GridStaggerAxis, MAX_ARRAY_INSTANCES, RadialDistribution, array_timeline_default_duration};
 pub use cmds_modify::{Item as SelectedItem, transform_origins};
 
@@ -287,16 +287,24 @@ pub(crate) fn pick_index(dl: &DisplayList, p: Vec2, slop: f32, ok: impl Fn(usize
         if item.clip.is_some_and(|c| !dl.clip_contains(c, p)) {
             continue;
         }
-        let inside = item.fill.is_some() && item.path.contains(p, &item.transform, item.fill_rule);
-        if inside || item.path.distance_to_edge(p, &item.transform) <= hw + slop {
+        if item.fill.is_some() && item.path.contains(p, &item.transform, item.fill_rule) {
             return Some(i);
         }
+        if item.stroke.is_some() || fallback.is_none() {
+            let distance = item.path.distance_to_edge(p, &item.transform);
+            if item.stroke.is_some() && distance <= hw {
+                return Some(i);
+            }
+            if fallback.is_none() && distance <= hw + slop {
+                fallback = Some(i);
+            }
+        }
     }
-    None
+    fallback
 }
 
 /// Drawing defaults used by the drawing commands when params omit colours.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct ToolStyle {
     pub fill: snipemotion_doc::Rgba,
     /// The fill swatch holds a gradient or a bitmap (set in the Colour panel or picked with the
@@ -1594,6 +1602,8 @@ mod erase_tests;
 #[cfg(test)]
 mod eyedropper_tests;
 #[cfg(test)]
+mod lasso_fill_tests;
+#[cfg(test)]
 mod gradient_tests;
 #[cfg(test)]
 mod selection_tests;
@@ -1601,6 +1611,8 @@ mod selection_tests;
 mod scale_grid_tests;
 #[cfg(test)]
 mod drop_tests;
+#[cfg(test)]
+mod import_tests;
 #[cfg(test)]
 mod template_tests;
 #[cfg(test)]

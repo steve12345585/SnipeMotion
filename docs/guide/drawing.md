@@ -10,9 +10,10 @@ Shortcuts are written the Windows and Linux way. On macOS, use ⌘ (Command) for
 
 ## The tools
 
-The Tools panel on the left holds every tool, in four groups. Hover a tool to see its name,
-key and a short explanation. The status bar repeats the explanation while the tool is in
-your hand.
+The Tools panel holds every tool. A corner triangle marks a button with
+[more tools in a flyout](workspace.md#choosing-tools-from-a-group). Hover a tool to
+see its name, key and a short explanation. The status bar repeats the explanation
+while the tool is in your hand.
 
 | Tool | Key | What it does |
 |---|---|---|
@@ -111,7 +112,9 @@ With the **Selection** tool (**V**) on merged drawing:
 * **Drag an unselected corner or end** to move it. Every shape that shares the point moves
   with it, so the drawing stays joined.
 * **Drag a fill** to move just that fill, without its outline. Drag anything already selected
-  to move the whole selection.
+  to move the whole selection. While you hold the button down, a faint picture stays where the
+  artwork began (a copy-drag leaves the original in place and shows none) and the selection box
+  hides (symbol instances and groups keep a small circle at their transformation point).
 * **Alt-drag** (**Option-drag**) a fill or a selection to drag a **copy** away. The original
   stays whole.
 * Hold **Shift** while moving to keep the move horizontal, vertical or at 45°.
@@ -134,7 +137,7 @@ stage to clear the selection. As with the marquee, clicking away without editing
 shapes back whole. To move or transform what you selected, switch to the **Selection** (**V**) or
 **Free Transform** (**Q**) tool.
 
-The Lasso's options in Properties have three **modes**:
+The Lasso's options in Properties have five **modes**:
 
 * **Lasso**: the freehand loop above.
 * **Polygon**: click to place each corner of a straight-sided area. Double-click, press
@@ -153,6 +156,10 @@ The Lasso's options in Properties have three **modes**:
   evened out further so that it can be selected, and the status bar says by how much; one too
   ragged even then is refused, with nothing changed. A click on a bitmap that has not been
   broken apart, or on a plain shape, says what the wand needs instead.
+* **Lasso Fill**: drag a freehand loop. When you let go, the area it encloses fills with the
+  fill colour on the current layer and frame, as one undo step. It paints in the Brush's
+  **paint mode**, so with Paint Selection only the selected fills take the colour.
+* **Polygon Fill**: the Polygon's clicks, closed the same way, with the same fill.
 
 If a shape the loop crosses is too complex to cut along it, all of that shape is selected and
 the status bar says so.
@@ -554,7 +561,8 @@ scales about the transformation point instead),
 the line between two handles to **skew** (the opposite edge stays where it is; **Alt** skews
 about the transformation point), just outside a corner to **rotate** (the pointer turns
 into a curved arrow there; **Shift** snaps to 15°, **Alt** rotates about the opposite corner),
-or inside the box to **move**.
+or inside the box to **move** (while held, the box and handles stay and a faint picture stays where the
+artwork began; an **Alt**-drag copy leaves the original in place and shows none).
 
 One selected object shows **its own box**: turn a symbol, a group, text or a drawing object
 and its box turns with it, so you can see how it stands, and its handles stretch it along its

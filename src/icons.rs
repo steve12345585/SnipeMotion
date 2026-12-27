@@ -18,6 +18,8 @@ pub enum Icon {
     Subselect,
     Lasso,
     PolygonLasso,
+    LassoFill,
+    PolygonLassoFill,
     MagicWand,
     RectPrimitive,
     OvalPrimitive,
@@ -108,10 +110,12 @@ pub enum Icon {
 
 impl Icon {
     #[cfg(test)]
-    pub const ALL: [Icon; 90] = [
+    pub const ALL: [Icon; 92] = [
         Icon::PanelFramePicker,
         Icon::Lasso,
         Icon::PolygonLasso,
+        Icon::LassoFill,
+        Icon::PolygonLassoFill,
         Icon::MagicWand,
         Icon::RectPrimitive,
         Icon::OvalPrimitive,
