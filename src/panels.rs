@@ -865,7 +865,7 @@ pub(crate) fn properties(app: &mut App, ui: &mut egui::Ui) {
     let mixed_art = sel.iter().any(|e| matches!(e.kind, ElementKind::Symbol { .. }))
         && sel.iter().any(|e| !matches!(e.kind, ElementKind::Symbol { .. }));
     let layers = app.s.selected_layers();
-    let posed = !layers.is_empty() && layers.iter().all(|id| app.s.timeline().layer(*id).is_some_and(|l| l.kind == anicraft_engine::doc::LayerKind::Armature));
+    let posed = !layers.is_empty() && layers.iter().all(|id| app.s.timeline().layer(*id).is_some_and(|l| l.kind == snipemotion_engine::doc::LayerKind::Armature));
     let header_actions = (instances || mixed_art) && !posed;
     if header_actions {
         // The instances' own rows (Type, name, Swap) stay in a mixed selection: they touch only
@@ -1937,7 +1937,7 @@ fn instance_rows(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc::
     });
 }
 
-fn symbol_type_row(app: &mut App, ui: &mut egui::Ui, symbol: anicraft_engine::doc::SymbolId, kind: SymbolKind, many: bool, mixed_kind: bool) {
+fn symbol_type_row(app: &mut App, ui: &mut egui::Ui, symbol: snipemotion_engine::doc::SymbolId, kind: SymbolKind, many: bool, mixed_kind: bool) {
     row_prose(ui, tr!("Type"), |ui| {
         egui::ComboBox::from_id_salt("prop_symkind").width(crate::theme::fit(ui, 150.0)).selected_text(symbol_kind_label(kind)).show_ui(ui, |ui| {
             for (k, id, tip) in [
@@ -1957,8 +1957,8 @@ fn symbol_type_row(app: &mut App, ui: &mut egui::Ui, symbol: anicraft_engine::do
     });
 }
 
-fn swap_row(app: &mut App, ui: &mut egui::Ui, current: anicraft_engine::doc::SymbolId, mixed_symbol: bool) {
-    let mut choices: Vec<(anicraft_engine::doc::SymbolId, String)> = app.s.doc.library.iter().map(|x| (x.id, app.s.doc.entry_path(anicraft_engine::doc::LibraryEntry::Item(LibraryItem::Symbol(x.id))))).collect();
+fn swap_row(app: &mut App, ui: &mut egui::Ui, current: snipemotion_engine::doc::SymbolId, mixed_symbol: bool) {
+    let mut choices: Vec<(snipemotion_engine::doc::SymbolId, String)> = app.s.doc.library.iter().map(|x| (x.id, app.s.doc.entry_path(snipemotion_engine::doc::LibraryEntry::Item(LibraryItem::Symbol(x.id))))).collect();
     choices.sort_by_key(|(_, p)| p.to_lowercase());
     ui.allocate_ui_with_layout(vec2(ui.available_width(), ui.spacing().interact_size.y), egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.menu_button(tr!("Swap…"), |ui| {
@@ -1980,7 +1980,7 @@ fn swap_row(app: &mut App, ui: &mut egui::Ui, current: anicraft_engine::doc::Sym
     });
 }
 
-fn instance_events(app: &mut App, ui: &mut egui::Ui, events: &[anicraft_engine::doc::EventHandler]) {
+fn instance_events(app: &mut App, ui: &mut egui::Ui, events: &[snipemotion_engine::doc::EventHandler]) {
     let key = app.keymap.primary("view.actions").map(crate::platform::shortcut_label).unwrap_or_default();
     row_prose(ui, tr!("Events"), |ui| {
         let what = if events.is_empty() { tr!("None").to_string() } else { events.iter().map(|h| crate::i18n::t(h.event.label())).collect::<Vec<_>>().join(", ") };
@@ -3528,7 +3528,7 @@ pub(crate) fn stroke_only(tool: Tool) -> bool {
 /// `colour_panel::apply_set`, which the caller runs once `st` is in the app's style. `fills`: the
 /// tool always fills (the Paint Bucket and the Brush), so the swatch shows its paint whatever
 /// `use_fill` says and None is not theirs to choose.
-pub(crate) fn fill_swatch(ui: &mut egui::Ui, st: &mut anicraft_engine::ToolStyle, bitmaps: &[(u64, String)], fills: bool) -> Option<crate::colour_panel::FillEdit> {
+pub(crate) fn fill_swatch(ui: &mut egui::Ui, st: &mut snipemotion_engine::ToolStyle, bitmaps: &[(u64, String)], fills: bool) -> Option<crate::colour_panel::FillEdit> {
     // What new shapes, the Paint Bucket and the Brush pour, in the one colour picker with the
     // fill's type.
     let paint = st.fill_paint();
@@ -3563,7 +3563,7 @@ fn fill_value(paint: Option<&Paint>) -> String {
 /// checkbox restores it. A solid picked from None (false) replaces a kept gradient or bitmap with
 /// the colour the swatch held; it does not bring the gradient back.
 fn settle_fill_edit(
-    st: &mut anicraft_engine::ToolStyle,
+    st: &mut snipemotion_engine::ToolStyle,
     edit: Option<crate::colour_panel::FillEdit>,
     fills: bool,
 ) -> Option<crate::colour_panel::FillEdit> {
@@ -4883,7 +4883,7 @@ mod tests {
     /// the Fill checkbox would restore. None alone keeps the gradient for that checkbox.
     #[test]
     fn a_solid_picked_after_no_fill_replaces_the_gradient_it_kept() {
-        let mut s = anicraft_engine::Session::default();
+        let mut s = snipemotion_engine::Session::default();
         s.execute("paint.set_fill", &json!({"type": "linear", "selection": false})).unwrap_or_else(|e| panic!("paint.set_fill: {e}"));
         let mut st = s.style.clone();
         assert!(matches!(st.fill_paint(), Paint::Linear { .. }));
@@ -4899,7 +4899,7 @@ mod tests {
     /// The swatch's value tells No fill apart from a solid and from a gradient.
     #[test]
     fn the_fill_swatch_value_tells_no_fill_from_each_paint() {
-        let mut s = anicraft_engine::Session::default();
+        let mut s = snipemotion_engine::Session::default();
         let solid = fill_value(Some(&s.style.fill_paint()));
         s.execute("paint.set_fill", &json!({"type": "linear", "selection": false})).unwrap_or_else(|e| panic!("paint.set_fill: {e}"));
         let gradient = fill_value(Some(&s.style.fill_paint()));

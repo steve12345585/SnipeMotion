@@ -716,7 +716,7 @@ mod tests {
     #[test]
     fn keyboard_shortcuts_sits_next_to_preferences_in_edit() {
         let (_, mut app, ctx) = tree(|_, _| {});
-        let cmds = anicraft_engine::commands();
+        let cmds = snipemotion_engine::commands();
         // Each named item as (name, top, bottom). A button's name also carries its shortcut
         // ("Preferences… Ctrl+U"), and the nodes come in no menu order, so items are found by
         // name prefix and placed by their rectangles.

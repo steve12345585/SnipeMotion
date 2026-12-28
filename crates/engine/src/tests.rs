@@ -2572,14 +2572,14 @@ fn video_export_failed_or_cancelled_leaves_existing_file_intact() {
             let _ = std::fs::remove_dir_all(&self.0);
         }
     }
-    let dir = Dir(std::env::temp_dir().join(format!("anicraft-video-atomic-{}-{}", std::process::id(), crate::vfs::random_suffix())));
+    let dir = Dir(std::env::temp_dir().join(format!("snipemotion-video-atomic-{}-{}", std::process::id(), crate::vfs::random_suffix())));
     std::fs::create_dir_all(&dir.0).unwrap();
     let leftovers = || -> Vec<String> {
         std::fs::read_dir(&dir.0)
             .unwrap()
             .flatten()
             .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.starts_with(".anicraft-video-"))
+            .filter(|n| n.starts_with(".snipemotion-video-"))
             .collect()
     };
     let mut s = Session::new(sample::demo());
@@ -2618,7 +2618,7 @@ fn video_export_failed_or_cancelled_leaves_existing_file_intact() {
     assert!(leftovers().is_empty(), "leftover temp files after missing ffmpeg: {:?}", leftovers());
 
     // Where ffmpeg is available, verify cancellation keeps the existing file and success replaces it.
-    let program = std::env::var("ANICRAFT_FFMPEG").unwrap_or_else(|_| "ffmpeg".into());
+    let program = std::env::var("SNIPEMOTION_FFMPEG").unwrap_or_else(|_| "ffmpeg".into());
     let have = std::process::Command::new(&program).arg("-version").stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|st| st.success());
     if !have {
         eprintln!("no ffmpeg here: only the failing-export path was tested");

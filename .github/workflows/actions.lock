@@ -14,7 +14,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
         - 'step-security/harden-runner@v2.24.0'
-        - 'storytold/craft-common-actions@main'
+        - 'steve12345585/snipe-common-actions@54bb7d33df89ba09b22560e197e2a384036e0b47'
     '.github/workflows/nightly-dispatch.yml': []
     '.github/workflows/nightly-sign.yml': []
     '.github/workflows/nightly.yml': []
@@ -49,7 +49,7 @@ dependencies:
         commit: 'sha1-a0aec960f8e7f7f2a0335a089fb53d28a4bedeab'
         owner_id: 88700172
         repo_id: 422287306
-    'storytold/craft-common-actions@main':
+    'steve12345585/snipe-common-actions@54bb7d33df89ba09b22560e197e2a384036e0b47':
         ref: 'main'
         commit: 'sha1-5c71663506ffb2aaf218dc05d647a940d797e06f'
         owner_id: 76897702

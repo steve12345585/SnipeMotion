@@ -254,7 +254,7 @@ fn ordinary_motion_path_keeps_its_limited_shear_through_edit_and_reopen() {
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(poses(&mut s), edited);
 
-    let file = std::env::temp_dir().join(format!("anicraft-motion-affine-{}.anicraft", vfs::random_suffix()));
+    let file = std::env::temp_dir().join(format!("snipemotion-motion-affine-{}.snipemotion", vfs::random_suffix()));
     let path = json!({"path": file});
     run(&mut s, "file.save", path.clone());
     let mut reopened = Session::default();

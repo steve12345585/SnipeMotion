@@ -1,11 +1,11 @@
 //! Pre-paint recovery across ordinary editor frames, with real autosave writers.
 use super::*;
 use crate::{app::App, tabs};
-use anicraft_engine::{Session, format, recovery};
+use snipemotion_engine::{Session, format, recovery};
 use serde_json::json;
 
 fn with_app(name: &str, test: impl FnOnce(&mut App, &egui::Context, &std::path::Path)) {
-    let dir = std::env::temp_dir().join(format!("anicraft-reconcile-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipemotion-reconcile-{name}-{}", std::process::id()));
     crate::platform::set_recovery_dir_for_tests(Some(dir.clone()));
     let ctx = egui::Context::default();
     let mut app = App::with_context(&ctx, Session::default(), Some(dir.join("shot.png")));
@@ -17,7 +17,7 @@ fn with_app(name: &str, test: impl FnOnce(&mut App, &egui::Context, &std::path::
 }
 
 // The allocation belongs to the boxed document, so moving a checkpoint preserves its identity.
-fn copies() -> Vec<*mut anicraft_engine::doc::Document> {
+fn copies() -> Vec<*mut snipemotion_engine::doc::Document> {
     BEFORE_PAINT.with(|slot| {
         slot.borrow_mut()
             .as_mut()
@@ -66,8 +66,8 @@ fn edits_undo_and_redo_refresh_the_flushed_document() {
 #[test]
 fn save_as_changes_the_recovery_target_even_when_redo_returns_to_the_cached_state() {
     with_app("save", |app, _, dir| {
-        let old = dir.join("first.anicraft");
-        let new = dir.join("second.anicraft");
+        let old = dir.join("first.snipemotion");
+        let new = dir.join("second.snipemotion");
         edit(app);
         begin_window(app, Default::default(), || {});
         app.run("file.save", json!({"path": old})).unwrap();
@@ -172,9 +172,9 @@ fn queue(
     app: &mut App,
     ctx: &egui::Context,
     y: f32,
-) -> (std::sync::mpsc::Sender<anicraft_engine::cmds_brush::PreparedStroke>, anicraft_engine::cmds_brush::StrokeRequest) {
+) -> (std::sync::mpsc::Sender<snipemotion_engine::cmds_brush::PreparedStroke>, snipemotion_engine::cmds_brush::StrokeRequest) {
     use crate::ink;
-    use anicraft_engine::{
+    use snipemotion_engine::{
         cmds_brush::{PaintMode, stroke_request},
         geom::Vec2,
     };
@@ -243,7 +243,7 @@ fn equal_length_ink_replacement_and_changed_paint_inputs_refresh_only_the_replay
         assert_ne!(saved, previous);
         prepare_paint(app);
         assert_eq!(replay(), saved);
-        app.s.style.fill = anicraft_engine::doc::Rgba::hex(0xff00ff);
+        app.s.style.fill = snipemotion_engine::doc::Rgba::hex(0xff00ff);
         prepare_paint(app);
         assert_ne!(replay(), saved);
         assert_eq!(copies(), original);

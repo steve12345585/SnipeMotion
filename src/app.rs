@@ -440,7 +440,7 @@ pub struct App {
     pub drag: Drag,
     /// Faint press-position snapshot shown under the live artwork while a move drag is active
     /// (#586, #592); cleared on release, tool change or document change.
-    pub move_ghost: Option<std::sync::Arc<anicraft_engine::onion::MoveGhost>>,
+    pub move_ghost: Option<std::sync::Arc<snipemotion_engine::onion::MoveGhost>>,
     /// The shape hint a right-click landed on (its menu is showing).
     pub hint_menu: Option<usize>,
     pub playing: bool,
@@ -871,7 +871,7 @@ impl App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            let tablet = craft_tablet::egui::Tablet::start(&cc.egui_ctx, cc.winit_window().cloned(), craft_tablet::egui::Options::new("anicraft"));
+            let tablet = craft_tablet::egui::Tablet::start(&cc.egui_ctx, cc.winit_window().cloned(), craft_tablet::egui::Options::new("snipemotion"));
             app.tablet = Some(tablet);
         }
         app
@@ -5346,14 +5346,14 @@ impl eframe::App for App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         if stalled_shot {
-            eprintln!("AniCraft screenshot interrupted by a stalled surface. Please retry the command."); // i18n-exempt: console diagnostic
+            eprintln!("SnipeMotion screenshot interrupted by a stalled surface. Please retry the command."); // i18n-exempt: console diagnostic
             std::process::exit(1);
         }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(shot) = &mut self.shot {
             let Some(image) = shot.captured.take() else {
                 if shot.output_required {
-                    eprintln!("AniCraft screenshot failed before a frame arrived. Please retry the command."); // i18n-exempt: console diagnostic
+                    eprintln!("SnipeMotion screenshot failed before a frame arrived. Please retry the command."); // i18n-exempt: console diagnostic
                     std::process::exit(1);
                 }
                 return;
@@ -6006,7 +6006,7 @@ mod prompt_enter_tests {
 }
 
 fn picker_params(cmd: &str, key: &str, value: &str) -> Value {
-    if cmd == "file.import" && key == "path" && anicraft_engine::is_image(std::path::Path::new(value)) {
+    if cmd == "file.import" && key == "path" && snipemotion_engine::is_image(std::path::Path::new(value)) {
         json!({"path": value, "layer": "active"})
     } else {
         json!({key: value})
@@ -6020,7 +6020,7 @@ mod file_dialog_tests {
     #[test]
     fn layer_lock_gates_stage_import_menu_and_shortcut() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some("unused.png".into()));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some("unused.png".into()));
         app.shot = None;
         app.prefs.native_dialogs = true;
         for locked in [true, false] {
@@ -6054,11 +6054,11 @@ mod file_dialog_tests {
 
     #[test]
     fn picked_bitmap_appends_at_playhead_and_undo_restores_scene_or_symbol() {
-        let path = std::env::temp_dir().join(format!("anicraft-picker-bitmap-{}.png", std::process::id()));
-        std::fs::write(&path, anicraft_render::encode_png(2, 4, &[255; 32]).unwrap()).unwrap();
+        let path = std::env::temp_dir().join(format!("snipemotion-picker-bitmap-{}.png", std::process::id()));
+        std::fs::write(&path, snipemotion_render::encode_png(2, 4, &[255; 32]).unwrap()).unwrap();
         for symbol in [false, true] {
             let ctx = egui::Context::default();
-            let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some("unused.png".into()));
+            let mut app = App::with_context(&ctx, snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo()), Some("unused.png".into()));
             if symbol {
                 let id = app.s.doc.library[0].id.0;
                 app.run("symbol.edit", json!({"symbol": id})).unwrap();

@@ -184,7 +184,7 @@ impl DocSaver {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn graphics_checkpoint(&self, s: &anicraft_engine::Session) -> Option<recovery::Checkpoint> {
+    pub fn graphics_checkpoint(&self, s: &snipemotion_engine::Session) -> Option<recovery::Checkpoint> {
         self.saver.as_ref()?.checkpoint(s.committed_document().0, s.path.as_deref())
     }
 

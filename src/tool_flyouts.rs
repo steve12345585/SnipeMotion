@@ -541,7 +541,7 @@ mod tests {
         fn new(screen: egui::Vec2) -> Self {
             let ctx = Context::default();
             ctx.enable_accesskit();
-            let app = App::with_context(&ctx, anicraft_engine::Session::default(), Some("unused.png".into()));
+            let app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some("unused.png".into()));
             Self { ctx, app, time: 0.0, rect: Rect::from_min_size(Pos2::ZERO, screen), flow: None, native_shortcuts: false, shapes: Vec::new() }
         }
 
@@ -666,8 +666,8 @@ mod tests {
         let mut h = Harness::new(vec2(1390.0, 960.0));
         h.app.choose_tool(Tool::Pen);
         h.frame(0.025, vec![]);
-        let a = anicraft_engine::geom::Vec2::new(20.0, 30.0);
-        let b = anicraft_engine::geom::Vec2::new(80.0, 40.0);
+        let a = snipemotion_engine::geom::Vec2::new(20.0, 30.0);
+        let b = snipemotion_engine::geom::Vec2::new(80.0, 40.0);
         let knots = vec![[a; 3], [b; 3]];
         h.app.pen = Some(crate::pathtools::PenPath { knots: knots.clone(), ..Default::default() });
         let (id, _) = h.face("selection");
@@ -1042,8 +1042,8 @@ mod tests {
         let mut h = Harness::new(vec2(1390.0, 960.0));
         h.app.choose_tool(Tool::Pen);
         h.frame(0.01, vec![]);
-        let a = anicraft_engine::geom::Vec2::new(20.0, 30.0);
-        let b = anicraft_engine::geom::Vec2::new(80.0, 40.0);
+        let a = snipemotion_engine::geom::Vec2::new(20.0, 30.0);
+        let b = snipemotion_engine::geom::Vec2::new(80.0, 40.0);
         h.app.pen = Some(crate::pathtools::PenPath { knots: vec![[a; 3], [b; 3]], ..Default::default() });
         let (_, face) = h.face("selection");
         h.pointer(face.center(), true);

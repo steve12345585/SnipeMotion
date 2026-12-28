@@ -357,12 +357,12 @@ pub fn take_reopen() -> Option<Vec<PathBuf>> {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-const REOPEN_PIPE: &str = "ANICRAFT_GPU_REOPEN_PIPE";
+const REOPEN_PIPE: &str = "SNIPEMOTION_GPU_REOPEN_PIPE";
 
 /// EOF orders startup after the original's final profile update. It does not order
 /// Windows' release of the original process's individual recovery file locks.
 #[cfg(not(target_arch = "wasm32"))]
-const REOPEN_SESSIONS: &str = "ANICRAFT_GPU_REOPEN_SESSIONS";
+const REOPEN_SESSIONS: &str = "SNIPEMOTION_GPU_REOPEN_SESSIONS";
 
 #[cfg(not(target_arch = "wasm32"))]
 pub const HANDOFF_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -372,7 +372,7 @@ pub const HANDOFF_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(
 #[cfg(not(target_arch = "wasm32"))]
 fn bounded_wait(timeout: std::time::Duration, wait: impl FnOnce() -> std::io::Result<()> + Send + 'static) -> std::io::Result<()> {
     let (tx, rx) = std::sync::mpsc::channel();
-    std::thread::Builder::new().name("anicraft-recovery-wait".into()).spawn(move || {
+    std::thread::Builder::new().name("snipemotion-recovery-wait".into()).spawn(move || {
         let _ = tx.send(wait());
     })?;
     rx.recv_timeout(timeout).map_err(|error| {
@@ -380,7 +380,7 @@ fn bounded_wait(timeout: std::time::Duration, wait: impl FnOnce() -> std::io::Re
             std::sync::mpsc::RecvTimeoutError::Timeout => std::io::ErrorKind::TimedOut,
             std::sync::mpsc::RecvTimeoutError::Disconnected => std::io::ErrorKind::BrokenPipe,
         };
-        std::io::Error::new(kind, format!("graphics recovery handoff: {error}. Reopen AniCraft to recover your work.")) // i18n-exempt: startup diagnostic
+        std::io::Error::new(kind, format!("graphics recovery handoff: {error}. Reopen SnipeMotion to recover your work.")) // i18n-exempt: startup diagnostic
     })?
 }
 
@@ -407,7 +407,7 @@ pub fn wait_for_recovery_copies(timeout: std::time::Duration) -> std::io::Result
     let dir = crate::platform::recovery_dir().ok_or_else(|| std::io::Error::other("missing recovery directory"))?; // i18n-exempt: startup diagnostic
     bounded_wait(timeout, move || {
         for id in ids.split(',') {
-            anicraft_engine::recovery::wait_for_release(&dir, id).map_err(std::io::Error::other)?;
+            snipemotion_engine::recovery::wait_for_release(&dir, id).map_err(std::io::Error::other)?;
         }
         Ok(())
     })
@@ -431,7 +431,7 @@ fn replacement_command(
         WindowBackend::OpenGl => "gl",
     };
     let mut child = std::process::Command::new(exe);
-    child.env(REOPEN_PIPE, backend).env("ANICRAFT_STAGE_RENDERER", "cpu").env_remove(crate::launch_profile::ROOT_ENV)
+    child.env(REOPEN_PIPE, backend).env("SNIPEMOTION_STAGE_RENDERER", "cpu").env_remove(crate::launch_profile::ROOT_ENV)
         .stdin(std::process::Stdio::piped());
     let mut args = Vec::<OsString>::new();
     if let Some(path) = &options.shot {
@@ -468,7 +468,7 @@ fn replacement_command(
     if let Some(root) = profile.root() {
         // The shared bootstrap removes its own separator. The application separator in
         // `args` still protects document names, including a sole file named "--version".
-        child.env_remove(anicraft_cli::control::PORT_ENV).args(craft_nightly::launch_arguments(root, &args));
+        child.env_remove(snipemotion_cli::control::PORT_ENV).args(craft_nightly::launch_arguments(root, &args));
     } else {
         child.args(args);
     }
@@ -632,10 +632,10 @@ mod tests {
 
     #[test]
     fn stable_replacement_keeps_screenshot_options_and_literal_document_paths() {
-        let files = [PathBuf::from("walk cycle.anicraft"), PathBuf::from("--profile-root")];
+        let files = [PathBuf::from("walk cycle.snipemotion"), PathBuf::from("--profile-root")];
         let shot = Path::new("screen shot.png");
         let options = crate::WindowOptions { shot: Some(shot.into()), look: crate::Look { shot_width: Some(800), ..Default::default() }, ..Default::default() };
-        let command = replacement_command(Path::new("anicraft"), &Profile::Stable, Dx12, &files, &options);
+        let command = replacement_command(Path::new("snipemotion"), &Profile::Stable, Dx12, &files, &options);
         let launch = read_command(BuildFlavor::Stable, &command);
         let args = crate::parse_args(launch.passthrough_args.into_iter().map(|arg| arg.into_string().unwrap())).unwrap();
         assert_eq!(launch.profile, Profile::Stable);
@@ -648,10 +648,10 @@ mod tests {
     fn graphics_reopen_regression_preserves_run_options() {
         let original = crate::parse_args([
             "--lang", "pseudo", "--scale", "137.5%", "--open", "testmovie", "--control", "9878", "--theme", "theme file.json",
-            "--", "scene with spaces.anicraft", "--control",
+            "--", "scene with spaces.snipemotion", "--control",
         ].into_iter().map(str::to_owned)).unwrap();
         let mut options = crate::WindowOptions { look: original.look.clone(), open: original.open.clone(), control: original.control, ..Default::default() };
-        let command = replacement_command(Path::new("anicraft"), &Profile::Stable, Dx12, &original.files, &options);
+        let command = replacement_command(Path::new("snipemotion"), &Profile::Stable, Dx12, &original.files, &options);
         let launch = read_command(BuildFlavor::Stable, &command);
         let restarted = crate::parse_args(launch.passthrough_args.into_iter().map(|arg| arg.into_string().unwrap())).unwrap();
         assert_eq!(launch.profile, Profile::Stable);
@@ -659,7 +659,7 @@ mod tests {
         assert_eq!(options.reopen_view(true), None, "the demo must not be recreated while its edits could be restored");
 
         options.open = Some("publishreport".into());
-        let command = replacement_command(Path::new("anicraft"), &Profile::Stable, Dx12, &original.files, &options);
+        let command = replacement_command(Path::new("snipemotion"), &Profile::Stable, Dx12, &original.files, &options);
         let launch = read_command(BuildFlavor::Stable, &command);
         let args = crate::parse_args(launch.passthrough_args.into_iter().map(|arg| arg.into_string().unwrap())).unwrap();
         assert_eq!(args.open, None, "a replacement must not publish again");
@@ -667,10 +667,10 @@ mod tests {
 
     #[test]
     fn nightly_replacement_uses_the_shared_launcher_grammar_and_preserves_literal_files() {
-        let root = std::env::temp_dir().join("Nightly private profile").join("anicraft");
+        let root = std::env::temp_dir().join("Nightly private profile").join("snipemotion");
         let profile = Profile::NightlyV1(root.clone());
-        let files = [PathBuf::from("--launch-profile"), PathBuf::from("scene with spaces.anicraft")];
-        let exe = Path::new("anicraft");
+        let files = [PathBuf::from("--launch-profile"), PathBuf::from("scene with spaces.snipemotion")];
+        let exe = Path::new("snipemotion");
         let command = replacement_command(exe, &profile, Vulkan, &["--version".into()], &crate::WindowOptions::default());
         assert!(command.get_envs().any(|(key, value)| key == launch_profile::ROOT_ENV && value.is_none()));
         let launch = read_command(BuildFlavor::NightlyV1, &command);
@@ -694,7 +694,7 @@ mod tests {
                 control: Some(9878),
             };
             let command = replacement_command(exe, &profile, Vulkan, &files, &options);
-            assert!(command.get_envs().any(|(key, value)| key == anicraft_cli::control::PORT_ENV && value.is_none()));
+            assert!(command.get_envs().any(|(key, value)| key == snipemotion_cli::control::PORT_ENV && value.is_none()));
             let launch = read_command(BuildFlavor::NightlyV1, &command);
             let args = crate::parse_args(launch.passthrough_args.into_iter().map(|arg| arg.into_string().unwrap())).unwrap();
             assert_eq!(launch.profile, profile);
@@ -716,12 +716,12 @@ mod tests {
 
     #[test]
     fn native_handoff_releases_the_profile_and_publishes_recovery_without_unwinding() {
-        use anicraft_engine::{doc::sample, format, recovery::{self, Autosaver, SessionLock}};
+        use snipemotion_engine::{doc::sample, format, recovery::{self, Autosaver, SessionLock}};
         use crate::nightly_session::Session;
         use std::process::{Child, Command, Stdio};
         use std::time::{Duration, Instant};
-        const PHASE: &str = "ANICRAFT_TEST_HANDOFF_PHASE";
-        const ROOT: &str = "ANICRAFT_TEST_HANDOFF_ROOT";
+        const PHASE: &str = "SNIPEMOTION_TEST_HANDOFF_PHASE";
+        const ROOT: &str = "SNIPEMOTION_TEST_HANDOFF_ROOT";
         const TEST: &str = "startup::tests::native_handoff_releases_the_profile_and_publishes_recovery_without_unwinding";
 
         fn process(phase: &str, root: &Path) -> Command {
@@ -777,7 +777,7 @@ mod tests {
                     assert_eq!(wait_for_failed_window().unwrap(), Some(Dx12));
                     assert!(replace_lost_window(&[], &[], &crate::WindowOptions::default()).is_err());
                     let command = replacement_command(
-                        Path::new("anicraft"), &Profile::NightlyV1(root.clone()), Dx12, &["--version".into()], &crate::WindowOptions::default(),
+                        Path::new("snipemotion"), &Profile::NightlyV1(root.clone()), Dx12, &["--version".into()], &crate::WindowOptions::default(),
                     );
                     let launch = launch_profile::prepare_launch(BuildFlavor::NightlyV1, command.get_args().map(OsString::from)).unwrap();
                     assert!(!launch.is_version_query());
@@ -802,7 +802,7 @@ mod tests {
                 assert!(passed);
             }
             _ => {
-                let root = std::env::temp_dir().join(format!("anicraft-gpu-handoff-{}-{}", std::process::id(), anicraft_engine::recovery::now_secs()));
+                let root = std::env::temp_dir().join(format!("snipemotion-gpu-handoff-{}-{}", std::process::id(), snipemotion_engine::recovery::now_secs()));
                 std::fs::create_dir(&root).unwrap();
                 // The Nightly validator rejects symlink components, including temp-directory aliases.
                 let root = std::fs::canonicalize(root).unwrap();

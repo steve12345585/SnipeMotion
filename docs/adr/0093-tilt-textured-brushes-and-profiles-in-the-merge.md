@@ -50,7 +50,7 @@ was copied: no code, presets, textures or brushes.
    Properties shows no Tilt options until a pointer event has carried tilt this session
    (`App::pen_tilt_seen`, set from `brushtool::frame_tilt`, the one place tilt is read). Then
    they appear by themselves. Brushes keep their tilt settings either way (Charcoal follows
-   tilt), so a brush set moves between computers unchanged. A UI test checks both states. AniCraft does not add its own platform tablet API. The shared `craft-tablet` adapter now
+   tilt), so a brush set moves between computers unchanged. A UI test checks both states. SnipeMotion does not add its own platform tablet API. The shared `craft-tablet` adapter now
    supplies pressure, but its tilt samples are not wired to Brush strokes.
 
 2. **Textured brushes stay vector, from fixed patterns.**

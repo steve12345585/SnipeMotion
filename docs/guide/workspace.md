@@ -52,7 +52,7 @@ Shift+F10 opens its choices. Use Up and Down to move between tools, Enter to cho
 and Escape to close the menu.
 
 Each group remembers the last tool you chose, including tools chosen by shortcut.
-Its choice stays when you restart AniCraft. The active group always shows the tool
+Its choice stays when you restart SnipeMotion. The active group always shows the tool
 you are using. Snap to Objects and the fill and stroke
 swatches stay available while the tool buttons scroll.
 

@@ -324,7 +324,7 @@ use Access::{Read, Write};
 /// Every parameter that names a file or folder, by command, and what the command does there.
 /// `engine::tests` checks that no command with such a parameter is missing.
 /// `ffmpeg` is a program, not a file in the roots: under a policy any non-empty value is refused
-/// ([`check_params`]), so the program is the operator's (`ANICRAFT_FFMPEG`, else PATH).
+/// ([`check_params`]), so the program is the operator's (`SNIPEMOTION_FFMPEG`, else PATH).
 pub const PATH_PARAMS: &[(&str, &[(&str, Access)])] = &[
     ("file.new_from_template", &[("path", Read)]),
     ("file.open", &[("path", Read)]),
@@ -428,12 +428,12 @@ pub const NOT_FILES: &[&str] = &[
 /// `ffmpeg` param under a policy. Which program runs is operator configuration: a caller-supplied
 /// value, bare name or path, inside the roots or not, is refused before anything is started, so
 /// no path the caller names ever reaches spawn. Empty or whitespace-only is omitted, as
-/// `video::program` omits it, and the operator's `ANICRAFT_FFMPEG` or PATH is used.
+/// `video::program` omits it, and the operator's `SNIPEMOTION_FFMPEG` or PATH is used.
 fn check_ffmpeg_param(text: &str) -> Result<(), String> {
     if text.trim().is_empty() {
         return Ok(());
     }
-    Err("param 'ffmpeg': under automation roots binary selection is operator configuration: the assistant may not name the program; the operator sets ANICRAFT_FFMPEG or puts ffmpeg on PATH".into())
+    Err("param 'ffmpeg': under automation roots binary selection is operator configuration: the assistant may not name the program; the operator sets SNIPEMOTION_FFMPEG or puts ffmpeg on PATH".into())
 }
 
 /// Checks the paths `params` gives command `id` against the policy in force (none: allowed).
@@ -639,7 +639,7 @@ mod tests {
         assert!(check_params("file.open", &serde_json::json!({"path": 7})).is_ok(), "the command refuses that itself");
         let dest = s.0.join("out").join("a.webm").display().to_string();
         let e = check_params("file.export_video", &serde_json::json!({"path": dest, "ffmpeg": "bash"})).unwrap_err();
-        assert!(e.starts_with("param 'ffmpeg':") && e.contains("ANICRAFT_FFMPEG"), "{e}");
+        assert!(e.starts_with("param 'ffmpeg':") && e.contains("SNIPEMOTION_FFMPEG"), "{e}");
         assert!(check_params("file.export_video", &serde_json::json!({"path": dest})).is_ok(), "omitted: the operator's program");
     }
 }

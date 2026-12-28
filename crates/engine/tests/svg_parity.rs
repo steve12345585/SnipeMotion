@@ -1,4 +1,4 @@
-//! SVG export/reimport parity regressions (storytold/craft-libs#778): verifies `viewBox`,
+//! SVG export/reimport parity regressions (steve12345585/snipe-libs#778): verifies `viewBox`,
 //! gradients, clips, link wrapping, and representative bitmap-fill behavior through `file.export_svg`,
 //! `file.import`, and rendered RGBA comparison.
 

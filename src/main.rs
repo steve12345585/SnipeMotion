@@ -541,13 +541,13 @@ fn main() -> eframe::Result {
     // Wait before even probing the launch profile: the original still owns its profile,
     // logs and recovery copies. Check the individual locks once the profile is known.
     let failed_backend = startup::wait_for_failed_window().map_err(|error| {
-        eprintln!("AniCraft could not start graphics recovery: {error}"); // i18n-exempt: console diagnostic
+        eprintln!("SnipeMotion could not start graphics recovery: {error}"); // i18n-exempt: console diagnostic
         eframe::Error::AppCreation(error.into())
     })?;
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     if failed_backend.is_some() {
         startup::wait_for_recovery_copies(startup::HANDOFF_TIMEOUT).map_err(|error| {
-            eprintln!("AniCraft could not resume graphics recovery: {error}"); // i18n-exempt: console diagnostic
+            eprintln!("SnipeMotion could not resume graphics recovery: {error}"); // i18n-exempt: console diagnostic
             eframe::Error::AppCreation(error.into())
         })?;
     }

@@ -246,7 +246,7 @@ pub fn write(dir: &Path, id: &str, doc: &Document, meta: &RecoveryMeta) -> Resul
     meta.session = id.to_string();
     let description = serde_json::to_string_pretty(&meta).map_err(|e| EngineError::Format(e.to_string()));
     if let Ok(description) = &description {
-        let body = json.strip_prefix('{').ok_or_else(|| EngineError::Format("expected an .anicraft document object".into()))?;
+        let body = json.strip_prefix('{').ok_or_else(|| EngineError::Format("expected an .snipemotion document object".into()))?;
         let digest = description_digest(body, description);
         json.replace_range(..1, &format!("{DESCRIPTION_DIGEST_PREFIX}{digest}\","));
     }
@@ -307,7 +307,7 @@ fn legacy_temp(dir: &Path, id: &str, ext: &str) -> PathBuf {
 /// Anything else sharing the prefix, including the legacy name, is not matched here.
 fn is_random_temp_of(name: &str, id: &str) -> bool {
     let Some(rest) = name.strip_prefix(id).and_then(|r| r.strip_prefix('.')) else { return false };
-    ["anicraft", "json"].iter().any(|ext| {
+    ["snipemotion", "json"].iter().any(|ext| {
         rest.strip_prefix(ext)
             .and_then(|r| r.strip_prefix('.'))
             .and_then(|r| r.strip_suffix(".tmp"))
@@ -721,8 +721,8 @@ mod tests {
         let dir = root.join("recovery");
         let lock = SessionLock::acquire(&dir).unwrap();
         let id = lock.id().to_owned();
-        let original = root.join("A.anicraft");
-        let renamed = root.join("B.anicraft");
+        let original = root.join("A.snipemotion");
+        let renamed = root.join("B.snipemotion");
 
         let mut session = Session::new(sample::demo());
         session.execute("file.save", &json!({"path": original})).unwrap();
@@ -811,12 +811,12 @@ mod tests {
         let dir = tmp("same-artwork-different-path");
         let id = "same-artwork";
         let doc = sample::demo();
-        let mut meta = RecoveryMeta::describe(id, &doc, Some(Path::new("A.anicraft")));
+        let mut meta = RecoveryMeta::describe(id, &doc, Some(Path::new("A.snipemotion")));
         write(&dir, id, &doc, &meta).unwrap();
         let sidecar = file(&dir, id, "json");
         let old_description = std::fs::read(&sidecar).unwrap();
 
-        meta.original = Some(PathBuf::from("B.anicraft"));
+        meta.original = Some(PathBuf::from("B.snipemotion"));
         meta.name = display_name(meta.original.as_deref());
         write(&dir, id, &doc, &meta).unwrap();
         std::fs::write(sidecar, old_description).unwrap();
@@ -833,7 +833,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let doc = sample::demo();
         format::save(&doc, &document_path(&dir, id)).unwrap();
-        let description = RecoveryMeta::describe(id, &doc, Some(Path::new("legacy-original.anicraft")));
+        let description = RecoveryMeta::describe(id, &doc, Some(Path::new("legacy-original.snipemotion")));
         std::fs::write(file(&dir, id, "json"), serde_json::to_string(&description).unwrap()).unwrap();
 
         assert_eq!(scan(&dir, None).len(), 1, "the legacy description still marks a recovery copy");
@@ -889,28 +889,28 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let victim = dir.join("victim.txt");
         std::fs::write(&victim, b"precious").unwrap();
-        let planted = dir.join("s1.anicraft.tmp");
+        let planted = dir.join("s1.snipemotion.tmp");
         std::fs::write(&planted, b"planted").unwrap();
-        write_atomic(&dir.join("s1.anicraft"), b"new").unwrap();
-        assert_eq!(std::fs::read(dir.join("s1.anicraft")).unwrap(), b"new");
+        write_atomic(&dir.join("s1.snipemotion"), b"new").unwrap();
+        assert_eq!(std::fs::read(dir.join("s1.snipemotion")).unwrap(), b"new");
         assert_eq!(std::fs::read(&planted).unwrap(), b"planted");
         assert_eq!(std::fs::read(&victim).unwrap(), b"precious");
         // Clearing the session removes its leftover temp files: the legacy `<id>.<ext>.tmp` and
         // the current `<id>.<ext>.<16 lowercase hex>.tmp`. Other files sharing the prefix stay.
-        let removed = [dir.join("s1.anicraft.0123456789abcdef.tmp"), dir.join("s1.json.0123456789abcdef.tmp"), dir.join("s1.json.tmp")];
+        let removed = [dir.join("s1.snipemotion.0123456789abcdef.tmp"), dir.join("s1.json.0123456789abcdef.tmp"), dir.join("s1.json.tmp")];
         let kept = [
             dir.join("s1.notes.tmp"),
             // Uppercase hex is not the writer's name; a different value, so this is a
             // different file even where the filesystem folds case (Windows).
-            dir.join("s1.anicraft.ABCDEF0123456789.tmp"),
-            dir.join("s1.anicraft.0123456789abcdef0.tmp"),
-            dir.join("s1.anicraft.0123456789abcde.tmp"),
-            dir.join("s1.anicraft.0123.tmp"),
-            dir.join("s1.anicraft.0123456789abcdef.tmp.bak"),
+            dir.join("s1.snipemotion.ABCDEF0123456789.tmp"),
+            dir.join("s1.snipemotion.0123456789abcdef0.tmp"),
+            dir.join("s1.snipemotion.0123456789abcde.tmp"),
+            dir.join("s1.snipemotion.0123.tmp"),
+            dir.join("s1.snipemotion.0123456789abcdef.tmp.bak"),
             dir.join("s1.json.bak.tmp"),
-            dir.join("s10.anicraft.tmp"),
+            dir.join("s10.snipemotion.tmp"),
             dir.join("s10.json.0123456789abcdef.tmp"),
-            dir.join("s2.anicraft.0123456789abcdef.tmp"),
+            dir.join("s2.snipemotion.0123456789abcdef.tmp"),
         ];
         for p in removed.iter().chain(&kept) {
             std::fs::write(p, b"half").unwrap();
@@ -927,7 +927,7 @@ mod tests {
         let dir = tmp("legacy");
         std::fs::create_dir_all(&dir).unwrap();
         // Only the two legacy names exist: no randomized files for listing to find.
-        std::fs::write(dir.join("s1.anicraft.tmp"), b"half").unwrap();
+        std::fs::write(dir.join("s1.snipemotion.tmp"), b"half").unwrap();
         std::fs::write(dir.join("s1.json.tmp"), b"half").unwrap();
         assert_eq!(clear(&dir, "s1").unwrap(), 2);
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
@@ -980,7 +980,7 @@ mod tests {
         let dir = tmp("release-without-description");
         let lock = SessionLock::acquire(&dir).unwrap();
         let id = lock.id().to_owned();
-        let original = dir.join("user-drawing.anicraft");
+        let original = dir.join("user-drawing.snipemotion");
         let saved = Document::default();
         format::save(&saved, &original).unwrap();
         let edited = sample::demo();
@@ -1041,7 +1041,7 @@ mod tests {
         assert_eq!(format::load(&document_path(&dir, &id)).unwrap(), earlier);
         assert!(file(&dir, &id, "json").is_file());
 
-        let original = dir.join("saved.anicraft");
+        let original = dir.join("saved.snipemotion");
         format::save(&earlier, &original).unwrap();
         let outcomes = saver.finish(Some((latest.clone(), Some(original.clone()))));
         assert!(outcomes.iter().any(|outcome| matches!(outcome, Outcome::Written { .. })));

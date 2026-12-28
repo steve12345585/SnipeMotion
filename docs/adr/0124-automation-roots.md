@@ -131,7 +131,7 @@ inside a root; each Craft app has its own. PhotoCraft's flags are the model for 
 * Roots saved in the app's preferences, and a switch in the window (craft-libs
   `AgentSettings`), so the desktop app can cap what any bridge asks for.
 * A shared `craft-libs` helper for resolving and checking roots, so the Craft apps stop
-  carrying one each (proposed in storytold/craft-libs#2527 and #45; `engine::access::resolve` and `Roots` are written to
+  carrying one each (proposed in steve12345585/snipe-libs#2527 and #45; `engine::access::resolve` and `Roots` are written to
   move as they are).
 * `SNIPEMOTION_AUTOMATION_*_ROOT` environment variables.
 

@@ -523,7 +523,7 @@ fn extract_ghost_display_list(src: &DisplayList, keep: impl Fn(usize, &DisplayIt
         // Top-level groups fade as a whole unit so overlapping parts and filters inside them
         // don't double-fade.
         let grp_alpha = if parent.is_none() { grp.alpha * alpha } else { grp.alpha };
-        out.groups.push(anicraft_doc::Group { parent, alpha: grp_alpha, blend: grp.blend, filters: grp.filters.clone(), clip: remap_clip(grp.clip) });
+        out.groups.push(snipemotion_doc::Group { parent, alpha: grp_alpha, blend: grp.blend, filters: grp.filters.clone(), clip: remap_clip(grp.clip) });
     }
     let remap_group = |g: Option<u32>| g.and_then(|g| group_map.get(g as usize).copied().flatten());
 

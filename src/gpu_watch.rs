@@ -25,7 +25,7 @@ use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError, atomic::{AtomicBool, Ordering}};
 use std::time::{Duration, Instant};
 
-use anicraft_engine::recovery::Checkpoint;
+use snipemotion_engine::recovery::Checkpoint;
 
 #[derive(Default)]
 struct Snapshot {
@@ -36,7 +36,7 @@ struct Snapshot {
 
 struct TabSnapshot {
     origin: u64,
-    state: anicraft_engine::StateId,
+    state: snipemotion_engine::StateId,
     original: Option<PathBuf>,
     recovery: TabRecovery,
 }
@@ -48,7 +48,7 @@ enum TabRecovery {
 }
 
 impl TabSnapshot {
-    fn refresh(&mut self, app: &crate::app::App, session: &anicraft_engine::Session, saver: &crate::autosave::DocSaver) {
+    fn refresh(&mut self, app: &crate::app::App, session: &snipemotion_engine::Session, saver: &crate::autosave::DocSaver) {
         let dirty = session.is_dirty();
         let pending = std::ptr::eq(session, &app.s) && !app.ink.is_empty();
         let (_, state) = session.committed_document();
@@ -234,7 +234,7 @@ fn handoff(why: &str, window: WindowRecovery) -> ! {
             snapshot.flush();
         }
         (window.finish_session)();
-        let message = "AniCraft screenshot interrupted by graphics device loss. No new image was saved. Please retry the command."; // i18n-exempt: console diagnostic
+        let message = "SnipeMotion screenshot interrupted by graphics device loss. No new image was saved. Please retry the command."; // i18n-exempt: console diagnostic
         crate::startup::line(message);
         #[cfg(not(debug_assertions))]
         eprintln!("{message}");
@@ -257,7 +257,7 @@ fn handoff(why: &str, window: WindowRecovery) -> ! {
             std::process::exit(i32::from(failures != 0));
         }
         Err(error) => {
-            crate::startup::give_up(&tr!("The graphics device was lost and AniCraft could not restart: {error}", error = error));
+            crate::startup::give_up(&tr!("The graphics device was lost and SnipeMotion could not restart: {error}", error = error));
             std::process::exit(1);
         }
     }
@@ -590,10 +590,10 @@ mod tests {
 
     #[test]
     fn graphics_reopen_regression_keeps_parked_saved_tabs() {
-        use anicraft_engine::Session;
+        use snipemotion_engine::Session;
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-stuck-surface-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-stuck-surface-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let ctx = egui::Context::default();
         let app = || crate::app::App::with_context(&ctx, Session::default(), Some(dir.join("unused.png")));
@@ -601,7 +601,7 @@ mod tests {
         assert!(crate::startup::take_reopen().is_none(), "an ordinary exit never requests a reopen");
 
         for count in 0..=2 {
-            let files = [dir.join(format!("parked-{count}.anicraft")), dir.join(format!("active-{count}.anicraft"))];
+            let files = [dir.join(format!("parked-{count}.snipemotion")), dir.join(format!("active-{count}.snipemotion"))];
             let mut app = app();
             for (index, path) in files[..count].iter().enumerate() {
                 if index != 0 {
@@ -619,18 +619,18 @@ mod tests {
 
     #[test]
     fn graphics_reopen_regression_recovers_dirty_tabs_without_reopening_stale_files() {
-        use anicraft_engine::{Session, format, recovery};
+        use snipemotion_engine::{Session, format, recovery};
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-stuck-mixed-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-stuck-mixed-{}", std::process::id()));
         crate::platform::set_recovery_dir_for_tests(Some(dir.clone()));
         let ctx = egui::Context::default();
         let mut app = crate::app::App::with_context(&ctx, Session::default(), Some(dir.join("unused.png")));
         crate::platform::set_recovery_dir_for_tests(None);
-        let clean = dir.join("clean.anicraft");
-        let backed = dir.join("backed.anicraft");
-        let blocked = dir.join("blocked.anicraft");
-        let fallback = dir.join("fallback.anicraft");
+        let clean = dir.join("clean.snipemotion");
+        let backed = dir.join("backed.snipemotion");
+        let blocked = dir.join("blocked.snipemotion");
+        let fallback = dir.join("fallback.snipemotion");
         let mut copies = Vec::new();
         for (path, edited) in [(Some(&clean), false), (Some(&backed), true), (None, true), (Some(&blocked), true), (Some(&fallback), true)] {
             if let Some(path) = path {
@@ -670,15 +670,15 @@ mod tests {
 
     #[test]
     fn closing_frame_autosave_preserves_both_deferred_strokes() {
-        use anicraft_engine::{Session, cmds_brush::{PaintMode, stroke_request}, format, geom::Vec2, recovery};
+        use snipemotion_engine::{Session, cmds_brush::{PaintMode, stroke_request}, format, geom::Vec2, recovery};
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-closing-ink-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-closing-ink-{}", std::process::id()));
         crate::platform::set_recovery_dir_for_tests(Some(dir.clone()));
         let ctx = egui::Context::default();
         let mut app = crate::app::App::with_context(&ctx, Session::default(), Some(dir.join("unused.png")));
         crate::platform::set_recovery_dir_for_tests(None);
-        let original = dir.join("saved.anicraft");
+        let original = dir.join("saved.snipemotion");
         app.run("file.save", json!({"path": original})).unwrap();
         let saved = app.s.doc.clone();
         let id = app.recovery.doc.id().unwrap();
@@ -766,18 +766,18 @@ mod tests {
 
     #[test]
     fn named_tabs_without_a_checkpoint_reopen_their_saved_files() {
-        use anicraft_engine::{Session, format, recovery};
+        use snipemotion_engine::{Session, format, recovery};
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-gpu-tab-fallback-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-gpu-tab-fallback-{}", std::process::id()));
         let copies = dir.join("Recovery");
         crate::platform::set_recovery_dir_for_tests(Some(copies.clone()));
         let mut app = crate::app::App::with_context(&egui::Context::default(), Session::default(), Some(dir.join("shot.png")));
         crate::platform::set_recovery_dir_for_tests(None);
 
-        let failed = dir.join("failed.anicraft");
-        let missing = dir.join("missing.anicraft");
-        let good = dir.join("good.anicraft");
+        let failed = dir.join("failed.snipemotion");
+        let missing = dir.join("missing.snipemotion");
+        let good = dir.join("good.snipemotion");
         let mut saved = Vec::new();
         let mut good_copy = None;
         for path in [&failed, &missing, &good] {
@@ -819,15 +819,15 @@ mod tests {
 
     #[test]
     fn a_checkpoint_with_failed_metadata_keeps_its_recovery_copy_without_reopening_the_original() {
-        use anicraft_engine::{Session, format, recovery};
+        use snipemotion_engine::{Session, format, recovery};
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-gpu-metadata-failure-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-gpu-metadata-failure-{}", std::process::id()));
         let copies = dir.join("Recovery");
         crate::platform::set_recovery_dir_for_tests(Some(copies.clone()));
         let mut app = crate::app::App::with_context(&egui::Context::default(), Session::default(), Some(dir.join("shot.png")));
         crate::platform::set_recovery_dir_for_tests(None);
-        let original = dir.join("saved.anicraft");
+        let original = dir.join("saved.snipemotion");
         app.run("file.save", json!({"path": original})).unwrap();
         let saved = app.s.doc.clone();
         let id = app.recovery.doc.id().unwrap();
@@ -869,16 +869,16 @@ mod tests {
 
     #[test]
     fn a_completed_deferred_stroke_is_checkpointed_in_a_clean_saved_tab() {
-        use anicraft_engine::{Session, format, geom::Vec2, recovery};
+        use snipemotion_engine::{Session, format, geom::Vec2, recovery};
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-gpu-deferred-ink-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-gpu-deferred-ink-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         crate::platform::set_recovery_dir_for_tests(Some(dir.clone()));
         let ctx = egui::Context::default();
         let mut app = crate::app::App::with_context(&ctx, Session::default(), Some(dir.join("shot.png")));
         crate::platform::set_recovery_dir_for_tests(None);
-        let original = dir.join("saved.anicraft");
+        let original = dir.join("saved.snipemotion");
         app.run("file.save", json!({"path": original})).unwrap();
         let before = app.s.doc.clone();
         let id = app.recovery.doc.id().unwrap();
@@ -906,10 +906,10 @@ mod tests {
 
     #[test]
     fn painter_handoff_replays_pending_ink_in_order_without_waiting_during_frames() {
-        use anicraft_engine::{Session, cmds_brush::{PaintMode, stroke_request}, format, geom::Vec2, recovery};
+        use snipemotion_engine::{Session, cmds_brush::{PaintMode, stroke_request}, format, geom::Vec2, recovery};
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-gpu-painter-ink-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-gpu-painter-ink-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         crate::platform::set_recovery_dir_for_tests(Some(dir.clone()));
         let ctx = egui::Context::default();
@@ -1003,10 +1003,10 @@ mod tests {
 
     #[test]
     fn handoff_collects_dirty_active_and_parked_tabs_and_reopens_saved_tabs() {
-        use anicraft_engine::{Session, doc::sample, recovery};
+        use snipemotion_engine::{Session, doc::sample, recovery};
         use serde_json::json;
 
-        let dir = std::env::temp_dir().join(format!("anicraft-gpu-tab-snapshots-{}-{}", std::process::id(), recovery::now_secs()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-gpu-tab-snapshots-{}-{}", std::process::id(), recovery::now_secs()));
         std::fs::create_dir(&dir).unwrap();
         crate::platform::set_recovery_dir_for_tests(Some(dir.clone()));
         let mut app = crate::app::App::with_context(&egui::Context::default(), Session::new(sample::demo()), Some(dir.join("shot.png")));
@@ -1015,7 +1015,7 @@ mod tests {
         app.run("draw.rect", json!({"x": 0, "y": 0, "w": 10, "h": 10})).unwrap();
         let parked_doc = app.s.doc.clone();
         app.request("file.new", json!({}));
-        let saved = dir.join("--saved scene.anicraft");
+        let saved = dir.join("--saved scene.snipemotion");
         app.run("file.save", json!({"path": saved})).unwrap();
         app.request("file.new", json!({}));
         let active = app.recovery.doc.id().unwrap();
@@ -1024,7 +1024,7 @@ mod tests {
         let mut snapshot = Snapshot::capture(&app);
         assert_eq!(snapshot.flush(), 0);
         assert_eq!(snapshot.files, [saved]);
-        let load = |id| anicraft_engine::format::load(&recovery::document_path(&dir, id)).unwrap();
+        let load = |id| snipemotion_engine::format::load(&recovery::document_path(&dir, id)).unwrap();
         assert_eq!(load(&parked), parked_doc);
         assert_eq!(load(&active), app.s.doc);
         drop(app);
@@ -1033,11 +1033,11 @@ mod tests {
 
     #[test]
     fn failed_spawn_still_flushes_all_possible_copies_and_finishes_nightly() {
-        use anicraft_engine::{doc::sample, recovery::{self, Autosaver, SessionLock}};
+        use snipemotion_engine::{doc::sample, recovery::{self, Autosaver, SessionLock}};
         use crate::nightly_session::Session;
         use std::sync::{Arc, atomic::AtomicBool};
 
-        let root = std::env::temp_dir().join(format!("anicraft-gpu-spawn-failure-{}-{}", std::process::id(), recovery::now_secs()));
+        let root = std::env::temp_dir().join(format!("snipemotion-gpu-spawn-failure-{}-{}", std::process::id(), recovery::now_secs()));
         std::fs::create_dir(&root).unwrap();
         let dir = root.join("Recovery");
         let health = Session::begin(Some(&root), "before", None).unwrap().unwrap();
@@ -1066,7 +1066,7 @@ mod tests {
                 ..Snapshot::default()
             },
             |_| -> std::io::Result<()> {
-                assert_eq!(anicraft_engine::format::load(&recovery::document_path(&dir, original.id())).unwrap(), latest);
+                assert_eq!(snipemotion_engine::format::load(&recovery::document_path(&dir, original.id())).unwrap(), latest);
                 std::process::Command::new(root.join("missing exe")).spawn().map(|_| ())
             },
             || nightly.finish(true),

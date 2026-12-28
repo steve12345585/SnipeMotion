@@ -909,7 +909,7 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
     let program = ffmpeg_program(p)?;
     // Write to a sibling temporary file with the same extension, then rename into place on
     // success, so a failure or cancel never destroys an existing output file.
-    let tmp_name = format!(".anicraft-video-{}-{}.{ext}", std::process::id(), crate::vfs::random_suffix());
+    let tmp_name = format!(".snipemotion-video-{}-{}.{ext}", std::process::id(), crate::vfs::random_suffix());
     let tmp = path.parent().map_or_else(|| PathBuf::from(&tmp_name), |d| d.join(&tmp_name));
     let tmp = crate::access::for_program(&tmp, crate::access::Access::Write)?;
     let size = format!("{w}x{h}");

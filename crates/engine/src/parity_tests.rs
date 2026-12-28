@@ -238,10 +238,10 @@ fn refused_inside(command: &str, points: Value) {
     let mut s = blank(false);
     run(&mut s, "draw.rect", json!({"x": 0, "y": 0, "w": 100, "h": 100, "fill": null, "stroke": "#000000"}));
     for r in [5000.0, 5000.3] {
-        let mut path = anicraft_geom::Path::new();
+        let mut path = snipemotion_geom::Path::new();
         let k = 0.552_284_8 * r;
         path.move_to(Vec2::new(r, 0.0)).cubic_to(Vec2::new(r, k), Vec2::new(k, r), Vec2::new(0.0, r));
-        let id = anicraft_doc::ElementId(s.doc.alloc_id());
+        let id = snipemotion_doc::ElementId(s.doc.alloc_id());
         let kf = s.editable_keyframe().unwrap();
         let mut e = (*kf.elements[0]).clone();
         e.id = id;

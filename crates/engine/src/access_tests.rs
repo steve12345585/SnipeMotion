@@ -218,7 +218,7 @@ fn marker_program(dir: &Path, marker: &Path) -> PathBuf {
 
 /// Under roots an agent cannot name the ffmpeg that runs: `Session::execute` refuses before
 /// anything is started, whether the program is outside the roots or inside them. Binary
-/// selection is the operator's (`ANICRAFT_FFMPEG`, else PATH). Omitted, the command runs as before.
+/// selection is the operator's (`SNIPEMOTION_FFMPEG`, else PATH). Omitted, the command runs as before.
 #[test]
 fn ffmpeg_named_by_the_caller_is_refused_before_anything_starts() {
     let (s, roots) = scratch("ffmpeg");
@@ -245,7 +245,7 @@ fn ffmpeg_named_by_the_caller_is_refused_before_anything_starts() {
     assert!(e.contains("param 'ffmpeg'") && e.contains("operator configuration"), "{e}");
     assert!(!marker.exists());
     assert!(!out.join("a.webm").exists());
-    assert!(access::check_params("file.export_video", &json!({"path": text(&out.join("a.webm"))})).is_ok(), "omitted: ANICRAFT_FFMPEG or PATH");
+    assert!(access::check_params("file.export_video", &json!({"path": text(&out.join("a.webm"))})).is_ok(), "omitted: SNIPEMOTION_FFMPEG or PATH");
 }
 
 /// Under roots a caller-supplied `ffmpeg` is refused whatever it names, for all four commands:

@@ -574,7 +574,7 @@ fn a_parented_symbol_duplicates_with_its_links_and_break_apart_still_refuses_it(
     s.execute("layer.set_parent", &json!({"layer": b.0, "parent": a.0})).unwrap();
     let v = s.execute("modify.layers_to_symbol", &json!({"layers": [a.0, b.0]})).unwrap();
     let dup = s.execute("library.duplicate", &json!({"symbol": v["symbol"]})).unwrap();
-    let copy = s.doc.symbol(anicraft_doc::SymbolId(dup["symbol"].as_u64().unwrap())).unwrap();
+    let copy = s.doc.symbol(snipemotion_doc::SymbolId(dup["symbol"].as_u64().unwrap())).unwrap();
     let (ca, cb) = (&copy.timeline.layers[0], &copy.timeline.layers[1]);
     assert_ne!(ca.id, a, "the copy has layers of its own");
     assert_eq!(cb.rig_parent, Some(ca.id), "the copy's follower follows the copy's own layer");

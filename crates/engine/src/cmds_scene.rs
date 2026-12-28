@@ -84,7 +84,7 @@ fn duplicate_scene(s: &mut Session, p: &Value) -> Result<Value> {
     let i = target_scene(s, p)?;
     let Some(src) = s.doc.scenes.get(i).cloned() else { return Err(EngineError::State("no such scene".into())) };
     // New layer and element ids; bone ends, layer parenting and motion targets follow them.
-    let timeline = anicraft_doc::library::fresh_ids(&src.timeline, &mut || s.doc.alloc_id());
+    let timeline = snipemotion_doc::library::fresh_ids(&src.timeline, &mut || s.doc.alloc_id());
     let name = unused_name(s, &format!("{} copy", src.name));
     s.doc.scenes.insert(i + 1, Arc::new(Scene { name, timeline, guides: src.guides.clone() }));
     open_scene(s, i + 1);

@@ -7,7 +7,7 @@ use egui::{Event, Modifiers, PointerButton, Pos2, Rect, vec2};
 fn stroke(force: Option<f32>) -> Vec<Option<f32>> {
     let ctx = egui::Context::default();
     let mut app =
-        App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
+        App::with_context(&ctx, snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
     app.tool = Tool::Brush;
     app.brush.velocity = false;
     let mut t = 0.0;

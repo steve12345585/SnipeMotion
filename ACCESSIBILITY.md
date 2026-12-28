@@ -19,7 +19,7 @@ The Rust desktop interfaces of the Craft applications use `egui` and **AccessKit
 
 ## Known limitations and workarounds
 
-Shared framework improvements are tracked in [storytold/craft-libs#437](https://github.com/storytold/craft-libs/issues/437). Current suite-wide gaps include:
+Shared framework improvements are tracked in [steve12345585/snipe-libs#437](https://github.com/steve12345585/snipe-libs/issues/437). Current suite-wide gaps include:
 
 - **Web (WebAssembly):** The shared egui/eframe web runner does not currently forward AccessKit updates to the browser accessibility tree. Do not assume screen-reader support in web builds unless the application documents a verified alternative. Where available, try a desktop build or the command-line interface instead.
 
@@ -32,7 +32,7 @@ See [This application](#this-application) below for repository-specific links an
 
 ## Reporting an accessibility barrier
 
-If you run into an accessibility barrier, please open an issue using the link in [This application](#this-application) below (or let us know in the [ArtCraft Discord](https://discord.gg/artcraft) if GitHub's issue form gets in the way).
+If you run into an accessibility barrier, please open an issue using the link in [This application](#this-application) below (or let us know in the [ArtCraft Discord](https://discord.gg/vs3eh5YhX) if GitHub's issue form gets in the way).
 
 - **No personal disclosure needed:** You never have to disclose a disability or explain why you use assistive technology.
 - **Screenshots and recordings are optional:** Plain-text descriptions are always welcome and sufficient.
@@ -52,7 +52,7 @@ If you run into an accessibility barrier, please open an issue using the link in
 
 - **Follow `AGENTS.md` and [`standards/accessibility.md`](https://github.com/storytold/craft-contrib/blob/main/standards/accessibility.md) for engineering work,** and keep every pull request scoped strictly to its issue. Do not widen an unrelated change to audit or rework surrounding UI.
 - **Design for the actual user need—do not overbuild or apply naive readings of standards.** Accessibility guidelines exist to support real workflows and give flexible ways to meet them. Understand what a criterion genuinely requires in context before changing UI: for example, don't restyle a decorative fill or border when other cues already identify a resting button. Apply the 3:1 non-text contrast guidance to the cues people need to identify the control or its state against adjacent colors. A visible focus ring helps identify focus, but cannot make up for a resting control that is otherwise hard to identify. Freehand drawing does not need an artificial keyboard grid. Other pointer-heavy actions still need appropriate non-dragging alternatives as described in the engineering standard.
-- **Preserve visual design and shared primitives.** Use shared theme tokens and shared widgets from `storytold/craft-libs` instead of inventing one-off styling, contrast overrides, focus shims, or live-region scaffolding inside an application.
+- **Preserve visual design and shared primitives.** Use shared theme tokens and shared widgets from `steve12345585/snipe-libs` instead of inventing one-off styling, contrast overrides, focus shims, or live-region scaffolding inside an application.
 - **Be candid in pull requests.** Automated accessibility-tree checks never prove a change works with a real screen reader; describe only what was actually verified.
 
 ## Ownership
@@ -62,12 +62,12 @@ Maintained by the `craft-app-team` maintainers in [`storytold`](https://github.c
 ## This application
 <!-- craft-accessibility:end -->
 
-**AniCraft** (`storytold/anicraft`) is an open-source 2D animation editor written in pure Rust.
+**SnipeMotion** (`steve12345585/SnipeMotion`) is an open-source 2D animation editor written in pure Rust.
 
 - **Keyboard navigation between panels:** Press **Ctrl+F6** (**⌘F6** on macOS) to move between panels and regions; **Ctrl+Shift+F6** (**⇧⌘F6** on macOS) goes back. **F6** alone inserts a keyframe, so it does not move focus. The full list of keys is in [`docs/guide/reference/shortcuts.md`](docs/guide/reference/shortcuts.md); see also [`docs/accessibility.md`](docs/accessibility.md) for accessibility guidance.
 - **Published application builds:** macOS, Windows, Linux, and FreeBSD (a WebAssembly editor also lives in-tree; release archives currently ship desktop builds)
-- **Command-line and automation interface:** `anicraft-cli` provides headless terminal and automation access for scripted workflows without the graphical interface
-- **Report an accessibility barrier:** [Open an issue in `storytold/anicraft`](https://github.com/storytold/anicraft/issues/new)
-- **Tracked accessibility issues:** [Open issues labelled `accessibility` in `storytold/anicraft`](https://github.com/storytold/anicraft/issues?q=is%3Aissue+state%3Aopen+label%3Aaccessibility)
-- **Pull requests awaiting assistive-technology verification:** [Pull requests labelled `needs screen reader test` in `storytold/anicraft`](https://github.com/storytold/anicraft/pulls?q=is%3Apr+label%3A%22needs+screen+reader+test%22)
+- **Command-line and automation interface:** `snipemotion-cli` provides headless terminal and automation access for scripted workflows without the graphical interface
+- **Report an accessibility barrier:** [Open an issue in `steve12345585/SnipeMotion`](https://github.com/steve12345585/SnipeMotion/issues/new)
+- **Tracked accessibility issues:** [Open issues labelled `accessibility` in `steve12345585/SnipeMotion`](https://github.com/steve12345585/SnipeMotion/issues?q=is%3Aissue+state%3Aopen+label%3Aaccessibility)
+- **Pull requests awaiting assistive-technology verification:** [Pull requests labelled `needs screen reader test` in `steve12345585/SnipeMotion`](https://github.com/steve12345585/SnipeMotion/pulls?q=is%3Apr+label%3A%22needs+screen+reader+test%22)
 - **Contributor and agent rules for this repository:** [`AGENTS.md`](AGENTS.md)

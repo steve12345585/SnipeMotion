@@ -455,7 +455,7 @@ entries between here and the `.fla` import are the last changes before the relea
   * #347 (a `.fla` refused on macOS with the system's "cannot open files in this format"):
     v0.2.1 did not take documents the system hands over; `main` has since ADR 0062. Not
     re-tested on a Mac here.
-  * Not yet: the same recovery in the shared reader (storytold/craft-libs#3282).
+  * Not yet: the same recovery in the shared reader (steve12345585/snipe-libs#3282).
 * **Memory and frame time stay flat** (M8, P-004, ADR 0132;
   [#314](https://github.com/steve12345585/SnipeMotion/issues/314),
   [#477](https://github.com/steve12345585/SnipeMotion/issues/477)).

@@ -1,7 +1,7 @@
 //! Controlled loss in a native test process. Production builds never install this launcher.
 use super::*;
 use crate::{app::App, gpu_watch};
-use anicraft_engine::{
+use snipemotion_engine::{
     Session,
     recovery::{self, Autosaver, SessionLock},
 };
@@ -12,16 +12,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) const ROOT: &str = "ANICRAFT_TEST_GRAPHICS_ROOT";
-const ROLE: &str = "ANICRAFT_TEST_GRAPHICS_ROLE";
-const ARGS: &str = "ANICRAFT_TEST_GRAPHICS_ARGS";
+pub(super) const ROOT: &str = "SNIPEMOTION_TEST_GRAPHICS_ROOT";
+const ROLE: &str = "SNIPEMOTION_TEST_GRAPHICS_ROLE";
+const ARGS: &str = "SNIPEMOTION_TEST_GRAPHICS_ARGS";
 
 fn process(root: &Path, role: &str) -> Command {
     let mut cmd = Command::new(std::env::current_exe().unwrap());
     cmd.args(["--exact", "startup::handoff_tests::participant", "--nocapture"])
         .env(ROOT, root)
         .env(ROLE, role)
-        .env_remove("ANICRAFT_RECOVERY_DIR")
+        .env_remove("SNIPEMOTION_RECOVERY_DIR")
         .env_remove(REOPEN_PIPE)
         .env_remove(crate::launch_profile::ROOT_ENV);
     cmd
@@ -43,7 +43,7 @@ pub(super) fn spawn(command: &Command) -> std::io::Result<std::process::Child> {
 }
 
 fn isolated(name: &str, run: impl FnOnce(&Path)) {
-    let root = std::env::temp_dir().join(format!("anicraft-loss-{name}-{}-{}", std::process::id(), recovery::now_secs()));
+    let root = std::env::temp_dir().join(format!("snipemotion-loss-{name}-{}-{}", std::process::id(), recovery::now_secs()));
     fs::create_dir(&root).unwrap();
     let root = root.canonicalize().unwrap();
     run(&root);
@@ -171,7 +171,7 @@ fn a_completed_screenshot_publishes_the_requested_png() {
         let png = root.join("library.png");
         fs::write(&png, b"previous output").unwrap();
         assert_eq!(wait(process(root, "shot-success").spawn().unwrap()), 0);
-        let image = anicraft_engine::doc::decode_png(&fs::read(png).unwrap()).unwrap();
+        let image = snipemotion_engine::doc::decode_png(&fs::read(png).unwrap()).unwrap();
         assert_eq!((image.width, image.height), (2, 1));
         assert_eq!(image.rgba, [0, 255, 0, 255].repeat(2));
     });
@@ -209,7 +209,7 @@ fn launch(root: &Path, args: Vec<std::ffi::OsString>) -> craft_nightly::Launch {
 
 fn original(root: &Path, painter: bool) {
     use crate::{ink, tabs};
-    use anicraft_engine::{cmds_brush::PaintMode, format, geom::Vec2};
+    use snipemotion_engine::{cmds_brush::PaintMode, format, geom::Vec2};
     use serde_json::json;
 
     launch(root, craft_nightly::launch_arguments(root, &[]));
@@ -223,7 +223,7 @@ fn original(root: &Path, painter: bool) {
     let ctx = egui::Context::default();
     let mut app = App::with_context(&ctx, Session::default(), None);
     let save = |app: &mut App, name: &str| {
-        let path = root.join(format!("{name}.anicraft"));
+        let path = root.join(format!("{name}.snipemotion"));
         app.run("file.save", json!({"path": path})).unwrap();
         fs::copy(path, root.join(format!("{name}.original"))).unwrap();
     };
@@ -275,14 +275,14 @@ fn original(root: &Path, painter: bool) {
 
 fn replacement(root: &Path) {
     use crate::prefs::StageRenderer;
-    use anicraft_engine::format;
+    use snipemotion_engine::format;
     let failed = wait_for_failed_window().unwrap().unwrap();
     assert_eq!(failed, WindowBackend::Dx12);
     let args: Vec<String> = serde_json::from_str(&std::env::var(ARGS).unwrap()).unwrap();
     let launch = launch(root, args.into_iter().map(Into::into).collect());
     wait_for_recovery_copies(HANDOFF_TIMEOUT).unwrap();
     let options = crate::parse_args(launch.passthrough_args.into_iter().map(|s| s.into_string().unwrap())).unwrap();
-    assert_eq!(options.files, [root.join("clean.anicraft")]);
+    assert_eq!(options.files, [root.join("clean.snipemotion")]);
     let health = crate::nightly_session::Session::begin(Some(root), "replacement", None).unwrap().unwrap();
     assert!(!health.previous_unclean());
     let last = begin(Some(root.join("Logs")));
@@ -302,7 +302,7 @@ fn replacement(root: &Path) {
     let ids = std::env::var(REOPEN_SESSIONS).unwrap();
     assert_eq!(ids.split(',').count(), 2);
     for name in ["parked", "active"] {
-        let path = root.join(format!("{name}.anicraft"));
+        let path = root.join(format!("{name}.snipemotion"));
         let entry = app.recovery.found.iter().find(|entry| entry.meta.original.as_ref() == Some(&path)).unwrap();
         let id = entry.session.clone();
         assert!(ids.split(',').any(|expected| expected == id));
@@ -347,7 +347,7 @@ fn confirmed_loss_uses_the_production_handoff() {
             assert!(!result.starts_with(&format!("replacement={pid} ")));
             assert!(recovery::is_live(&dir, other.id()));
             for name in ["active", "parked", "clean"] {
-                assert_eq!(fs::read(root.join(format!("{name}.anicraft"))).unwrap(), fs::read(root.join(format!("{name}.original"))).unwrap());
+                assert_eq!(fs::read(root.join(format!("{name}.snipemotion"))).unwrap(), fs::read(root.join(format!("{name}.original"))).unwrap());
             }
         });
     }

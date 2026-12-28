@@ -782,7 +782,7 @@ fn create_shape_tween(s: &mut Session, p: &Value) -> Result<Value> {
     tween_of_kind(s, p, TweenKind::Shape)
 }
 
-fn apply_tween(k: &mut Keyframe, kind: TweenKind, given: Option<&anicraft_doc::Easing>) -> String {
+fn apply_tween(k: &mut Keyframe, kind: TweenKind, given: Option<&snipemotion_doc::Easing>) -> String {
     // Switching kinds keeps the easing the span already had, unless one is given; a classic
     // tween keeps its property groups' eases (a shape tween has one ease, as in Animate).
     let easing = given.cloned().unwrap_or_else(|| k.tween.as_ref().map(|t| t.easing.clone()).unwrap_or_default());
@@ -849,7 +849,7 @@ fn tween_of_kind(s: &mut Session, p: &Value, kind: TweenKind) -> Result<Value> {
     let Some(start) = first_start else {
         return Err(EngineError::State("no keyframe in the selected frames to tween".into()));
     };
-    let label = first_label.unwrap_or_else(|| anicraft_doc::Easing::default().label());
+    let label = first_label.unwrap_or_else(|| snipemotion_doc::Easing::default().label());
     Ok(json!({"tween": start, "tweened": tweened, "easing": label, "kind": kind_name}))
 }
 

@@ -117,7 +117,7 @@ pub fn control_trace_for_tests(stroke: &mut Pending) -> std::sync::mpsc::Sender<
 /// queue, so attaching it to a paint snapshot never waits for a trace.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct Recovery {
-    context: anicraft_engine::cmds_brush::RecoveryContext,
+    context: snipemotion_engine::cmds_brush::RecoveryContext,
     strokes: Vec<(Arc<Value>, PaintMode)>,
 }
 
@@ -125,7 +125,7 @@ pub struct Recovery {
 impl Recovery {
     pub fn capture(app: &App) -> Self {
         Self {
-            context: anicraft_engine::cmds_brush::RecoveryContext::capture(&app.s),
+            context: snipemotion_engine::cmds_brush::RecoveryContext::capture(&app.s),
             strokes: app.ink.iter().map(|p| (p.params.clone(), p.mode)).collect(),
         }
     }
@@ -139,10 +139,10 @@ impl Recovery {
     /// Replay against the checkpoint only after confirmed loss. Tracing again here is bounded
     /// and independent of the original workers and their repaint callbacks. A separate thread
     /// lets the painter's panic hook wait without running brush code while already panicking.
-    pub fn apply(self, doc: &mut anicraft_engine::doc::Document) -> (bool, usize) {
+    pub fn apply(self, doc: &mut snipemotion_engine::doc::Document) -> (bool, usize) {
         let base = doc.clone();
         let count = self.strokes.len();
-        let replay = std::thread::Builder::new().name("anicraft-ink-recovery".into()).spawn(move || self.replay(base));
+        let replay = std::thread::Builder::new().name("snipemotion-ink-recovery".into()).spawn(move || self.replay(base));
         match replay {
             Ok(worker) => match worker.join() {
                 Ok((painted, failures)) => {
@@ -162,7 +162,7 @@ impl Recovery {
         }
     }
 
-    fn replay(self, doc: anicraft_engine::doc::Document) -> (anicraft_engine::doc::Document, usize) {
+    fn replay(self, doc: snipemotion_engine::doc::Document) -> (snipemotion_engine::doc::Document, usize) {
         let mut session = self.context.into_session(doc);
         let mut failures = 0;
         let mut waiting = self.strokes.into_iter();
@@ -174,7 +174,7 @@ impl Recovery {
                 if mode != PaintMode::Selection {
                     let _ = session.execute("edit.deselect", &serde_json::json!({}));
                 }
-                Ok::<_, anicraft_engine::EngineError>(())
+                Ok::<_, snipemotion_engine::EngineError>(())
             }));
             match result {
                 Ok(Ok(())) => {}

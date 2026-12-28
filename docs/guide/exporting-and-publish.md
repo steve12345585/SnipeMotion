@@ -79,7 +79,7 @@ SnipeMotion doesn't bundle a video encoder.
 * Button sounds stay out of the soundtrack.
 * Video exports need permission to create a temporary file beside the target. On success they
   replace the destination entry rather than write through it. A failed or cancelled export leaves
-  an existing file in place; after an interrupted export a leftover `.anicraft-video-…` file can remain.
+  an existing file in place; after an interrupted export a leftover `.snipemotion-video-…` file can remain.
 
 ### Sprite sheet
 

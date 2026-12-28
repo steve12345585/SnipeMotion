@@ -1086,7 +1086,7 @@ mod shared_font_store_tests {
 
     impl TempTree {
         fn new(name: &str) -> TempTree {
-            let dir = std::env::temp_dir().join(format!("anicraft-text-{}-{name}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("snipemotion-text-{}-{name}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             TempTree(dir)
         }

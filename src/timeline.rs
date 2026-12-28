@@ -2336,7 +2336,7 @@ mod tests {
     #[test]
     fn create_tween_acts_on_every_layer_in_frame_selection() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         let a = app.s.layer;
         app.run("layer.new", json!({}));
         let b = app.s.layer;
@@ -2368,7 +2368,7 @@ mod tests {
     fn remove_tween_acts_on_every_selected_layer_and_appears_in_mixed_selection() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Timeline);
         let a = app.s.layer;
         app.run("layer.new", json!({}));
@@ -2646,7 +2646,7 @@ mod tests {
     fn ruler_onion_presets_enable_ghosts_and_keep_their_frame_ranges() {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::new(anicraft_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::new(snipemotion_engine::doc::sample::demo()), Some(std::path::PathBuf::from("unused.png")));
         app.s.frame = app.s.frame_count() / 2;
         let screen = Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 940.0) / app.prefs.ui_scale);
         let frame = |app: &mut App, events: Vec<egui::Event>| {
@@ -3107,7 +3107,7 @@ mod tests {
     #[test]
     fn timeline_context_menus_close_on_window_focus_loss() {
         let ctx = egui::Context::default();
-        let mut app = App::with_context(&ctx, anicraft_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
+        let mut app = App::with_context(&ctx, snipemotion_engine::Session::default(), Some(std::path::PathBuf::from("unused.png")));
         app.show_panel(crate::dock::Panel::Timeline);
         settle(&ctx, &mut app);
         let (cells, x0, cell_w, scroll) = ctx.data(|d| d.get_temp::<(Rect, f32, f32, f32)>(egui::Id::unique("tl_geometry"))).expect("the timeline drew");

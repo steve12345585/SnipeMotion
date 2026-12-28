@@ -268,9 +268,9 @@ fn create_tween_over_range_tweens_every_selected_layer() {
     assert_eq!(v["tween"], json!(0));
     assert_eq!(v["kind"], json!("classic"));
     assert_eq!(v["easing"], json!("Linear"));
-    assert_eq!(tween_kind(&s, a, 0), Some(anicraft_doc::TweenKind::Classic));
+    assert_eq!(tween_kind(&s, a, 0), Some(snipemotion_doc::TweenKind::Classic));
     assert_eq!(tween_kind(&s, a, 1), None, "keyframe at 10 is outside frames 3..=5");
-    assert_eq!(tween_kind(&s, b, 0), Some(anicraft_doc::TweenKind::Classic));
+    assert_eq!(tween_kind(&s, b, 0), Some(snipemotion_doc::TweenKind::Classic));
     assert_eq!(tween_kind(&s, b, 1), None);
     assert_eq!(tween_kind(&s, empty, 0), None, "layer with no keyframe in 3..=5 is skipped");
 
@@ -287,8 +287,8 @@ fn create_tween_over_range_tweens_every_selected_layer() {
     run(&mut s, "timeline.insert_keyframe", json!({"layer": a.0, "frame": 5}));
     let v = run(&mut s, "timeline.create_tween", json!({"layer": a.0, "frame": 3, "count": 5}));
     assert_eq!(v["tweened"], json!(2));
-    assert_eq!(tween_kind(&s, a, 0), Some(anicraft_doc::TweenKind::Classic));
-    assert_eq!(tween_kind(&s, a, 1), Some(anicraft_doc::TweenKind::Classic));
+    assert_eq!(tween_kind(&s, a, 0), Some(snipemotion_doc::TweenKind::Classic));
+    assert_eq!(tween_kind(&s, a, 1), Some(snipemotion_doc::TweenKind::Classic));
     assert_eq!(tween_kind(&s, a, 2), None, "keyframe at 10 is outside frames 3..=7");
 }
 
@@ -304,7 +304,7 @@ fn create_tween_over_a_range_longer_than_ten_thousand_frames() {
     // A 12,001-frame selection is above insertion's 10,000 cap but inside the timeline.
     let v = run(&mut s, "timeline.create_tween", json!({"layers": [a.0], "frame": 0, "count": 12_001}));
     assert_eq!(v["tweened"], json!(2));
-    assert_eq!(tween_kind(&s, 0), Some(anicraft_doc::TweenKind::Classic));
+    assert_eq!(tween_kind(&s, 0), Some(snipemotion_doc::TweenKind::Classic));
 
     // Past the timeline length is still refused.
     let err = s.execute("timeline.create_shape_tween", &json!({"layers": [a.0], "frame": 0, "count": crate::MAX_FRAME + 2})).unwrap_err();
@@ -336,8 +336,8 @@ fn create_shape_tween_over_range_tweens_every_selected_layer_and_clears_hints_on
     assert_eq!(v["easing"], json!("Quad In"));
     for id in [a, b] {
         let t = s.timeline().layer(id).unwrap().keyframes[0].tween.as_ref().expect("shape tween");
-        assert_eq!(t.kind, anicraft_doc::TweenKind::Shape);
-        assert_eq!(t.easing, anicraft_doc::Easing::QuadIn);
+        assert_eq!(t.kind, snipemotion_doc::TweenKind::Shape);
+        assert_eq!(t.easing, snipemotion_doc::Easing::QuadIn);
     }
 
     // Add shape hints to both layers, then switch both back to classic tween over the range:
@@ -353,7 +353,7 @@ fn create_shape_tween_over_range_tweens_every_selected_layer_and_clears_hints_on
     assert_eq!(v["kind"], json!("classic"));
     for id in [a, b] {
         let k = &s.timeline().layer(id).unwrap().keyframes[0];
-        assert_eq!(k.tween.as_ref().map(|t| t.kind), Some(anicraft_doc::TweenKind::Classic));
+        assert_eq!(k.tween.as_ref().map(|t| t.kind), Some(snipemotion_doc::TweenKind::Classic));
         assert!(k.hints.is_empty(), "switching to classic clears shape hints on layer {}", id.0);
     }
 
@@ -361,7 +361,7 @@ fn create_shape_tween_over_range_tweens_every_selected_layer_and_clears_hints_on
     run(&mut s, "edit.undo", json!({}));
     for id in [a, b] {
         let k = &s.timeline().layer(id).unwrap().keyframes[0];
-        assert_eq!(k.tween.as_ref().map(|t| t.kind), Some(anicraft_doc::TweenKind::Shape));
+        assert_eq!(k.tween.as_ref().map(|t| t.kind), Some(snipemotion_doc::TweenKind::Shape));
         assert_eq!(k.hints.len(), 1);
     }
     // Undo the two hint additions and the initial shape tween creation.

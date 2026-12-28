@@ -52,7 +52,7 @@ modules:
       env:
         CARGO_HOME: /run/build/snipemotion/cargo
         CARGO_NET_OFFLINE: 'true'
-        CRAFT_I18N_DIR: /run/build/anicraft/craft-i18n
+        CRAFT_I18N_DIR: /run/build/snipemotion/craft-i18n
         CRAFT_I18N_REQUIRED: '1'
     build-commands:
       - cargo --offline build --release --locked -p snipemotion -p snipemotion-cli
@@ -80,7 +80,7 @@ modules:
           - craft-i18n
       # Match the release checkout in craft-i18n.rev.
       - type: git
-        url: https://github.com/storytold/craft-i18n
+        url: https://github.com/steve12345585/Snipe-i18n
         commit: 09ca7a56a00e2de610d56c365704fc3e26109f5c
         dest: craft-i18n
       - cargo-sources.json

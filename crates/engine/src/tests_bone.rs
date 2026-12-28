@@ -258,7 +258,7 @@ fn plug_ins_may_pose_armatures() {
 #[test]
 fn posing_a_bone_in_a_duplicated_scene_moves_the_copy_as_in_the_original() {
     let (mut s, b1, _) = rigged();
-    let at = |s: &Session, frame: u32| anicraft_doc::evaluate(&s.doc, frame).items.iter().map(|i| i.transform.translation()).collect::<Vec<_>>();
+    let at = |s: &Session, frame: u32| snipemotion_doc::evaluate(&s.doc, frame).items.iter().map(|i| i.transform.translation()).collect::<Vec<_>>();
     let unposed = at(&s, 0);
     run(&mut s, "scene.duplicate", json!({}));
     let copy_bone = run(&mut s, "bone.info", json!({"frame": 0}))["armatures"][0]["bones"][0]["id"].as_u64().unwrap();

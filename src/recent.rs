@@ -212,7 +212,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn opening_keeps_a_thumbnail_that_exists_but_cannot_be_shown() {
-        let dir = std::env::temp_dir().join(format!("anicraft-thumb-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-thumb-open-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (oversized, missing) = (dir.join("big.png"), dir.join("missing.png"));
         std::fs::write(&oversized, vec![0u8; platform::MAX_THUMBNAIL_BYTES as usize + 1]).unwrap();

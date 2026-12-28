@@ -2,8 +2,8 @@
 //! clips it to the selected fill, and it is one undo step.
 
 use crate::Session;
-use anicraft_doc::{ElementId, ElementKind, Paint};
-use anicraft_geom::{Rect, Vec2};
+use snipemotion_doc::{ElementId, ElementKind, Paint};
+use snipemotion_geom::{Rect, Vec2};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {

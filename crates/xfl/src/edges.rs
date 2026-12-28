@@ -11,7 +11,7 @@
 //! import can say that part of an outline is missing (ADR 0133).
 //!
 //! The grammar, the grouping of edges by style and the chaining of segments into loops and runs
-//! are neutral geometry in craft-xfl (`craft_xfl::edges`). This module keeps what is AniCraft's:
+//! are neutral geometry in craft-xfl (`craft_xfl::edges`). This module keeps what is SnipeMotion's:
 //! the per-run reading above, and the mapping of those chains to paths. A fill loop that doesn't
 //! come back to its start is closed straight across the gap, as the importer always did. Written
 //! from the public description of the format; no Animate code involved.
@@ -270,9 +270,9 @@ mod tests {
         let (loops, gaps) = fill_region_loops(&segs);
         let path = fill_path(&loops);
         assert_eq!(gaps, 0);
-        let line_tos = path.cmds.iter().filter(|c| matches!(c, anicraft_geom::PathCmd::LineTo(_))).count();
+        let line_tos = path.cmds.iter().filter(|c| matches!(c, snipemotion_geom::PathCmd::LineTo(_))).count();
         assert_eq!(line_tos, 2 * n, "every inbound and outbound segment is in the path");
-        let closed = path.flatten(&anicraft_geom::Affine::IDENTITY, 0.1);
+        let closed = path.flatten(&snipemotion_geom::Affine::IDENTITY, 0.1);
         assert_eq!(closed.len(), n);
         assert!(closed.iter().all(|p| p.closed));
     }

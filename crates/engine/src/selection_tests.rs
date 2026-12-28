@@ -17,14 +17,14 @@ fn el_id(v: &Value) -> ElementId {
 
 #[test]
 fn pick_respects_view_slop_and_keeps_the_headless_default() {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(snipemotion_doc::Document::default());
     for (x, color) in [(0, "#00ff00"), (2, "#0000ff")] {
         run(&mut s, "draw.rect", json!({"x": x, "y": 0, "w": 2, "h": 8, "fill": color, "stroke": null, "object": false}));
     }
     run(&mut s, "edit.deselect", json!({}));
-    let p = anicraft_geom::Vec2::new(1.5, 4.0);
+    let p = snipemotion_geom::Vec2::new(1.5, 4.0);
     let inside = s.hit_test(p, 0.0).unwrap().1;
-    let neighbour = s.hit_test(anicraft_geom::Vec2::new(2.5, 4.0), 0.0).unwrap().1;
+    let neighbour = s.hit_test(snipemotion_geom::Vec2::new(2.5, 4.0), 0.0).unwrap().1;
     assert_ne!(inside, neighbour);
     // At 506% the top fill is half a unit away, within three screen points.
     for zoom in [5.06, 25.05, 1.0, 4.0, 16.0, 32.0] {
@@ -42,7 +42,7 @@ fn pick_respects_view_slop_and_keeps_the_headless_default() {
 
 #[test]
 fn pick_keeps_stroke_reach_and_topmost_fill_at_normal_size() {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(snipemotion_doc::Document::default());
     for x in [0, 50] {
         run(&mut s, "draw.rect", json!({"x": x, "y": 0, "w": 100, "h": 100, "fill": "#00ff00", "stroke": null, "object": true}));
     }
@@ -58,7 +58,7 @@ fn pick_keeps_stroke_reach_and_topmost_fill_at_normal_size() {
 
 #[test]
 fn a_direct_stroke_beats_a_tolerance_hit_but_misses_keep_stack_order() {
-    let mut s = Session::new(anicraft_doc::Document::default());
+    let mut s = Session::new(snipemotion_doc::Document::default());
     let mut line = |y| {
         el_id(&run(&mut s, "draw.line", json!({"x0": 0, "y0": y, "x1": 100, "y1": y, "stroke": "#000000", "stroke_width": 2, "object": true})))
     };

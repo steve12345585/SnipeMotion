@@ -27,8 +27,8 @@ fn tweened() -> Session {
 }
 
 fn png(tag: &str) -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("anicraft-import-{tag}-{}.png", std::process::id()));
-    std::fs::write(&path, anicraft_render::encode_png(4, 2, &[255u8; 4 * 2 * 4]).unwrap()).unwrap();
+    let path = std::env::temp_dir().join(format!("snipemotion-import-{tag}-{}.png", std::process::id()));
+    std::fs::write(&path, snipemotion_render::encode_png(4, 2, &[255u8; 4 * 2 * 4]).unwrap()).unwrap();
     path
 }
 
@@ -83,7 +83,7 @@ fn a_bitmap_imports_onto_the_active_layer_outside_the_tween_and_undoes_in_one_st
 
 /// A drawing file with `body` inside a 40 × 40 canvas.
 fn svg_file(tag: &str, body: &str) -> PathBuf {
-    let path = std::env::temp_dir().join(format!("anicraft-import-{tag}-{}.svg", std::process::id()));
+    let path = std::env::temp_dir().join(format!("snipemotion-import-{tag}-{}.svg", std::process::id()));
     std::fs::write(&path, format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">{body}</svg>"##)).unwrap();
     path
 }
@@ -96,7 +96,7 @@ fn psd_file(tag: &str, layers: usize) -> PathBuf {
         b.push_layer(LayerSpec::new("Front", 6, 3, 2, 2, PixelData::Rgba8([0, 255, 0, 255].repeat(4))));
     }
     b.composite(PixelData::Rgba8([0, 0, 0, 0].repeat(200)));
-    let path = std::env::temp_dir().join(format!("anicraft-import-{tag}-{}.psd", std::process::id()));
+    let path = std::env::temp_dir().join(format!("snipemotion-import-{tag}-{}.psd", std::process::id()));
     std::fs::write(&path, b.to_bytes().unwrap_or_default()).unwrap();
     path
 }
@@ -140,7 +140,7 @@ fn a_masked_svg_imports_its_folder_inside_a_tween() {
     let layers = s.timeline().layers.len();
     run(&mut s, "file.import", json!({"path": path, "layer": "active"}));
     assert!(s.timeline().layers.len() > layers + 1, "the drawing's folder, mask and artwork are added");
-    assert!(s.timeline().layers.iter().any(|l| l.kind == anicraft_doc::LayerKind::Folder));
+    assert!(s.timeline().layers.iter().any(|l| l.kind == snipemotion_doc::LayerKind::Folder));
     std::fs::remove_file(path).unwrap();
 }
 
@@ -152,6 +152,6 @@ fn a_layered_psd_imports_its_folder_inside_a_tween() {
     let layers = s.timeline().layers.len();
     run(&mut s, "file.import", json!({"path": path, "layer": "active"}));
     assert!(s.timeline().layers.len() > layers, "the PSD's layers are added in a folder");
-    assert!(s.timeline().layers.iter().any(|l| l.kind == anicraft_doc::LayerKind::Folder));
+    assert!(s.timeline().layers.iter().any(|l| l.kind == snipemotion_doc::LayerKind::Folder));
     std::fs::remove_file(path).unwrap();
 }

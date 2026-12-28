@@ -298,7 +298,7 @@ fn a_shape_with_many_fill_styles_imports_every_region() {
     let files = HashMap::from([("DOMDocument.xml", document)]);
     let (doc, report) = import(&files).unwrap();
     let els = &doc.timeline(0).layers[0].keyframes[0].elements;
-    let shapes: Vec<&anicraft_doc::Shape> = els.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None }).collect();
+    let shapes: Vec<&snipemotion_doc::Shape> = els.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None }).collect();
     assert_eq!(shapes.len(), n + 2, "80 squares, the gapped fill, the left-side fill; unused and unknown styles add nothing");
     assert!(shapes.iter().take(n).all(|s| s.fill == Some(Paint::Solid(Rgba::hex(0xff0000)))));
     let first = shapes[0].path.bounds();
@@ -311,7 +311,7 @@ fn a_shape_with_many_fill_styles_imports_every_region() {
     assert!((left.min.x - 20.0).abs() < 0.01 && (left.max.x - 30.0).abs() < 0.01, "{left:?}");
     assert_eq!(report.skipped.get("fills in a style their shape doesn't have (left out)"), Some(&1));
     assert_eq!(report.skipped.get("fills with a gap in their outline (closed straight across)"), Some(&1));
-    assert_eq!(report.skipped.get("fills of a kind AniCraft doesn't know (left out)"), Some(&1));
+    assert_eq!(report.skipped.get("fills of a kind SnipeMotion doesn't know (left out)"), Some(&1));
 }
 
 /// A curve whose ends round equal at 1/100 px, with its control point 1000 px away, is part of its
@@ -327,7 +327,7 @@ fn a_curve_whose_ends_round_equal_keeps_its_control_point_in_the_fill() {
     let edges = "!0 0|2000 0|2000 2000[20000 20000 #7D0.10 2000|0 2000|0 0";
     let (doc, report) =
         import_one_shape(&format!(r#"<DOMShape><fills>{red}</fills><edges><Edge fillStyle1="1" edges="{edges}"/></edges></DOMShape>"#));
-    let shapes: Vec<&anicraft_doc::Shape> = doc.timeline(0).layers[0].keyframes[0]
+    let shapes: Vec<&snipemotion_doc::Shape> = doc.timeline(0).layers[0].keyframes[0]
         .elements
         .iter()
         .filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None })
@@ -335,11 +335,11 @@ fn a_curve_whose_ends_round_equal_keeps_its_control_point_in_the_fill() {
     assert_eq!(shapes.len(), 1, "one region for the style");
     assert_eq!(shapes[0].fill, Some(Paint::Solid(Rgba::hex(0xff0000))));
     assert!(report.skipped.is_empty(), "a closed outline is not a gap: {:?}", report.skipped);
-    let quads: Vec<(anicraft_geom::Vec2, anicraft_geom::Vec2)> = shapes[0]
+    let quads: Vec<(snipemotion_geom::Vec2, snipemotion_geom::Vec2)> = shapes[0]
         .path
         .cmds
         .iter()
-        .filter_map(|c| if let anicraft_geom::PathCmd::QuadTo(control, to) = c { Some((*control, *to)) } else { None })
+        .filter_map(|c| if let snipemotion_geom::PathCmd::QuadTo(control, to) = c { Some((*control, *to)) } else { None })
         .collect();
     assert_eq!(quads.len(), 1, "the curve is in the fill path");
     let (control, to) = quads[0];
@@ -358,7 +358,7 @@ fn a_repeated_style_index_emits_its_region_or_stroke_once() {
         let document: &'static str = Box::leak(xml.into_boxed_str());
         import(&HashMap::from([("DOMDocument.xml", document)])).unwrap()
     };
-    fn shapes_of(doc: &anicraft_doc::Document) -> Vec<&anicraft_doc::Shape> {
+    fn shapes_of(doc: &snipemotion_doc::Document) -> Vec<&snipemotion_doc::Shape> {
         doc.timeline(0).layers[0].keyframes[0].elements.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None }).collect()
     }
     let red = r##"<FillStyle index="1"><SolidColor color="#FF0000"/></FillStyle>"##;
@@ -384,7 +384,7 @@ fn a_repeated_style_index_emits_its_region_or_stroke_once() {
 }
 
 /// Imports one DOMShape on a single frame and returns its document and report.
-fn import_one_shape(shape: &str) -> (anicraft_doc::Document, crate::Report) {
+fn import_one_shape(shape: &str) -> (snipemotion_doc::Document, crate::Report) {
     let xml = format!(
         r#"<DOMDocument width="400" height="200"><timelines><DOMTimeline name="Scene 1"><layers><DOMLayer name="S"><frames><DOMFrame index="0"><elements>{shape}</elements></DOMFrame></frames></DOMLayer></layers></DOMTimeline></timelines></DOMDocument>"#
     );
@@ -403,7 +403,7 @@ fn a_duplicate_unsupported_definition_adds_no_skip() {
     let els = &doc.timeline(0).layers[0].keyframes[0].elements;
     let ElementKind::Shape(fill) = &els[0].kind else { panic!() };
     assert_eq!(fill.fill, Some(Paint::Solid(Rgba::hex(0xff0000))), "the first definition wins");
-    assert!(!report.skipped.contains_key("fills of a kind AniCraft doesn't know (left out)"), "{:?}", report.skipped);
+    assert!(!report.skipped.contains_key("fills of a kind SnipeMotion doesn't know (left out)"), "{:?}", report.skipped);
 
     let solid = r##"<StrokeStyle index="1"><SolidStroke weight="3"><fill><SolidColor color="#112233"/></fill></SolidStroke></StrokeStyle>"##;
     let ragged = r#"<StrokeStyle index="1"><RaggedStroke weight="2"/></StrokeStyle>"#;
@@ -422,17 +422,17 @@ fn a_repeated_fill_index_keeps_the_first_usable_definition_in_either_order() {
     let red = r##"<FillStyle index="1"><SolidColor color="#FF0000"/></FillStyle>"##;
     let pattern = r#"<FillStyle index="1"><PatternFill tile="dots"/></FillStyle>"#;
     let closed = "!0 0|2000 0|2000 2000|0 2000|0 0";
-    let fill_shapes = |doc: &anicraft_doc::Document| -> Vec<Option<Paint>> {
+    let fill_shapes = |doc: &snipemotion_doc::Document| -> Vec<Option<Paint>> {
         doc.timeline(0).layers[0].keyframes[0].elements.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s.fill.clone()) } else { None }).collect()
     };
 
     let (doc, report) = import_one_shape(&format!(r#"<DOMShape><fills>{pattern}{red}</fills><edges><Edge fillStyle1="1" edges="{closed}"/></edges></DOMShape>"#));
     assert_eq!(fill_shapes(&doc), vec![Some(Paint::Solid(Rgba::hex(0xff0000)))], "unusable first, renderable later: the later one is kept, once");
-    assert_eq!(report.skipped.get("fills of a kind AniCraft doesn't know (left out)"), Some(&1), "the unusable one is still reported");
+    assert_eq!(report.skipped.get("fills of a kind SnipeMotion doesn't know (left out)"), Some(&1), "the unusable one is still reported");
 
     let (doc, report) = import_one_shape(&format!(r#"<DOMShape><fills>{red}{pattern}</fills><edges><Edge fillStyle1="1" edges="{closed}"/></edges></DOMShape>"#));
     assert_eq!(fill_shapes(&doc), vec![Some(Paint::Solid(Rgba::hex(0xff0000)))], "renderable first, unusable later: the first is kept, once");
-    assert!(!report.skipped.contains_key("fills of a kind AniCraft doesn't know (left out)"), "{:?}", report.skipped);
+    assert!(!report.skipped.contains_key("fills of a kind SnipeMotion doesn't know (left out)"), "{:?}", report.skipped);
 }
 
 /// A stroke index with no definition element doesn't consume the index either: a later stroke
@@ -442,7 +442,7 @@ fn a_repeated_stroke_index_keeps_the_first_usable_definition_in_either_order() {
     let solid = |color: &str| format!(r##"<StrokeStyle index="1"><SolidStroke weight="3"><fill><SolidColor color="{color}"/></fill></SolidStroke></StrokeStyle>"##);
     let empty = r#"<StrokeStyle index="1"/>"#;
     let edges = r#"<edges><Edge strokeStyle="1" edges="!0 0|2000 0"/></edges>"#;
-    let stroke_colors = |doc: &anicraft_doc::Document| -> Vec<Option<Rgba>> {
+    let stroke_colors = |doc: &snipemotion_doc::Document| -> Vec<Option<Rgba>> {
         doc.timeline(0).layers[0].keyframes[0].elements.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s.stroke.as_ref().map(|st| st.color)) } else { None }).collect()
     };
 
@@ -469,13 +469,13 @@ fn a_shape_with_many_stroke_styles_imports_each_stroke_once_in_order() {
     edge_xml.push_str(r#"<Edge strokeStyle="1" edges="!0 4000|200 4000"/>"#);
     let (doc, _) = import_one_shape(&format!(r#"<DOMShape><strokes>{strokes}</strokes><edges>{edge_xml}</edges></DOMShape>"#));
     let els = &doc.timeline(0).layers[0].keyframes[0].elements;
-    let shapes: Vec<&anicraft_doc::Shape> = els.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None }).collect();
+    let shapes: Vec<&snipemotion_doc::Shape> = els.iter().filter_map(|e| if let ElementKind::Shape(s) = &e.kind { Some(s) } else { None }).collect();
     assert_eq!(shapes.len(), n, "one stroke per style, none repeated");
-    assert_eq!(shapes[0].path.flatten(&anicraft_geom::Affine::IDENTITY, 0.1).len(), 2, "style 1's two edges are two runs");
+    assert_eq!(shapes[0].path.flatten(&snipemotion_geom::Affine::IDENTITY, 0.1).len(), 2, "style 1's two edges are two runs");
     for (k, shape) in shapes.iter().enumerate().skip(1) {
         let b = shape.path.bounds();
         assert!((b.min.x - k as f32 * 12.0).abs() < 0.01 && (b.max.x - k as f32 * 12.0 - 10.0).abs() < 0.01, "style {}: {b:?}", k + 1);
-        assert_eq!(shape.path.flatten(&anicraft_geom::Affine::IDENTITY, 0.1).len(), 1, "style {}: one run", k + 1);
+        assert_eq!(shape.path.flatten(&snipemotion_geom::Affine::IDENTITY, 0.1).len(), 1, "style {}: one run", k + 1);
     }
 }
 

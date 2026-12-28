@@ -3,7 +3,7 @@
 * Status: accepted (2026-11-23)
 * Relates to: ADR 0009 (XFL import), ADR 0035 (the XFL corpus and golden renders), ADR 0042
   (raw shapes merge when a file opens), ADR 0046 (stroke styles), ADR 0062 (documents macOS
-  hands over), issues #498 and #347, backlog item P-006, storytold/craft-libs#3282
+  hands over), issues #498 and #347, backlog item P-006, steve12345585/snipe-libs#3282
 
 ## Context
 
@@ -59,7 +59,7 @@ Which of these, if any, the reporter's file runs into is not known.
    damaged one are read as usual. A run that yields fewer segments than it has drawing
    commands is counted as "outline parts SnipeMotion couldn't read (left out)". This is the
    app's side of it; the same recovery belongs in the shared reader
-   (storytold/craft-libs#3282), and `parse_runs` goes back to one call when it is there.
+   (steve12345585/snipe-libs#3282), and `parse_runs` goes back to one call when it is there.
 4. **A corpus package for it** (`crates/xfl/tests/corpus/unknowns/`, ADR 0035): a stroke and a
    fill of kinds that don't exist (their element names are made up for the file), a run cut
    short with a whole run after it, edges in styles their shape lacks and a fill missing a

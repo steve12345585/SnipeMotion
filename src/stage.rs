@@ -342,7 +342,7 @@ pub(crate) fn show_selection_chrome(drag: Drag) -> bool {
 /// Captures a faint press-position snapshot of the selected artwork when a move drag begins
 /// (#586, #592). Returns `None` for non-move drags, Alt-drag copies (where the original stays
 /// put), or while previewing through the camera.
-fn capture_move_ghost(app: &App, multi: bool, preview: bool, copied: bool) -> Option<std::sync::Arc<anicraft_engine::onion::MoveGhost>> {
+fn capture_move_ghost(app: &App, multi: bool, preview: bool, copied: bool) -> Option<std::sync::Arc<snipemotion_engine::onion::MoveGhost>> {
     if copied || preview || !is_move_drag(app.drag) {
         return None;
     }
@@ -378,11 +378,11 @@ fn note_left_out(app: &mut App) {
 /// Unlocked mask artwork on this timeline, or a guide. A mask inside a symbol is attributed to
 /// the instance's layer, which is not a mask here, so its edge stays off until the symbol is
 /// opened (#910).
-fn layer_colour_edge(layer: &anicraft_engine::doc::Layer, item: &anicraft_engine::doc::DisplayItem) -> bool {
+fn layer_colour_edge(layer: &snipemotion_engine::doc::Layer, item: &snipemotion_engine::doc::DisplayItem) -> bool {
     if item.guide {
         return true;
     }
-    item.masks.is_some() && layer.kind == anicraft_engine::doc::LayerKind::Mask && !layer.locked
+    item.masks.is_some() && layer.kind == snipemotion_engine::doc::LayerKind::Mask && !layer.locked
 }
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
@@ -1784,7 +1784,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             if !show_chrome {
                 // Dragging to move hides the box here too; a symbol or group keeps its transformation
                 // point, through the camera (#592).
-                if matches!(e.kind, anicraft_engine::doc::ElementKind::Symbol { .. } | anicraft_engine::doc::ElementKind::Group { .. }) {
+                if matches!(e.kind, snipemotion_engine::doc::ElementKind::Symbol { .. } | snipemotion_engine::doc::ElementKind::Group { .. }) {
                     let at = e.pivot().map(|p| e.transform.apply(p)).filter(|p| p.is_finite()).unwrap_or_else(|| b.center());
                     painter.circle_stroke(to_screen(v.apply(at)), DRAG_PIVOT_RADIUS, Stroke::new(1.0, T.ink));
                 }
@@ -1798,7 +1798,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             // While dragging to move, hide the bounding box and registration dot; for a symbol
             // instance or group draw a small unfilled circle at its transformation point so the
             // artist still sees what moves (#592).
-            if matches!(e.kind, anicraft_engine::doc::ElementKind::Symbol { .. } | anicraft_engine::doc::ElementKind::Group { .. }) {
+            if matches!(e.kind, snipemotion_engine::doc::ElementKind::Symbol { .. } | snipemotion_engine::doc::ElementKind::Group { .. }) {
                 let at = e.pivot().map(|p| e.transform.apply(p)).filter(|p| p.is_finite()).unwrap_or_else(|| b.center());
                 painter.circle_stroke(to_screen(at), DRAG_PIVOT_RADIUS, Stroke::new(1.0, T.ink));
             }
@@ -7201,9 +7201,9 @@ mod pointer_tests {
         t: f64,
         /// The undo steps and the document before the move.
         steps: usize,
-        before: anicraft_engine::doc::Document,
+        before: snipemotion_engine::doc::Document,
         /// The document with the move still in progress, before its finish merges anything.
-        unmerged: anicraft_engine::doc::Document,
+        unmerged: snipemotion_engine::doc::Document,
         /// Where the pointer is when the move is finished.
         end: Pos2,
     }
@@ -7275,7 +7275,7 @@ mod pointer_tests {
     /// After a multi-frame raw move is finished, on keyframes 0 and 2 the left shape's span holds
     /// (no shape is left out to the right of it), and the finish changed the document from the
     /// move still in progress: the merge ran. A skipped merge leaves the document as it was.
-    fn assert_merged_on_both_keyframes(app: &mut App, unmerged: &anicraft_engine::doc::Document) {
+    fn assert_merged_on_both_keyframes(app: &mut App, unmerged: &snipemotion_engine::doc::Document) {
         for frame in [0_u32, 2] {
             let shown = crate::onion::items(app);
             let on_frame: Vec<_> = shown.iter().filter(|(it, _)| it.frame == frame).collect();
@@ -7520,10 +7520,10 @@ mod hide_edges_tests {
 #[cfg(test)]
 mod layer_edge_tests {
     use super::*;
-    use anicraft_engine::doc::LayerKind;
+    use snipemotion_engine::doc::LayerKind;
     use egui::accesskit::Toggled;
 
-    fn run(s: &mut anicraft_engine::Session, id: &str, p: serde_json::Value) -> serde_json::Value {
+    fn run(s: &mut snipemotion_engine::Session, id: &str, p: serde_json::Value) -> serde_json::Value {
         s.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"))
     }
 
@@ -7539,8 +7539,8 @@ mod layer_edge_tests {
     }
 
     /// A symbol whose own timeline has an unlocked mask, placed on a normal unlocked layer.
-    fn symbol_with_inner_mask() -> anicraft_engine::Session {
-        let mut s = anicraft_engine::Session::default();
+    fn symbol_with_inner_mask() -> snipemotion_engine::Session {
+        let mut s = snipemotion_engine::Session::default();
         run(&mut s, "draw.rect", json!({"x": 40, "y": 40, "w": 120, "h": 80, "fill": "#cc8844", "stroke": null, "object": true}));
         run(&mut s, "modify.convert_to_symbol", json!({"name": "Cloud"}));
         let inst = s.selection.ids().next().expect("the instance");
@@ -7602,7 +7602,7 @@ mod layer_edge_tests {
     /// An unlocked mask on this timeline still shows its edge; locking it hides the edge.
     #[test]
     fn an_unlocked_mask_on_this_timeline_still_shows_its_edge() {
-        let mut s = anicraft_engine::Session::default();
+        let mut s = snipemotion_engine::Session::default();
         run(&mut s, "draw.rect", json!({"x": 40, "y": 40, "w": 120, "h": 80, "fill": "#cc8844", "stroke": null, "object": true}));
         let art = s.layer;
         run(&mut s, "layer.new", json!({}));

@@ -431,16 +431,16 @@ pub fn config_dir() -> Option<PathBuf> {
         return Some(d);
     }
     let dir = config_dir_for(OS, placement().portable.as_deref(), &|k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from));
-    // Adopt an AniCraft-era settings folder when SnipeMotion's own doesn't exist yet, so a
+    // Adopt an SnipeMotion-era settings folder when SnipeMotion's own doesn't exist yet, so a
     // migrated install keeps its preferences and autosaves.
     match dir {
         Some(d) if !d.is_dir() => {
             let legacy = match OS {
-                Os::Windows => std::env::var_os("APPDATA").filter(|v| !v.is_empty()).map(|p| PathBuf::from(p).join("AniCraft")),
-                Os::Mac => std::env::var_os("HOME").filter(|v| !v.is_empty()).map(|p| PathBuf::from(p).join("Library").join("Application Support").join("AniCraft")),
+                Os::Windows => std::env::var_os("APPDATA").filter(|v| !v.is_empty()).map(|p| PathBuf::from(p).join("SnipeMotion")),
+                Os::Mac => std::env::var_os("HOME").filter(|v| !v.is_empty()).map(|p| PathBuf::from(p).join("Library").join("Application Support").join("SnipeMotion")),
                 Os::Linux | Os::Other => std::env::var_os("XDG_CONFIG_HOME").filter(|v| !v.is_empty()).map(PathBuf::from)
                     .or_else(|| std::env::var_os("HOME").filter(|v| !v.is_empty()).map(|h| PathBuf::from(h).join(".config")))
-                    .map(|p| p.join("anicraft")),
+                    .map(|p| p.join("snipemotion")),
                 Os::Web => None,
             };
             legacy.filter(|d| d.is_dir()).or(Some(d))
@@ -685,7 +685,7 @@ pub fn read_thumbnail_file(path: &Path) -> Option<Vec<u8>> {
 /// desktop. Reads no picture bytes, so an oversized or undecodable one still counts as present.
 pub fn thumbnail_present(key: &str) -> bool {
     #[cfg(target_arch = "wasm32")]
-    return crate::web::storage_get(&format!("anicraft.thumb.{key}")).is_some();
+    return crate::web::storage_get(&format!("snipemotion.thumb.{key}")).is_some();
     #[cfg(not(target_arch = "wasm32"))]
     config_dir().is_some_and(|d| thumbnail_file_present(&d.join("Thumbnails").join(format!("{key}.png")))) // i18n-exempt: a folder name
 }
@@ -1786,7 +1786,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_thumbnail_file_over_the_cap_is_skipped_not_loaded() {
-        let dir = std::env::temp_dir().join(format!("anicraft-thumb-cap-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-thumb-cap-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (small, big) = (dir.join("small.png"), dir.join("big.png"));
         std::fs::write(&small, b"tiny").unwrap();
@@ -1800,7 +1800,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_thumbnail_file_that_cannot_be_shown_is_still_present() {
-        let dir = std::env::temp_dir().join(format!("anicraft-thumb-present-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipemotion-thumb-present-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (small, big, missing) = (dir.join("small.png"), dir.join("big.png"), dir.join("missing.png"));
         std::fs::write(&small, b"tiny").unwrap();

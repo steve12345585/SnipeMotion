@@ -658,7 +658,7 @@ pub fn draw(app: &mut App, painter: &egui::Painter, to_screen: impl Fn(Vec2) -> 
                 }
                 let el = app.s.timeline().layer(it.layer).and_then(|l| l.keyframe_starting_at(it.frame).and_then(|i| l.keyframes.get(i))).and_then(|k| k.elements.iter().find(|e| e.id == it.element));
                 if let Some(e) = el
-                    && matches!(e.kind, anicraft_engine::doc::ElementKind::Symbol { .. } | anicraft_engine::doc::ElementKind::Group { .. })
+                    && matches!(e.kind, snipemotion_engine::doc::ElementKind::Symbol { .. } | snipemotion_engine::doc::ElementKind::Group { .. })
                 {
                     let at = e.pivot().map(|p| e.transform.apply(p)).filter(|p| p.is_finite()).unwrap_or_else(|| b.center());
                     painter.circle_stroke(to_screen(at), crate::stage::DRAG_PIVOT_RADIUS, Stroke::new(1.0, T.ink));

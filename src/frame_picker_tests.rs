@@ -156,13 +156,13 @@ fn choosing_a_background_changes_neither_the_document_nor_the_history() {
     let mut app = app(&ctx);
     sample(&mut app).expect("the sample is made");
     let (state, steps) = (app.s.state, app.s.history_len());
-    let exported = anicraft_engine::cmds_recent::thumbnail_png(&app.s.doc).expect("the first frame exports");
+    let exported = snipemotion_engine::cmds_recent::thumbnail_png(&app.s.doc).expect("the first frame exports");
     for (choice, _) in ThumbnailBackground::ALL {
         set_background(&mut app, &ctx, choice);
         frame(&ctx, &mut app, Vec::new());
     }
     assert_eq!((app.s.state, app.s.history_len()), (state, steps));
-    assert!(anicraft_engine::cmds_recent::thumbnail_png(&app.s.doc).expect("still exports") == exported);
+    assert!(snipemotion_engine::cmds_recent::thumbnail_png(&app.s.doc).expect("still exports") == exported);
 }
 
 #[test]

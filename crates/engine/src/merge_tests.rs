@@ -421,7 +421,7 @@ fn adjoining_fills(x: f32, y: f32, width: f32) -> Session {
 }
 
 fn assert_raw_fill(s: &Session, x: f32, y: f32, color: Rgba) {
-    let at = anicraft_geom::Vec2::new(x, y);
+    let at = snipemotion_geom::Vec2::new(x, y);
     let paints: Vec<_> = s
         .visible_elements()
         .into_iter()
