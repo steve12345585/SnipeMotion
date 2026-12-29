@@ -225,7 +225,7 @@ egui-winit = { git = "https://github.com/steve12345585/snipe-egui", rev = "66387
 egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 egui_glow = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
-winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "60d49bec0ab21a0f085dd0f89587771d42fdeda4" }
+winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "e1b98f89a93430392b5aad0c106873e691c2d013", package = "snipe-winit" }
 
 # ----- build profiles: biased for disk space, then time (docs/development.md › Build footprint) --
 
