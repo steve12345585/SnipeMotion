@@ -341,17 +341,17 @@ impl Device {
 impl Output for Device {
     #[cfg(sound_output)]
     fn open(&mut self, shared: &Arc<Mutex<Shared>>, failed: &Arc<AtomicBool>) -> Result<(Box<dyn Any>, u32), String> {
-        use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-        let device = cpal::default_host().default_output_device().ok_or_else(|| tr!("no sound output device").to_string())?;
+        use snipe_cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+        let device = snipe_cpal::default_host().default_output_device().ok_or_else(|| tr!("no sound output device").to_string())?;
         let supported = device.default_output_config().map_err(|e| tr!("the sound device has no usable format ({error})", error = e))?;
         let config = supported.config();
         let rate = config.sample_rate;
         let base = self.base;
         let stream = match supported.sample_format() {
-            cpal::SampleFormat::F32 => build::<f32>(&device, config, shared, failed, base),
-            cpal::SampleFormat::I16 => build::<i16>(&device, config, shared, failed, base),
-            cpal::SampleFormat::U16 => build::<u16>(&device, config, shared, failed, base),
-            cpal::SampleFormat::I32 => build::<i32>(&device, config, shared, failed, base),
+            snipe_cpal::SampleFormat::F32 => build::<f32>(&device, config, shared, failed, base),
+            snipe_cpal::SampleFormat::I16 => build::<i16>(&device, config, shared, failed, base),
+            snipe_cpal::SampleFormat::U16 => build::<u16>(&device, config, shared, failed, base),
+            snipe_cpal::SampleFormat::I32 => build::<i32>(&device, config, shared, failed, base),
             other => return Err(tr!("the sound device wants {format} samples, which SnipeMotion doesn't write yet", format = format!("{other:?}"))),
         }
         .map_err(|e| tr!("could not start sound ({error})", error = e))?;
@@ -372,15 +372,15 @@ impl Output for Device {
 /// An output stream whose callback mixes from the player. The lock is held only while one
 /// buffer is mixed; the UI holds it only to change a few fields.
 #[cfg(sound_output)]
-fn build<T: cpal::SizedSample + cpal::FromSample<f32>>(device: &cpal::Device, config: cpal::StreamConfig, shared: &Arc<Mutex<Shared>>, failed: &Arc<AtomicBool>, base: web_time::Instant) -> Result<cpal::Stream, cpal::Error> {
-    use cpal::traits::DeviceTrait;
+fn build<T: snipe_cpal::SizedSample + snipe_cpal::FromSample<f32>>(device: &snipe_cpal::Device, config: snipe_cpal::StreamConfig, shared: &Arc<Mutex<Shared>>, failed: &Arc<AtomicBool>, base: web_time::Instant) -> Result<snipe_cpal::Stream, snipe_cpal::Error> {
+    use snipe_cpal::traits::DeviceTrait;
     let channels = usize::from(config.channels);
     let rate = f64::from(config.sample_rate);
     let (shared, failed) = (shared.clone(), failed.clone());
     let mut buf: Vec<f32> = Vec::new();
     device.build_output_stream::<T, _, _>(
         config,
-        move |data: &mut [T], info: &cpal::OutputCallbackInfo| {
+        move |data: &mut [T], info: &snipe_cpal::OutputCallbackInfo| {
             buf.resize(data.len(), 0.0);
             // How long until what is written now is heard: the device's latency.
             let ts = info.timestamp();
@@ -399,8 +399,8 @@ fn build<T: cpal::SizedSample + cpal::FromSample<f32>>(device: &cpal::Device, co
         },
         // A rerouted stream (a new default device) or a refused real-time boost still plays;
         // anything else ends it, and the next play opens the device again.
-        move |e: cpal::Error| {
-            if !matches!(e.kind(), cpal::ErrorKind::DeviceChanged | cpal::ErrorKind::RealtimeDenied | cpal::ErrorKind::DeviceBusy) {
+        move |e: snipe_cpal::Error| {
+            if !matches!(e.kind(), snipe_cpal::ErrorKind::DeviceChanged | snipe_cpal::ErrorKind::RealtimeDenied | snipe_cpal::ErrorKind::DeviceBusy) {
                 failed.store(true, Ordering::Relaxed);
             }
         },
