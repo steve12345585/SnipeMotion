@@ -222,6 +222,12 @@ impl Icon {
             // A straight-sided loop with its corners marked, and a wand with sparks: the Lasso's
             // other two modes (drawn by DadStay, outside PR #619, on Lucide's grid).
             Icon::PolygonLasso => ("snipemotion-poly-lasso", false),
+            // The Lasso's freehand loop with a drop inside it: Lasso Fill (SnipeMotion original, on
+            // the Lasso's grid and stroke, so the two read as a family).
+            Icon::LassoFill => ("snipemotion-lasso-fill", false),
+            // The Polygon's straight-sided loop with its corners and a drop inside: Polygon Fill
+            // (SnipeMotion original, on the Polygon's grid and stroke).
+            Icon::PolygonLassoFill => ("snipemotion-poly-lasso-fill", false),
             Icon::MagicWand => ("snipemotion-magic-wand", false),
             // A rectangle with one corner rounded and its handle; an oval with a quarter cut
             // out and its handle: shapes whose options stay editable (SnipeMotion originals).
@@ -399,6 +405,8 @@ static FILES: &[(&str, &str)] = &[
     ("snipemotion-space-v", include_str!("../assets/icons/snipemotion-space-v.svg")),
     ("snipemotion-mask", include_str!("../assets/icons/snipemotion-mask.svg")),
     ("snipemotion-lasso", include_str!("../assets/icons/snipemotion-lasso.svg")),
+    ("snipemotion-lasso-fill", include_str!("../assets/icons/snipemotion-lasso-fill.svg")),
+    ("snipemotion-poly-lasso-fill", include_str!("../assets/icons/snipemotion-poly-lasso-fill.svg")),
     ("snipemotion-poly-lasso", include_str!("../assets/icons/snipemotion-poly-lasso.svg")),
     ("snipemotion-magic-wand", include_str!("../assets/icons/snipemotion-magic-wand.svg")),
     ("snipemotion-rect-primitive", include_str!("../assets/icons/snipemotion-rect-primitive.svg")),

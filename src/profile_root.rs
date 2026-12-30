@@ -9,14 +9,14 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// Directory names used by the stable SnipeMotion build under OS config/data/cache directories.
-/// The SnipeMotion-era names stay forbidden too: nightly must never read or write them.
-pub const STABLE_DIR_NAMES: &[&str] = &["snipemotion", "SnipeMotion", "snipemotion", "SnipeMotion"];
+/// The AniCraft-era names stay forbidden too: nightly must never read or write them.
+pub const STABLE_DIR_NAMES: &[&str] = &["snipemotion", "SnipeMotion", "anicraft", "AniCraft"];
 
 /// Environment variables that would redirect one of SnipeMotion's profile folders outside the
 /// isolated nightly profile root.
 pub const FORBIDDEN_ENV_VARS: &[&str] =
     &["SNIPEMOTION_RECOVERY_DIR", "SNIPEMOTION_TEMPLATES_DIR", "SNIPEMOTION_COMMANDS_DIR", "SNIPEMOTION_THEMES_DIR", "SNIPEMOTION_LOG_DIR", "SNIPEMOTION_PLUGINS",
-      "SNIPEMOTION_RECOVERY_DIR", "SNIPEMOTION_TEMPLATES_DIR", "SNIPEMOTION_COMMANDS_DIR", "SNIPEMOTION_THEMES_DIR", "SNIPEMOTION_LOG_DIR", "SNIPEMOTION_PLUGINS"];
+      "ANICRAFT_RECOVERY_DIR", "ANICRAFT_TEMPLATES_DIR", "ANICRAFT_COMMANDS_DIR", "ANICRAFT_THEMES_DIR", "ANICRAFT_LOG_DIR", "ANICRAFT_PLUGINS"];
 
 /// Filenames next to the executable that indicate portable mode (unsupported in nightly builds).
 pub const PORTABLE_MARKERS: &[&str] = &[crate::platform::PORTABLE_MARKER];
@@ -61,13 +61,13 @@ fn extra_forbidden_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf>
         // SnipeMotion, which a per-user install makes %LOCALAPPDATA%\Programs\Snipe\SnipeMotion.
         if let Some(local) = non_empty_abs(&env, "LOCALAPPDATA") {
             roots.push(local.join("Programs").join("Snipe").join("SnipeMotion")); // i18n-exempt: a path component
-            roots.push(local.join("Programs").join("Snipe").join("SnipeMotion")); // i18n-exempt: a path component
+            roots.push(local.join("Programs").join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
         }
         // i18n-exempt: these are Windows environment variable names.
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             if let Some(base) = non_empty_abs(&env, key) {
                 roots.push(base.join("Snipe").join("SnipeMotion")); // i18n-exempt: a path component
-                roots.push(base.join("Snipe").join("SnipeMotion")); // i18n-exempt: a path component
+                roots.push(base.join("ArtCraft").join("AniCraft")); // i18n-exempt: a path component
             }
         }
         roots
@@ -75,25 +75,25 @@ fn extra_forbidden_roots(env: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf>
 
     #[cfg(target_os = "linux")]
     {
-        let mut roots = vec![PathBuf::from("/usr/bin/snipemotion"), PathBuf::from("/usr/local/bin/snipemotion"), PathBuf::from("/opt/snipemotion"), PathBuf::from("/usr/bin/snipemotion"), PathBuf::from("/usr/local/bin/snipemotion"), PathBuf::from("/opt/snipemotion")];
+        let mut roots = vec![PathBuf::from("/usr/bin/snipemotion"), PathBuf::from("/usr/local/bin/snipemotion"), PathBuf::from("/opt/snipemotion"), PathBuf::from("/usr/bin/anicraft"), PathBuf::from("/usr/local/bin/anicraft"), PathBuf::from("/opt/anicraft")];
         if let Some(home) = non_empty_abs(&env, "HOME") {
             roots.push(home.join(".var/app/com.snipebrowser.snipemotion"));
-            roots.push(home.join(".var/app/com.snipebrowser.snipemotion")); // i18n-exempt: a flatpak id
+            roots.push(home.join(".var/app/ai.storyteller.anicraft")); // i18n-exempt: a flatpak id
         }
         roots
     }
 
     #[cfg(target_os = "macos")]
     {
-        let mut roots = vec![PathBuf::from("/Applications").join("SnipeMotion.app"), PathBuf::from("/Applications").join("SnipeMotion.app")];
+        let mut roots = vec![PathBuf::from("/Applications").join("SnipeMotion.app"), PathBuf::from("/Applications").join("AniCraft.app")];
         if let Some(home) = non_empty_abs(&env, "HOME") {
             let library = home.join("Library"); // i18n-exempt: a path component
             roots.push(library.join("Preferences").join("com.snipebrowser.snipemotion.plist")); // i18n-exempt: a path component
-            roots.push(library.join("Preferences").join("com.snipebrowser.snipemotion.plist")); // i18n-exempt: a path component
+            roots.push(library.join("Preferences").join("ai.storyteller.anicraft.plist")); // i18n-exempt: a path component
             roots.push(library.join("Saved Application State").join("com.snipebrowser.snipemotion.savedState")); // i18n-exempt: a path component
-            roots.push(library.join("Saved Application State").join("com.snipebrowser.snipemotion.savedState")); // i18n-exempt: a path component
+            roots.push(library.join("Saved Application State").join("ai.storyteller.anicraft.savedState")); // i18n-exempt: a path component
             roots.push(home.join("Applications").join("SnipeMotion.app")); // i18n-exempt: a path component
-            roots.push(home.join("Applications").join("SnipeMotion.app")); // i18n-exempt: a path component
+            roots.push(home.join("Applications").join("AniCraft.app")); // i18n-exempt: a path component
         }
         roots
     }

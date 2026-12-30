@@ -1322,8 +1322,26 @@ fn colour_effect_rows(app: &mut App, ui: &mut egui::Ui, fx: &ColorEffect, m: cra
     }
 }
 
-/// The selection's properties: `e` is the first selected element, `all` the whole selection.
-fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc::Element, all: &[std::sync::Arc<snipemotion_engine::doc::Element>]) {
+fn selection_actions(app: &mut App, ui: &mut egui::Ui, all: &[std::sync::Arc<snipemotion_engine::doc::Element>]) {
+    ui.horizontal_wrapped(|ui| {
+        if all.iter().any(|el| matches!(&el.kind, ElementKind::Shape(sh) if sh.merge))
+            && ui.button(tr!("Create Object")).on_hover_text(tr!("Turn the selected raw shapes into a drawing object")).clicked()
+        {
+            app.invoke("modify.create_object");
+        }
+        if ui.button(tr!("Convert to Symbol")).clicked() {
+            app.invoke("modify.convert_to_symbol");
+        }
+        // Break Apart stays wherever the selection supports it, mixed selections included:
+        // instances, groups, text and drawing objects all break apart in place.
+        let breakable = all.iter().any(|el| !matches!(&el.kind, ElementKind::Shape(sh) if sh.merge));
+        if breakable && ui.button(tr!("Break Apart")).clicked() {
+            app.invoke("modify.break_apart");
+        }
+    });
+}
+
+fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc::Element, all: &[std::sync::Arc<snipemotion_engine::doc::Element>], header_actions: bool, m: &crate::mixed::Mixed) {
     let many = all.len() > 1;
     // Members of an armature (ADR 0084): their bones place them, so only the look is edited
     // here, in place on every pose.
@@ -1483,54 +1501,10 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc
             use snipemotion_engine::doc::LoopMode;
             let (kind, frames) = sym;
             ui.add_space(4.0);
-            // How the instance plays: the symbol's type, and a graphic's looping.
-            row_prose(ui, tr!("Type"), |ui| {
-                egui::ComboBox::from_id_salt("prop_symkind").width(crate::theme::fit(ui, 150.0)).selected_text(symbol_kind_label(kind)).show_ui(ui, |ui| {
-                    for (k, id, tip) in [
-                        (SymbolKind::MovieClip, "movie_clip", tr!("Plays its own timeline on a loop, from when it appears")),
-                        (SymbolKind::Button, "button", tr!("Shows its Up frame")),
-                        (SymbolKind::Graphic, "graphic", tr!("Keeps step with the timeline it is on (looping options below)")),
-                    ] {
-                        if ui.selectable_label(kind == k, symbol_kind_label(k)).on_hover_text(tip).clicked() && (kind != k || m.kind) {
-                            // Every selected instance's symbol (ADR 0053), or just this one's.
-                            app.run("symbol.set_kind", if many { json!({"kind": id}) } else { json!({"symbol": symbol.0, "kind": id}) });
-                        }
-                    }
-                })
-                .response
-                .set_name(tr!("Symbol type"));
-                mixed(ui, m.kind);
-            });
-            // Swap Symbol (ADR 0050): another symbol in this instance's place, keeping its
-            // transform, colour effect, filters and name.
-            let current = *symbol;
-            let mut choices: Vec<(snipemotion_engine::doc::SymbolId, String)> = app.s.doc.library.iter().map(|x| (x.id, app.s.doc.entry_path(snipemotion_engine::doc::LibraryEntry::Item(LibraryItem::Symbol(x.id))))).collect();
-            choices.sort_by_key(|(_, p)| p.to_lowercase());
-            let name = app.s.doc.symbol(current).map(|x| x.name.clone()).unwrap_or_default();
-            row_prose(ui, tr!("Symbol"), |ui| {
-                ui.label(text(Type::Body, name));
-                ui.menu_button(tr!("Swap…"), |ui| {
-                    egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                        for (id, path) in &choices {
-                            if ui.selectable_label(*id == current, path.as_str()).clicked() {
-                                ui.close();
-                                if *id != current || m.symbol {
-                                    app.run("element.swap_symbol", json!({"symbol": id.0}));
-                                }
-                            }
-                        }
-                    });
-                })
-                .response
-                .on_hover_text(tr!("Show another symbol here, keeping position, colour effect, filters and name"))
-                .set_name(tr!("Swap Symbol"));
-                mixed(ui, m.symbol);
-            });
-            // 9-slice scaling is the symbol's (ADR 0055): on here, it is on for every instance.
-            let sym_id = *symbol;
-            row_prose(ui, tr!("Scaling"), |ui| {
-                ui.vertical(|ui| scale_grid_props(app, ui, sym_id, "instance"));
-            });
+            if !header_actions {
+                symbol_type_row(app, ui, *symbol, kind, many, m.kind);
+                swap_row(app, ui, *symbol, m.symbol);
+            }
             // The class scripts know the symbol by (kept, not run; ADR 0013), in documents
             // that use scripts.
             let linkage = app.s.doc.symbol(*symbol).and_then(|s| s.linkage.clone());
@@ -1943,9 +1917,20 @@ fn text_field_rows(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc
     ui.add_space(4.0);
 }
 
-/// A movie clip or button instance's name (what actions address it by) and its events, as at
-/// the top of Animate's Properties.
-fn instance_rows(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc::Element, events: &[snipemotion_engine::doc::EventHandler]) {
+fn instance_header(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc::Element, many: bool, m: &crate::mixed::Mixed) {
+    let ElementKind::Symbol { symbol, .. } = e.kind else { return };
+    let Some(definition) = app.s.doc.symbol(symbol) else { return };
+    let kind = definition.kind;
+    let name = if many { "---".to_owned() } else { definition.name.clone() };
+    symbol_type_row(app, ui, symbol, kind, many, m.kind);
+    if !many && kind != SymbolKind::Graphic {
+        instance_name_row(app, ui, e);
+    }
+    ui.label(text(Type::Body, tr!("Instance of: {name}", name = name)));
+    ui.push_id("prop_swap", |ui| swap_row(app, ui, symbol, m.symbol));
+}
+
+fn instance_name_row(app: &mut App, ui: &mut egui::Ui, e: &snipemotion_engine::doc::Element) {
     let mut name = e.name.clone();
     row_prose(ui, tr!("Instance name"), |ui| {
         let r = ui.add(egui::TextEdit::singleline(&mut name).id_salt(("prop_instance_name", e.id.0)).desired_width(crate::theme::fit(ui, 150.0)).hint_text(tr!("instance name"))).named(tr!("Instance name"));

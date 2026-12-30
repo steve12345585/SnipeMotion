@@ -113,6 +113,9 @@ pub struct Cache {
     pub service: Option<RenderService>,
     /// Document state of the picture on screen (an edit makes it differ).
     pub shown_state: Option<snipemotion_engine::StateId>,
+    /// Move-drag ghost id of the picture on screen (clearing the ghost on release renders a fresh
+    /// picture even though `shown_state` didn't change).
+    shown_ghost: Option<u64>,
     /// Movie frame of the picture on screen (playing or scrubbing makes it differ).
     shown_frame: Option<u32>,
     playback: Option<Playback>,

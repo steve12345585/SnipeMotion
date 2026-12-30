@@ -114,7 +114,7 @@ pub fn shortcuts_md() -> String {
     let mut out = String::from("# Shortcut reference\n\n");
     out.push_str(
         "SnipeMotion's default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Alt** is **⌥** (Option). \
-         To change a shortcut, open **Help › Keyboard Shortcuts** (**Ctrl+Alt+Shift+K**): see \
+         To change a shortcut, open **Edit › Keyboard Shortcuts** (**Ctrl+Alt+Shift+K**): see \
          [Preferences, shortcuts, accessibility and languages](../preferences-shortcuts-accessibility.md). \
          The keys in the fixed rows can't be reassigned. Every command, with or without a key, is in the \
          [command reference](commands.md).\n\n\

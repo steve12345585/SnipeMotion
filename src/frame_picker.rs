@@ -17,8 +17,9 @@
 
 use crate::a11y::{self, Named};
 use crate::app::App;
-use crate::theme::{T, TARGET, Type, color, font, text};
-use snipemotion_engine::doc::{ElementKind, LoopMode, SymbolId, SymbolKind};
+use crate::prefs::ThumbnailBackground;
+use crate::theme::{T, TARGET, THUMB_CHECKER, THUMB_DARK, THUMB_LIGHT, Type, color, font, text, to_color32};
+use snipemotion_engine::doc::{Document, ElementKind, LoopMode, Rgba, SymbolId, SymbolKind};
 use snipemotion_engine::{StateId, geom};
 use egui::{Key, Rect, Role, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::{Value, json};

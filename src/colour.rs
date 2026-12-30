@@ -16,7 +16,7 @@
 use crate::a11y::Named;
 use crate::theme::{T, Type, text, to_color32, with_type};
 use snipemotion_engine::doc::Rgba;
-use egui::{Color32, Id, Pos2, Rect, Response, Sense, Stroke, StrokeKind, pos2, vec2};
+use egui::{Color32, Id, Key, Pos2, Rect, Response, Sense, Stroke, StrokeKind, pos2, vec2};
 
 /// One palette cell, in points.
 const CELL: f32 = 14.0;

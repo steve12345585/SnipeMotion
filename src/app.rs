@@ -538,6 +538,8 @@ pub struct App {
     pub pencil: Vec<snipemotion_engine::geom::Vec2>,
     /// Lasso loop points in progress (stage space).
     pub lasso: Vec<snipemotion_engine::geom::Vec2>,
+    /// Where the pending polygon started; a selection or fill never crosses edit targets.
+    pub(crate) lasso_target: Option<crate::lasso::PolygonTarget>,
     /// A Selection-tool point drag's points (`raw.move_point`'s `points`), and the raw shapes a
     /// bend or point drag changed (merged again when it ends; ADR 0041).
     pub raw_points: serde_json::Value,
@@ -1300,7 +1302,7 @@ impl App {
         let name: String = std::path::Path::new(&p.name).file_name().map_or_else(|| "file".into(), |n| n.to_string_lossy().chars().take(128).collect());
         let path = std::path::PathBuf::from(&name);
         match p.data.and_then(|data| snipemotion_engine::vfs::put(&path, data).map_err(|e| e.to_string())) {
-            Ok(()) => self.request(p.cmd, json!({"path": name})),
+            Ok(()) => self.request(p.cmd, picker_params(p.cmd, "path", &name)),
             Err(e) => self.status_err(tr!("Could not open {name}: {e}", name = name, e = e)),
         }
     }

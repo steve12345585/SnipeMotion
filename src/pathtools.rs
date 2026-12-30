@@ -617,7 +617,7 @@ pub fn subselect_alt_anchor(app: &App, at: Pos2, xf: Xf) -> bool {
         return pt.2 == ANCHOR;
     }
     let sp = xf.to_stage(at);
-    matches!(app.s.raw_grab(sp, 3.0 * xf.unit(), GRAB_POINT * xf.unit()), Some((_, snipemotion_engine::cmds_raw::Grab::Point { .. })))
+    matches!(app.s.raw_grab(sp, crate::stage::pick_slop(xf.zoom), GRAB_POINT * xf.unit()), Some((_, snipemotion_engine::cmds_raw::Grab::Point { .. })))
 }
 
 /// Press with the Subselection tool: grab a point (Alt on an anchor pulls out curve handles),
@@ -975,7 +975,7 @@ fn raw_drag_start(app: &mut App, press: Pos2, shift: bool, alt: bool, xf: Xf) ->
         }
         Some(RawHit::Anchor(q)) => Some(q),
         // An unselected raw shape's corner or end: show its shapes, then take the point.
-        None => match app.s.raw_grab(sp, 3.0 * xf.unit(), GRAB_POINT * xf.unit()) {
+        None => match app.s.raw_grab(sp, crate::stage::pick_slop(xf.zoom), GRAB_POINT * xf.unit()) {
             Some((_, snipemotion_engine::cmds_raw::Grab::Point { at })) if raw_show_at(app, at, false, xf) => Some(at),
             _ => None,
         },
