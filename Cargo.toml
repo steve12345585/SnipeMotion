@@ -15,9 +15,9 @@ repository = "https://github.com/steve12345585/SnipeMotion"
 rust-version = "1.95"
 
 [workspace.dependencies]
-craft-video = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false, features = ["screen-video"] }
-craft-palette = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-lottie = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-video = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false, features = ["screen-video"] }
+craft-palette = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-lottie = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 snipemotion-geom = { path = "crates/geom" }
 snipemotion-doc = { path = "crates/doc" }
 snipemotion-render = { path = "crates/render" }
@@ -33,33 +33,33 @@ snipemotion-plugins = { path = "crates/plugins" }
 snipemotion-audio = { path = "crates/audio" }
 snipemotion-gpu = { path = "crates/gpu" }
 snipemotion-guide = { path = "crates/guide" }
-craft-anicraft-format = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-svg = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false }
-craft-mime = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-html = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false }
-craft-audio = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false, features = ["decode", "pcm-encode"] }
-craft-gif = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-image-codecs = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-webp = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-xfl = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-anicraft-format = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-svg = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false }
+craft-mime = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-html = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false }
+craft-audio = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false, features = ["decode", "pcm-encode"] }
+craft-gif = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-image-codecs = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-webp = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-xfl = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # Delimited text (CSV, TSV) for data tables (ADR 0118): encoding and delimiter detection and a
 # bounded record parser. The same reviewed commit as craft-mime and craft-gif.
-craft-csv = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-xml = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-csv = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-xml = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # The compound binary container ([MS-CFB]) of legacy Flash 8–CS4 .fla files (ADR 0120). The same
 # reviewed commit as craft-xfl and craft-xml.
-craft-cfb = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-cfb = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # Adobe Photoshop PSD/PSB reader for Import to Stage.
-craft-psd = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-psd = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # The Unicode bidi algorithm (UAX #9) for text that mixes directions (ADR 0130): only the `bidi`
 # module, which brings unicode-bidi and unicode-bidi-mirroring (both MIT OR Apache-2.0).
-craft-text = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false, features = ["bidi"] }
+craft-text = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false, features = ["bidi"] }
 # Agents in the open window (docs/mcp.md): the Snipe Hub's switch, the connection file and
 # the CLI's live client (craft-control), the window's link host and the control client
 # (craft-automation), and the window handle the link host takes (craft-ui).
-craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["agents"] }
-craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["agents"] }
-craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["agents"] }
+craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["agents"] }
+craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 # The GPU stage (ADR 0019) uses the wgpu that eframe's egui-wgpu brings, with the same
 # (default) features, so the tree keeps one wgpu build.
 wgpu = "30"
@@ -153,8 +153,8 @@ snipemotion-cli = { path = "crates/cli" }
 craft-automation = { workspace = true, features = ["ui"] }
 craft-control.workspace = true
 craft-ui.workspace = true
-craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
-craft-update = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-update = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 
 eframe = { workspace = true, features = ["links"] }
 rfd.workspace = true
