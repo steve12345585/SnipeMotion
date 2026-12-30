@@ -3,7 +3,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use snipemotion_doc::{Element, ElementId, Keyframe, Layer, LayerId, MAX_SCENES, Scene, Timeline};
+use snipemotion_doc::{Layer, LayerId, MAX_SCENES, Scene};
 use serde_json::{Value, json};
 use std::sync::Arc;
 

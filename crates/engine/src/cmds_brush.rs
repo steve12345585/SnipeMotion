@@ -8,7 +8,7 @@ use crate::cmds_draw::{MAX_EXTENT, add_shape, object_param};
 use crate::merge::{self, Order};
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use snipemotion_doc::{ColorEffect, Element, ElementId, ElementKind, MAX_WIDTH_POINTS, Paint, Rgba, Shape, Stroke, WidthPoint, WidthProfile};
+use snipemotion_doc::{ColorEffect, Document, Element, ElementId, ElementKind, LayerId, MAX_WIDTH_POINTS, Paint, Rgba, Shape, Stroke, WidthPoint, WidthProfile};
 use snipemotion_geom::planar;
 use snipemotion_geom::brush::{MAX_SAMPLES, Sample, Shaping, Tilt, Tip, TipShape, centre_stroke, outline_shaped};
 use snipemotion_geom::{Affine, FillRule, Path, PathCmd, Vec2};

@@ -3,7 +3,7 @@
 
 use super::*;
 use snipemotion_doc::Property;
-use snipemotion_geom::Vec2;
+use snipemotion_geom::{Affine, Vec2};
 use serde_json::json;
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {

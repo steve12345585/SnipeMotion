@@ -461,8 +461,9 @@ impl std::fmt::Display for TextError {
 
 impl std::error::Error for TextError {}
 
-/// The fonts SnipeMotion can use: the system's, those in `CRAFT_FONTS_DIR`, and faces the app
-/// registered (its embedded interface font).
+/// The fonts SnipeMotion can use: the system's, those in `CRAFT_FONTS_DIR`, those in the suite's
+/// shared font store (the folder Craft Font Manager installs to, found by `craft-font-catalog`'s
+/// rules; not read on the web), and faces the app registered (its embedded interface font).
 pub struct Fonts {
     db: fontdb::Database,
     families: Vec<String>,

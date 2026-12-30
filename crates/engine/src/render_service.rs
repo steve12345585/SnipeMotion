@@ -31,7 +31,7 @@
 
 use crate::editing::Front;
 use crate::history::StateId;
-use crate::onion::OnionSkin;
+use crate::onion::{MoveGhost, OnionSkin};
 use snipemotion_doc::{ColorTransform, DisplayList, Document, ElementId, evaluate_scene, evaluate_scene_camera};
 use snipemotion_render::{RenderStats, View, render};
 use rayon::prelude::*;
@@ -307,8 +307,8 @@ fn display_list_inside_with_ghost(doc: &Document, frame: u32, front: &Front, ski
     // Back to front: the picture's layers from the bottom up, each its own timeline.
     for l in doc.timeline(scene).layers.iter().rev() {
         if l.id == front.layer {
-            dl.append(crate::onion::compose_timeline(tl, front.frame, Some(skin), |f| snipemotion_doc::evaluate_timeline_at(doc, tl, f, front.at)));
-        } else if let Some(p) = parent.filter(|p| p.layer == l.id) {
+            dl.append(crate::onion::compose_timeline_with_ghost(tl, front.frame, skin, ghost, |f| snipemotion_doc::evaluate_timeline_at(doc, tl, f, front.at)));
+        } else if let (Some(p), Some(skin)) = (parent.filter(|p| p.layer == l.id), skin) {
             dl.append(parent_onion(doc, p, front, skin));
         } else {
             dl.append(snipemotion_doc::evaluate_timeline(doc, &snipemotion_doc::Timeline { layers: vec![l.clone()] }, local));

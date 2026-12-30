@@ -523,8 +523,12 @@ impl<'a> Builder<'a> {
             Edge { fill_left: edge.fill_style0().unwrap_or(0), fill_right: edge.fill_style1().unwrap_or(0), stroke: edge.stroke_style().unwrap_or(0), segments: parsed.segs }
         }).collect();
         self.report.skip_many("outline parts SnipeMotion couldn't read (left out)", unread);
-        let drawn = |e: &&Edge| !e.segs.is_empty();
-        let stray_strokes: BTreeSet<u32> = edges.iter().filter(drawn).map(|e| e.stroke).filter(|i| *i > 0 && !strokes.iter().any(|(index, _)| index == i)).collect();
+        let drawn = |e: &&Edge| !e.segments.is_empty();
+        // Every index the shape declares counts as defined, usable or not: an edge naming a style
+        // whose only definition was unusable is not a style the shape doesn't have.
+        let defined_fills: HashSet<u32> = schema.fills().map(|style| style.index().unwrap_or(0)).filter(|i| *i > 0).collect();
+        let defined_strokes: HashSet<u32> = schema.strokes().map(|style| style.index().unwrap_or(0)).filter(|i| *i > 0).collect();
+        let stray_strokes: BTreeSet<u32> = edges.iter().filter(drawn).map(|e| e.stroke).filter(|i| *i > 0 && !defined_strokes.contains(i)).collect();
         self.report.skip_many("strokes in a style their shape doesn't have (left out)", stray_strokes.len());
         let stray_fills: BTreeSet<u32> = edges.iter().filter(drawn).flat_map(|e| [e.fill_left, e.fill_right]).filter(|i| *i > 0 && !defined_fills.contains(i)).collect();
         self.report.skip_many("fills in a style their shape doesn't have (left out)", stray_fills.len());

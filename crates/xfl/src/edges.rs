@@ -17,7 +17,7 @@
 //! from the public description of the format; no Animate code involved.
 
 use snipemotion_geom::{Path, Vec2};
-use std::collections::HashMap;
+use craft_xfl::edges::{Point, Segment};
 
 /// Segments of one `edges` attribute, and how many of its runs were not read whole.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -27,10 +27,9 @@ pub struct Parsed {
     pub unread: usize,
 }
 
-/// Decodes an `edges` attribute through craft-libs, run by run, and maps its neutral geometry to
-/// SnipeMotion. The shared reader stops at the first command it doesn't know; a run starts at a
-/// move and depends on nothing before it, so each is handed over on its own and only a damaged
-/// run loses its end.
+/// Decodes an `edges` attribute through craft-xfl, run by run. The shared reader stops at the
+/// first command it doesn't know; a run starts at a move and depends on nothing before it, so each
+/// is handed over on its own and only a damaged run loses its end.
 pub fn parse_runs(s: &str) -> Parsed {
     let mut out = Parsed::default();
     let mut rest = s;
@@ -153,13 +152,14 @@ mod tests {
         // other way with the fill on the left. Both describe the same square.
         let e = |l, r, d: &str| Edge { fill_left: l, fill_right: r, stroke: 1, segments: parse(d) };
         let edges = vec![e(0, 1, "!0 0|200 0|200 200"), e(1, 0, "!0 0|0 200|200 200")];
-        let p = fill_path(&edges, 1);
+        let (p, gaps) = fill_region(&edges, 1);
+        assert_eq!(gaps, 0);
         let lines = p.flatten(&snipemotion_geom::Affine::IDENTITY, 0.1);
         assert_eq!(lines.len(), 1, "one closed loop");
         assert!(lines[0].closed);
         assert!(p.contains(Vec2::new(5.0, 5.0), &snipemotion_geom::Affine::IDENTITY, snipemotion_geom::FillRule::EvenOdd));
         assert!(!p.contains(Vec2::new(15.0, 5.0), &snipemotion_geom::Affine::IDENTITY, snipemotion_geom::FillRule::EvenOdd));
-        let st = stroke_path(&edges, 1);
+        let st = stroke_region(&edges, 1);
         assert_eq!(st.anchors().len(), 6, "two runs of two segments each, plus their starts");
         assert!(fill_region(&edges, 7).0.is_empty());
     }
