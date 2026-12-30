@@ -381,11 +381,11 @@ fn build<T: snipe_cpal::SizedSample + snipe_cpal::FromSample<f32>>(device: &snip
     let mut buf: Vec<f32> = Vec::new();
     device.build_output_stream::<T, _, _>(
         config,
-        move |data: &mut [T], info: &snipe_cpal::OutputCallbackInfo| {
+        move |data: &mut [T], info: &snipe_cpal::CallbackInfo| {
             buf.resize(data.len(), 0.0);
             // How long until what is written now is heard: the device's latency.
             let ts = info.timestamp();
-            let latency = ts.playback.duration_since(ts.callback).as_secs_f64();
+            let latency = ts.device.duration_since(ts.callback).as_secs_f64();
             match shared.lock() {
                 Ok(mut s) => {
                     s.player.set_latency((latency * rate) as u64);
