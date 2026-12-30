@@ -64,8 +64,11 @@ pub(crate) enum Command {
     Commands,
     /// Run a script on a document: a JSON array of {cmd, params}, or a saved command
     ///
-    /// The steps are one undo step, and nothing changes if one fails. With FILE, the document is
-    /// FILE; with --sample, the first argument is the script.
+    /// Steps run in order and stop at the first failure. A saved command is one undo step and
+    /// leaves the document unchanged if a step fails; a bare array is not rolled back, so earlier
+    /// steps stay done, including any files they exported, though --save writes the document only
+    /// after every step succeeds. With FILE, the document is FILE; with --sample, the first
+    /// argument is the script.
     #[command(after_help = DOCUMENT_NOTE, override_usage = "snipemotion-cli run [OPTIONS] <FILE> <SCRIPT>\n       snipemotion-cli run [OPTIONS] --sample <SCRIPT>")]
     Run(RunArgs),
     /// Run one command on a document and print its result
@@ -90,7 +93,7 @@ pub(crate) enum Command {
     /// Serve the Model Context Protocol on stdin and stdout, for AI assistants (docs/mcp.md)
     ///
     /// While you let AI agents use SnipeMotion (Preferences › Agents › Let AI agents use this window;
-    /// with the suite's AI-MCP flag, the Snipe Hub's Settings › AI agents), the tools act on
+    /// with the suite's AI-MCP flag, the Snipe Launcher's Settings › AI agents), the tools act on
     /// the SnipeMotion window you have open and keep to its agent folders; while SnipeMotion is closed,
     /// --when-closed (or its agent settings) decides. Otherwise, and with --headless, a
     /// document, --sample or --plugins, they act on a document of their own: both roots are then
@@ -578,13 +581,13 @@ pub(crate) fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
             if roots != (true, true) && (roots != (false, false) || !mcp.live()) {
                 return Err(usage_error(
                     "mcp",
-                    "mcp needs both --automation-read-root and --automation-write-root (they are required unless agents are on and mcp serves the open window: in SnipeMotion, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the Snipe Hub's Settings › AI agents)",
+                    "mcp needs both --automation-read-root and --automation-write-root (they are required unless agents are on and mcp serves the open window: in SnipeMotion, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the Snipe Launcher's Settings › AI agents)",
                 ));
             }
             if mcp.when_closed.is_some() && !mcp.live() {
                 return Err(usage_error(
                     "mcp",
-                    "--when-closed is for the open window: it takes no --headless, document, --sample or --plugins, and needs agents on (in SnipeMotion, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the Snipe Hub's Settings › AI agents)",
+                    "--when-closed is for the open window: it takes no --headless, document, --sample or --plugins, and needs agents on (in SnipeMotion, Preferences › Agents › Let AI agents use this window; with the suite's AI-MCP flag, the Snipe Launcher's Settings › AI agents)",
                 ));
             }
             if let Some(target) = &mcp.bridge {

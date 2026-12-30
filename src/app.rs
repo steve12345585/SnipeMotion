@@ -618,6 +618,9 @@ pub struct App {
     pub motion_drag: Option<snipemotion_engine::geom::Path>,
     /// Selected frames on the timeline, and the drag on the frame grid.
     pub frame_sel: Option<timeline::FrameSel>,
+    pub(crate) stagger: Option<crate::stagger_ui::Draft>,
+    pub(crate) restored_stagger: Option<snipemotion_engine::StateId>,
+    pub(crate) stagger_undo: std::collections::BTreeMap<snipemotion_engine::StateId, crate::stagger_ui::UndoSelection>,
     pub tl_drag: timeline::TlDrag,
     /// The layer being dragged by its name to another place in the stack (#407).
     pub tl_layer_drag: Option<timeline::LayerDrag>,
@@ -1019,6 +1022,9 @@ impl App {
             motion_anchors: Vec::new(),
             motion_drag: None,
             frame_sel: None,
+            stagger: None,
+            restored_stagger: None,
+            stagger_undo: Default::default(),
             tl_drag: timeline::TlDrag::None,
             tl_layer_drag: None,
             tl_parent_drag: None,
@@ -1193,7 +1199,22 @@ impl App {
         Some(v)
     }
 
+    /// Local and live commands must leave the Timeline selection at the same history state.
+    pub(crate) fn execute_with_frame_selection(&mut self, id: &str, params: &Value) -> snipemotion_engine::Result<Value> {
+        let navigating = matches!(id, "edit.undo" | "edit.redo");
+        let history = (navigating || self.restored_stagger.is_some()).then(|| crate::stagger_ui::HistoryNavigation::capture(self));
+        let state = self.s.state;
+        let value = self.s.execute(id, params)?;
+        if let Some(history) = history
+            && (navigating || self.s.state != state || matches!(id, "scene.select" | "scene.prev" | "scene.next" | "symbol.edit" | "symbol.exit"))
+        {
+            history.finish(self, id == "edit.undo");
+        }
+        Ok(value)
+    }
+
     pub fn run(&mut self, id: &str, params: Value) -> Option<Value> {
+        if self.stagger.is_some() { return None; }
         if self.s.array_preview_active() && let Some(redo) = crate::array_panel::history_action(id) {
             return crate::array_panel::history_command(self, redo);
         }
@@ -1203,7 +1224,7 @@ impl App {
         // Strokes still on their way in are painted first: commands run in the order they
         // were asked for (ADR 0129).
         crate::ink::flush(self);
-        let result = self.s.execute(id, &params);
+        let result = self.execute_with_frame_selection(id, &params);
         if platform::WEB && id.starts_with("file.") {
             // In a browser, what a save or an export wrote is in memory: hand it to the
             // browser as downloads (ADR 0036).
@@ -1241,6 +1262,25 @@ impl App {
                 None
             }
         }
+    }
+
+    /// An explicit frame selection replaces any rectangle restored by Stagger Undo.
+    pub(crate) fn set_frame_selection(&mut self, selection: Option<timeline::FrameSel>) {
+        self.frame_sel = selection;
+        self.restored_stagger = None;
+    }
+
+    pub(crate) fn travel_history(&mut self, target: usize) -> snipemotion_engine::Result<Value> {
+        if self.stagger.is_some() {
+            return Ok(json!({"steps": 0, "position": self.s.history_len()}));
+        }
+        let position = self.s.history_len();
+        let history = crate::stagger_ui::HistoryNavigation::capture(self);
+        let result = self.s.travel_to(target)?;
+        if result["steps"].as_u64().unwrap_or(0) != 0 {
+            history.finish(self, target <= position);
+        }
+        Ok(result)
     }
 
     /// Something the system asked of the app outside its windows (ADR 0062): documents open as
@@ -1863,6 +1903,16 @@ impl App {
                 } else {
                     crate::publish_panel::publish_now(self);
                 }
+            }
+            Some("publishvideo") => {
+                // Publish Settings with the video on as an MP4 and encoder settings set (#752):
+                // quality, a bitrate limit, keyframes and the H.264 profile chosen, colour detail automatic.
+                let dir = std::env::temp_dir().join("snipemotion-publish-shot");
+                let _ = std::fs::create_dir_all(&dir);
+                self.s.path = Some(dir.join("walk.snipemotion"));
+                self.run("publish.settings_set", json!({"format": "video", "enabled": true, "output": "{name}.mp4", "crf": 21, "max_bitrate": 8000, "keyframe_interval": 48, "h264_profile": "high"}));
+                self.publish.selected = snipemotion_engine::doc::publish::PublishFormat::Video;
+                crate::publish_panel::open(self);
             }
             Some("publishanim") => {
                 // Publish Settings with the animated PNG on (ADR 0063): played three times,
@@ -3145,6 +3195,20 @@ impl App {
                 self.run("paint.pick", json!({"x": 640, "y": 40}));
                 self.tool = Tool::Eyedropper;
             }
+            Some("staggerframes") => {
+                self.start = None;
+                self.dock.bottom.size = Some(342.0);
+                let ids: Vec<_> = self.s.timeline().layers.iter()
+                    .filter(|l| l.kind != snipemotion_engine::doc::LayerKind::Folder).take(4).map(|l| l.id).collect();
+                if let (Some(a), Some(b)) = (ids.first(), ids.last()) {
+                    self.run("timeline.goto", json!({"frame": 8}));
+                    self.frame_sel = Some(timeline::FrameSel { anchor: (*a, 5), head: (*b, 14) });
+                    crate::stagger_ui::open(self);
+                    if let Some(draft) = &mut self.stagger {
+                        draft.set_review_interval();
+                    }
+                }
+            }
             Some("frames") => {
                 // Frames 8–20 selected on the top three layers, with a keyframe drag in progress:
                 // 6 frames later and one layer down.
@@ -3839,7 +3903,7 @@ impl App {
 
     /// Any modal (prompt, confirmation, close guard) is open: global shortcuts pause.
     pub fn modal_open(&self) -> bool {
-        self.array_quit_pending || self.array_panel.timeline_modal_open() || self.document_modal_open()
+        self.stagger.is_some() || self.array_quit_pending || self.array_panel.timeline_modal_open() || self.document_modal_open()
     }
 
     pub(crate) fn document_modal_open(&self) -> bool {
@@ -3849,7 +3913,7 @@ impl App {
     /// The single entry point for user-initiated commands: asks first when the engine says the
     /// command needs confirmation (ADR 0004), otherwise runs it.
     pub fn request(&mut self, id: &str, mut params: Value) {
-        if crate::array_panel::blocked_command(self, id) {
+        if self.stagger.is_some() || crate::array_panel::blocked_command(self, id) {
             return;
         }
         // A saved command from a file goes into the user's commands folder (ADR 0097).
@@ -3894,7 +3958,7 @@ impl App {
 
     /// [`App::perform`] on the document being edited, whatever the command.
     pub(crate) fn perform_here(&mut self, id: &str, params: Value) -> Option<Value> {
-        if crate::array_panel::blocked_command(self, id) {
+        if self.stagger.is_some() || crate::array_panel::blocked_command(self, id) {
             return None;
         }
         if id == "file.publish" {
@@ -4206,7 +4270,11 @@ impl App {
     /// Invokes a command from a menu, shortcut, palette or context menu, asking for a path or
     /// name first when it needs one.
     pub fn invoke(&mut self, id: &'static str) {
-        if crate::array_panel::blocked_command(self, id) {
+        if id == crate::stagger_ui::COMMAND {
+            crate::stagger_ui::open(self);
+            return;
+        }
+        if self.stagger.is_some() || crate::array_panel::blocked_command(self, id) {
             return;
         }
         if id == "file.import" && !crate::menus::enabled(self, id) {
@@ -4439,7 +4507,7 @@ impl App {
             "file.export_webp" => Some((tr_noop!("Export animated WebP (lossless, transparent)"), "path", "animation.webp".to_string())),
             "file.export_svg" => Some((tr_noop!("Export frame as SVG"), "path", format!("frame_{:04}.svg", self.s.frame + 1))),
             "file.export_sprite_sheet" => Some((tr_noop!("Export sprite sheet (PNG + JSON frame map)"), "path", "sprites.png".to_string())),
-            "file.export_video" => Some((tr_noop!("Export video (.webm or .mp4, made with your ffmpeg)"), "path", "animation.webm".to_string())),
+            "file.export_video" => Some((tr_noop!("Export video (.mp4, or .webm made with your ffmpeg)"), "path", "animation.mp4".to_string())),
             "file.export_lottie" => Some((tr_noop!("Export Lottie animation (JSON, for web and apps)"), "path", "animation.json".to_string())),
             "file.export_html" => Some((tr_noop!("Export HTML canvas (one web page)"), "path", "movie.html".to_string())),
             "file.export_audio" => Some((tr_noop!("Export audio (the movie's soundtrack as a WAV)"), "path", "soundtrack.wav".to_string())),
@@ -4598,6 +4666,7 @@ impl App {
     }
 
     pub fn toggle_play(&mut self) {
+        if self.stagger.is_some() { return; }
         if crate::array_panel::blocked(self) {
             return;
         }
@@ -4617,7 +4686,7 @@ impl App {
     /// Starts the sound from the playhead, or stops it; the playhead follows the sound's clock
     /// while it plays.
     fn start_sound(&mut self) {
-        self.audio_clock = self.playing && self.shot.is_none() && self.sound.play(&self.s.doc, self.s.state, self.movie_frame());
+        self.audio_clock = self.playing && self.shot.is_none() && self.sound.play(&self.s.doc, self.s.state, self.s.scene, self.movie_frame());
         if !self.playing {
             self.sound.stop();
         }
@@ -4650,7 +4719,7 @@ impl App {
     fn scrub_sound(&mut self) {
         let here = (self.s.scene, self.s.frame);
         if !self.playing && self.shot.is_none() && self.prefs.audio_scrubbing && self.heard.is_some_and(|h| h != here) {
-            self.sound.scrub(&self.s.doc, self.s.state, self.movie_frame());
+            self.sound.scrub(&self.s.doc, self.s.state, self.s.scene, self.movie_frame());
         }
         self.heard = Some(here);
     }
@@ -4667,7 +4736,7 @@ impl App {
         if self.audio_clock {
             // Picture follows sound: the frame is wherever the sound has got to (edits made
             // while playing are heard at once).
-            self.sound.sync(&self.s.doc, self.s.state);
+            self.sound.sync(&self.s.doc, self.s.state, self.s.scene);
             if let Some(mf) = self.sound.frame(self.s.doc.stage.fps) {
                 let local = mf.saturating_sub(self.s.doc.scene_start(self.s.scene));
                 if local >= n {
@@ -4676,7 +4745,7 @@ impl App {
                     if self.looping {
                         self.s.set_frame(0);
                         let mf = self.movie_frame();
-                        self.sound.wrap(&self.s.doc, self.s.state, mf);
+                        self.sound.wrap(&self.s.doc, self.s.state, self.s.scene, mf);
                     } else {
                         self.s.set_frame(n.saturating_sub(1));
                         self.playing = false;
@@ -4800,9 +4869,43 @@ impl App {
         // Who has the keyboard (ADR 0022): nothing focused, or the stage or timeline, gets every
         // shortcut. A focused control (button, checkbox, menu) keeps Enter, Space and the arrows
         // for itself (press, move to the next control) but the other shortcuts still work. A
-        // text field keeps every key.
+        // text field keeps every key, except Find Next and Find Previous from the Find and
+        // Replace fields themselves: stepping through the results from there is the point of
+        // those keys (#1094), and they type nothing into the field. From any other field they
+        // stay blocked, so stepping never navigates away from an uncommitted edit (a stage
+        // text draft, say) and leaves it to commit against the new selection. (Not while the
+        // palette, an Array preview or the Test Movie window has the keyboard either: those
+        // keep their keys as below.)
         let keys = crate::a11y::keyboard(ctx);
         if keys == crate::a11y::Keyboard::Text || self.palette.is_some() {
+            if keys == crate::a11y::Keyboard::Text
+                && self.find.open
+                && self.find.in_field
+                && self.palette.is_none()
+                && !self.s.array_preview_active()
+                && !(self.test_movie.is_some() && crate::test_movie::has_keys(ctx))
+            {
+                let reserved = self.tool_flyout.reserved_shortcuts(ctx);
+                let find_step = ctx.input_mut(|i| {
+                    self.shortcuts
+                        .iter()
+                        // A binding that types (a plain letter, say) stays the field's.
+                        .filter(|(m, k, id)| {
+                            matches!(*id, "view.find_next" | "view.find_prev")
+                                && (m.ctrl
+                                    || m.command
+                                    || m.alt
+                                    || matches!(
+                                        k,
+                                        Key::F1 | Key::F2 | Key::F3 | Key::F4 | Key::F5 | Key::F6 | Key::F7 | Key::F8 | Key::F9 | Key::F10 | Key::F11 | Key::F12
+                                    ))
+                        })
+                        .find_map(|(m, k, id)| crate::tool_flyouts::consume_shortcut(i, *m, *k, &reserved).then_some(*id == "view.find_next"))
+                });
+                if let Some(forward) = find_step {
+                    crate::find_panel::step(self, forward);
+                }
+            }
             return;
         }
         // Array's controls keep the arrows and Delete. Only its local history can run here.
@@ -4908,9 +5011,10 @@ impl App {
                     let layers = &self.s.timeline().layers;
                     if let (Some(a), Some(b)) = (layers.first(), layers.last()) {
                         let last = self.s.frame_count().saturating_sub(1);
-                        self.frame_sel = Some(timeline::FrameSel { anchor: (a.id, 0), head: (b.id, last) });
+                        self.set_frame_selection(Some(timeline::FrameSel { anchor: (a.id, 0), head: (b.id, last) }));
                         self.timeline_focus = true;
                         self.run("timeline.goto", json!({"frame": 0}));
+                        timeline::select_frame_art(self);
                     }
                 }
                 "view.hide_panels" => self.toggle_hide_panels(),
@@ -5272,11 +5376,11 @@ impl eframe::App for App {
     /// pressed and released over two frames before they begin, as a person's would be, then a
     /// scroll to the end of what it opened.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        crate::array_panel::isolate_count_wheel_residue(ctx, raw, self.stage_cache.canvas);
         // Native focus loss does not send a click outside the menu.
         if raw.events.iter().any(|event| matches!(event, egui::Event::WindowFocused(false))) {
             egui::Popup::close_all(ctx);
         }
-
         // Let the adapter publish pen pressure separately from actual touch input.
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(tablet) = &mut self.tablet {
@@ -5369,6 +5473,16 @@ impl eframe::App for App {
         }
     }
 
+    /// Work that must not wait for the window to be shown: an assistant's calls and the
+    /// autosave clock. eframe calls this before every frame, and on its own while the window
+    /// is covered, minimized or otherwise not painting but a repaint was asked for (#1096):
+    /// an agent's edit used to wait out its 60 seconds unapplied behind another window, and
+    /// a recovery copy that fell due then was never written. The frame repeats both calls,
+    /// so an edit made by hand is still autosaved from the frame that made it.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.background_tick(ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         #[cfg(not(target_arch = "wasm32"))]
         if frame.wgpu_render_state().is_some() {
@@ -5403,6 +5517,35 @@ impl eframe::App for App {
 }
 
 impl App {
+    /// The work [`eframe::App::logic`] runs with or without a frame (#1096): waiting brush
+    /// strokes land, an assistant's calls run, and autosave keeps its clock.
+    pub(crate) fn background_tick(&mut self, ctx: &egui::Context) {
+        // While an update installs, editing pauses until the restart, an assistant's
+        // included: its calls stay queued, as they did when only frames polled them.
+        #[cfg(not(target_arch = "wasm32"))]
+        let paused = self.updates.installing();
+        #[cfg(target_arch = "wasm32")]
+        let paused = false;
+        if !paused {
+            let revision = self.s.revision;
+            // Strokes still on their way in land before an assistant's edit, as in a frame.
+            crate::ink::frame(self, ctx);
+            #[cfg(not(target_arch = "wasm32"))]
+            let ran = crate::remote::poll(self, ctx);
+            // Work that lands without a frame refreshes the graphics recovery
+            // snapshot a painted frame would have refreshed, so a device-loss handoff
+            // cannot put an older copy back over this work. A call that ran counts
+            // even when the revision stands still: saving under a new name moves
+            // the saved path and clears the unsaved state without an edit, and the
+            // snapshot must follow it to the new file.
+            #[cfg(not(target_arch = "wasm32"))]
+            if ran || self.s.revision != revision {
+                crate::gpu_watch::prepare_paint(self);
+            }
+        }
+        autosave::tick(self, ctx);
+    }
+
     /// Shows `p` on the stage while the pointer rests on its swatch (#436): set each frame by
     /// the picker it is in, dropped the first frame nobody sets it. Never an edit.
     pub(crate) fn preview_paint(&mut self, p: snipemotion_engine::paint_preview::PaintPreview) {
@@ -5458,7 +5601,7 @@ impl App {
         crate::remote::poll(self, &ctx);
         self.poll_font_scan(&ctx);
         self.follow_system_look(&ctx);
-        if let Some(p) = platform::picked_file() {
+        if self.stagger.is_none() && let Some(p) = platform::picked_file() {
             self.open_picked(p);
         }
         // Documents the system handed over while running (macOS: Finder, the Dock; ADR 0062).
@@ -5491,9 +5634,11 @@ impl App {
         self.tool_flyout.prepare(&ctx, cancel_tools);
         if !self.tool_flyout.dismissed_here(&ctx) {
             crate::array_panel::escape(self, &ctx);
+            crate::stagger_ui::escape(self, &ctx);
         }
         // The colour pickers show the document's swatches (ADR 0078).
         crate::swatches_panel::publish_to_pickers(&ctx, self);
+        crate::stagger_ui::upkeep(self);
         self.handle_shortcuts(&ctx);
         timeline::announce(self, &ctx);
         // Switching away from a path tool keeps its work: a Pen path in progress is finished.
@@ -5555,7 +5700,10 @@ impl App {
 
         let bar = |fill| egui::Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(8, 2));
         crate::drop::begin_frame(self);
-        let menu = egui::Panel::top("menu_bar").frame(bar(T.chrome)).show(ui, |ui| menus::bar(self, ui));
+        let menu = egui::Panel::top("menu_bar").frame(bar(T.chrome)).show(ui, |ui| {
+            if self.stagger.is_some() { ui.disable(); }
+            menus::bar(self, ui);
+        });
         // Floating windows stay below the menu bar (crate::windows).
         crate::windows::set_work_area(&ctx, menu.response.rect.max.y);
         let tab_actions = if self.start.is_some() {

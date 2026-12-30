@@ -112,6 +112,7 @@ mod shape_dialogs;
 mod sound;
 mod shape_hints;
 mod stage;
+mod stagger_ui;
 mod stage_a11y;
 mod swatches_panel;
 mod frame_picker;
@@ -254,6 +255,7 @@ fn run(attempt: startup::Attempt, files: &[PathBuf], options: WindowOptions, reo
         platform::name(),
         native,
         Box::new(move |cc| {
+            let look = &options.look;
             // A document the system hands over while SnipeMotion is idle wakes it (ADR 0062).
             platform::wake_on_requests(&cc.egui_ctx);
             startup::log_adapter(cc.wgpu_render_state.as_ref());
@@ -425,7 +427,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
 /// `--help` (the console's text, in English).
 #[cfg(not(target_arch = "wasm32"))]
 // i18n-exempt: the --help console text
-const HELP: &str = "snipemotion [file.snipemotion|file.fla|file.xfl] [--version] [--screenshot out.png [--shot-width <px>]] [--renderer gl|wgpu|vulkan|dx12|metal] [--theme dark|light|high-contrast|<file>.json] [--check-theme <file>.json] [--scale <percent>] [--lang <code>|auto|pseudo] [--control <port>] [--open palette|shortcuts|helpbone|lastscene|start|drop|droplibrary|select|selectzoom|about|files|confirm|transform|shapecommands|expandfill|softenfill|tracebitmap|docsettings|origins|pivot|layeropacity|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|rulers|editguides|editgrid|symboledit|groups|combine|nineslice|nineslicedit|brush|brushing|polystar|paintinside|drawingedit|shapeenvelope|distort|primitives|primitivetool|magicwand|polygonlasso|advancedsmooth|brushlibrary|brushcurve|paintbrush|eraser|erasing|erasemerge|tiltbrush|eyedropper|pen|frames|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|bones|springbones|shapebones|shapeweights|mixedbones|layerdepth|layerdepthview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testmovieinside|testscript|textfields|testtext|htmltext|embedfield|richtext|softmask|pathtext|pathedit|button|testhits|exporthtml|publish|publishreport|publishanim|sound|envelope|soundtrim|ease|easepreset|plugineases|pluginexport|pluginexportwindow|library|librarymenu|libraryfolders|colour|layerprops|frameview|layercolour|timelinepolish|layerselect|dock|dockicons|floattabs|docknarrow|workspaces|animator|designer|gradient|gradientbucket|swatches|swatchpanel|video|videoimport|datachart|datatable|framepicker|layereffects|layerpropsmany]\n\
+const HELP: &str = "snipemotion [file.snipemotion|file.fla|file.xfl] [--version] [--screenshot out.png [--shot-width <px>]] [--renderer gl|wgpu|vulkan|dx12|metal] [--theme dark|light|high-contrast|<file>.json] [--check-theme <file>.json] [--scale <percent>] [--lang <code>|auto|pseudo] [--control <port>] [--open palette|shortcuts|helpbone|lastscene|start|drop|droplibrary|select|selectzoom|about|files|confirm|transform|shapecommands|expandfill|softenfill|tracebitmap|docsettings|origins|pivot|layeropacity|points|merge|rawparts|rawedit|rawsub|rawpoints|rawsnap|rulers|editguides|editgrid|symboledit|groups|combine|nineslice|nineslicedit|brush|brushing|polystar|paintinside|drawingedit|shapeenvelope|distort|primitives|primitivetool|magicwand|polygonlasso|advancedsmooth|brushlibrary|brushcurve|paintbrush|eraser|erasing|erasemerge|tiltbrush|eyedropper|pen|frames|staggerframes|span|bucket|tlzoom|tlwide|motion|motionspan|motionpath|motionpoints|motionedit|motionpins|motionpinsspan|hints|hintsend|camera|cameraview|bones|springbones|shapebones|shapeweights|mixedbones|layerdepth|layerdepthview|filters|strokes|prefs|licenses|zoom|recovery|plugins|actions|script|scriptproblems|testmovie|testmovieinside|testscript|textfields|testtext|htmltext|embedfield|richtext|softmask|pathtext|pathedit|button|testhits|exporthtml|publish|publishreport|publishanim|publishvideo|sound|envelope|soundtrim|ease|easepreset|plugineases|pluginexport|pluginexportwindow|library|librarymenu|libraryfolders|colour|layerprops|frameview|layercolour|timelinepolish|layerselect|dock|dockicons|floattabs|docknarrow|workspaces|animator|designer|gradient|gradientbucket|swatches|swatchpanel|video|videoimport|datachart|datatable|framepicker|layereffects|layerpropsmany]\n\
      --renderer   the window's graphics (also SNIPEMOTION_RENDERER); default automatic, falling back to OpenGL\n\
      --theme      a built-in look, or a theme file of your own, for this run only\n\
      --check-theme  says whether a theme file would be used (exit 0) or why it is refused (exit 1)\n\
@@ -754,7 +756,7 @@ mod args_tests {
         }
         let a = parse(&["--open", "testmovie", "--renderer", "wgpu", "walk.snipemotion"]);
         assert_eq!((a.open.as_deref(), a.renderer.as_deref()), (Some("testmovie"), Some("wgpu")));
-        assert_eq!(a.file, Some(PathBuf::from("walk.snipemotion")));
+        assert_eq!(a.files, [PathBuf::from("walk.snipemotion")]);
     }
 
     /// Windows (`"%1"`) and Linux (`%f`) hand a double-clicked document over as the one plain
@@ -762,12 +764,12 @@ mod args_tests {
     #[test]
     fn a_double_clicked_document_arrives_on_the_command_line_and_opens() {
         for path in [r"C:\Users\Ana Lima\My Films\walk cycle.snipemotion", "/home/ana/Films/old scene.fla", "/home/ana/Films/Scene/DOMDocument.xfl", "relative.snipemotion"] {
-            assert_eq!(parse(&[path]).file, Some(PathBuf::from(path)), "{path}");
+            assert_eq!(parse(&[path]).files, [PathBuf::from(path)], "{path}");
         }
         // The process serial number older macOS added is not a file.
-        assert_eq!(parse(&["-psn_0_1234567"]).file, None);
+        assert!(parse(&["-psn_0_1234567"]).files.is_empty());
         let a = parse(&["walk.snipemotion", "--screenshot", "shots/x.png", "--open", "testmovie"]);
-        assert_eq!((a.file, a.shot, a.open.as_deref()), (Some(PathBuf::from("walk.snipemotion")), Some(PathBuf::from("shots/x.png")), Some("testmovie")));
+        assert_eq!((a.files, a.shot, a.open.as_deref()), (vec![PathBuf::from("walk.snipemotion")], Some(PathBuf::from("shots/x.png")), Some("testmovie")));
         assert!(parse_args(["--scale".to_string(), "lots".to_string()]).is_err());
         assert!(parse_args(["--screenshot".to_string()]).is_err());
         assert_eq!(parse(&["--screenshot", "a.png", "--shot-width", "1200"]).look.shot_width, Some(1200));
@@ -783,12 +785,14 @@ mod args_tests {
         // (the Launcher hands a Nightly start its documents over the same delimiter).
         assert_eq!((parse(&["--"]).files, parse(&["--"]).print), (Vec::new(), None));
         let flag_named_file = parse(&["--", "--version"]);
-        assert_eq!((flag_named_file.file, flag_named_file.print), (Some(PathBuf::from("--version")), None));
-        assert_eq!(parse(&["--", "a.snipemotion"]).file, Some(PathBuf::from("a.snipemotion")));
+        assert_eq!((flag_named_file.files, flag_named_file.print), (vec![PathBuf::from("--version")], None));
+        assert_eq!(parse(&["--", "a.snipemotion"]).files, [PathBuf::from("a.snipemotion")]);
         // Files on both sides of the delimiter open in the order the plain arguments always took:
         // the last one named is the one that is opened.
-        assert_eq!(parse(&["--", "a.snipemotion", "--other.snipemotion"]).file, Some(PathBuf::from("--other.snipemotion")));
-        assert_eq!(parse(&["--screenshot", "shot.png", "--"]).file, None);
+        let files = parse(&["--", "a.snipemotion", "--other.snipemotion"]).files;
+        assert_eq!(files_to_open(files.clone(), false), [PathBuf::from("--other.snipemotion")]);
+        assert_eq!(files_to_open(files, true), [PathBuf::from("a.snipemotion"), PathBuf::from("--other.snipemotion")]);
+        assert!(parse(&["--screenshot", "shot.png", "--"]).files.is_empty());
         // `--control <port>` (ADR 0104): a port from 1 to 65535, or an error before any window.
         assert_eq!(parse(&["--control", "9878"]).control, Some(9878));
         for bad in [&["--control"][..], &["--control", "0"], &["--control", "99999"], &["--control", "port"]] {

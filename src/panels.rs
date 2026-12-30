@@ -167,10 +167,26 @@ fn tool_swatches(app: &mut App, ui: &mut egui::Ui) {
     ui.ctx().data_mut(|d| d.insert_temp(Id::unique("test_toolbar_swatches"), (back, front)));
     let st = &app.s.style;
     let hot = |r: &egui::Response| if r.hovered() { T.selection } else { T.border };
-    ui.painter().rect_filled(back, T.rc(), if st.use_fill { to_color32(st.fill) } else { T.field });
+    let paint_slash = |rect: Rect| {
+        let side = rect.width().min(rect.height());
+        let inset = rect.shrink(side * 0.15);
+        ui.painter().line_segment([inset.right_top(), inset.left_bottom()], Stroke::new(side * 0.1, Color32::RED));
+    };
+    if st.use_fill {
+        ui.painter().rect_filled(back, T.rc(), to_color32(st.fill));
+    } else {
+        ui.painter().rect_filled(back, T.rc(), Color32::WHITE);
+        paint_slash(back);
+    }
     ui.painter().rect_stroke(back, T.rc(), Stroke::new(1.0, hot(&fill_resp)), StrokeKind::Inside);
+    let ring = front.shrink(1.0);
+    let ink = Stroke::new(5.0, if st.use_stroke { to_color32(st.stroke) } else { Color32::WHITE });
     ui.painter().rect_filled(front, T.rc(), T.panel);
-    ui.painter().rect_stroke(front.shrink(1.0), T.rc(), Stroke::new(5.0, if st.use_stroke { to_color32(st.stroke) } else { T.field }), StrokeKind::Inside);
+    ui.painter().rect_stroke(ring, T.rc(), ink, StrokeKind::Inside);
+    if !st.use_stroke {
+        paint_slash(front);
+        ui.painter().rect_filled(ring.shrink(ink.width), (T.rc() - ink.width).max(0.0), T.panel);
+    }
     ui.painter().rect_stroke(front, T.rc(), Stroke::new(1.0, hot(&stroke_resp)), StrokeKind::Inside);
     for (fill, resp) in [(true, fill_resp), (false, stroke_resp)] {
         let name = if fill { tr!("Fill colour") } else { tr!("Stroke colour") };
@@ -429,8 +445,10 @@ pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
                 field.scroll_to_me(None);
             }
             if !was_editing && field.gained_focus() && !field.changed() {
-                // Type digits over digits, not over the percent sign.
+                // Type digits over digits, not over the percent sign, with the old number
+                // selected so typing replaces it instead of adding to it (#1094).
                 draft.text = format!("{:.0}", z * 100.0);
+                crate::theme::focus_selected(ui, &field, &draft.text);
             }
             draft.edited |= field.changed();
             let enter = (field.has_focus() || (was_editing && field.lost_focus())) && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -520,7 +538,7 @@ pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
                     ui.add_space(12.0);
                 }
             }
-            if let Some(a) = crate::autosave::status(app, now) {
+            if let Some(a) = crate::autosave::status(app) {
                 ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If SnipeMotion closes unexpectedly, the next start offers it back."));
                 ui.add_space(12.0);
             }
@@ -846,7 +864,7 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
         crate::macros_ui::open_save(app);
     }
     if let Some(t) = target
-        && let Err(e) = app.s.travel_to(t)
+        && let Err(e) = app.travel_history(t)
     {
         // The engine's English, translated when a catalog has that exact message.
         app.status_err(crate::i18n::t_dyn(&e.to_string()).into_owned());

@@ -15,7 +15,10 @@ repository = "https://github.com/steve12345585/SnipeMotion"
 rust-version = "1.95"
 
 [workspace.dependencies]
+# The MP4 writer behind the built-in video export (ADR 0149).
+craft-media = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false, features = ["isobmff"] }
 craft-video = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false, features = ["screen-video"] }
+craft-ease = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false }
 craft-palette = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 craft-lottie = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 snipemotion-geom = { path = "crates/geom" }
@@ -54,12 +57,16 @@ craft-psd = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f
 # The Unicode bidi algorithm (UAX #9) for text that mixes directions (ADR 0130): only the `bidi`
 # module, which brings unicode-bidi and unicode-bidi-mirroring (both MIT OR Apache-2.0).
 craft-text = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false, features = ["bidi"] }
+# The suite's shared font store folder and its path rules: only the environment and store-path
+# logic, so the `system` feature (fontique) stays off.
+craft-font-catalog = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", default-features = false }
 # Agents in the open window (docs/mcp.md): the Snipe Hub's switch, the connection file and
 # the CLI's live client (craft-control), the window's link host and the control client
 # (craft-automation), and the window handle the link host takes (craft-ui).
 craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["agents"] }
 craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["agents"] }
 craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
+craft-tablet = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4", features = ["egui", "wayland"] }
 # The GPU stage (ADR 0019) uses the wgpu that eframe's egui-wgpu brings, with the same
 # (default) features, so the tree keeps one wgpu build.
 wgpu = "30"
@@ -153,6 +160,7 @@ snipemotion-cli = { path = "crates/cli" }
 craft-automation = { workspace = true, features = ["ui"] }
 craft-control.workspace = true
 craft-ui.workspace = true
+craft-tablet.workspace = true
 craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 craft-update = { git = "https://github.com/steve12345585/snipe-libs", rev = "741a3f9e9e2cd585502ed4b3e78dafea5980ebc4" }
 

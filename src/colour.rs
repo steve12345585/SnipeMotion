@@ -170,6 +170,19 @@ pub(crate) fn pick_from_stage(ctx: &egui::Context, to: Id, c: [u8; 3]) {
     ctx.request_repaint();
 }
 
+/// Closes picker `popup` and gives the stage back to the tools at once: `close_all` alone
+/// leaves `Dropper.open` set, and `picking` counts it fresh for a frame more, so a Pen press
+/// straight after closing would be swallowed. Another picker's claim is left alone.
+fn close_picker(ctx: &egui::Context, popup: Id) {
+    ctx.data_mut(|d| {
+        let dropper = d.get_temp_mut_or_default::<Dropper>(dropper_id());
+        if dropper.open.is_some_and(|(open, _)| open == popup) {
+            dropper.open = None;
+        }
+    });
+    egui::Popup::close_all(ctx);
+}
+
 /// The colour the stage handed picker `popup`, once (one never collected is dropped).
 fn take_picked(ctx: &egui::Context, popup: Id) -> Option<[u8; 3]> {
     let (to, c, frame) = dropper(ctx).picked?;
@@ -293,7 +306,7 @@ pub(crate) fn picker(ui: &mut egui::Ui, popup: Id, c: &mut [u8; 4], alpha: bool,
         *c = [p[0], p[1], p[2], c[3]];
         remember(ui.ctx(), popup, p);
         changed = true;
-        egui::Popup::close_all(ui.ctx());
+        close_picker(ui.ctx(), popup);
     }
     // Along the top, where Animate has them: the colour and its hex, which show the swatch
     // under the pointer while there is one (#434, #435); at the right end, No Colour and the one
@@ -319,7 +332,7 @@ pub(crate) fn picker(ui: &mut egui::Ui, popup: Id, c: &mut [u8; 4], alpha: bool,
                 *c = [p[0], p[1], p[2], c[3]];
                 changed = true;
                 if close_on_pick {
-                    egui::Popup::close_all(ui.ctx());
+                    close_picker(ui.ctx(), popup);
                 }
             }
         }
@@ -359,6 +372,9 @@ pub(crate) fn picker(ui: &mut egui::Ui, popup: Id, c: &mut [u8; 4], alpha: bool,
         {
             *none = !*none;
             changed = true;
+            if close_on_pick {
+                close_picker(ui.ctx(), popup);
+            }
         }
     });
     }
@@ -1206,6 +1222,7 @@ mod tests {
         let green = Pos2::new(grid.x0 as f32, grid.y0 as f32) + vec2(CELL + CELL * 0.5 + CELL * 5.5, CELL * 0.5);
         assert!(click(&ctx, &mut c, green), "the colour changed");
         assert_eq!(c, [0, 255, 0]);
+        assert_eq!(picking(&ctx), None, "the picker closed: the stage is the tools' again at once");
         let (_, t) = frame(&ctx, &mut c, Vec::new());
         assert!(bounds(&t, "Colour swatches").is_none(), "the picker closed");
     }
@@ -1273,4 +1290,147 @@ mod tests {
         assert!(!frame(&ctx, a, &mut c));
         assert_eq!(c, [200, 100, 50, 128], "the stale colour is gone");
     }
+
+    /// One frame of a bare picker in a window 600 points square, with `events`; the accessibility
+    /// tree it drew.
+    fn picker_frame(ctx: &egui::Context, events: Vec<egui::Event>, draw: &mut dyn FnMut(&mut egui::Ui)) -> egui::accesskit::TreeUpdate {
+        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(600.0, 600.0))), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| draw(ui));
+        out.textures_delta.clear();
+        out.platform_output.accesskit_update.expect("the accessibility tree")
+    }
+
+    /// The middle of the node labelled `label` in `tree`.
+    fn centre_of(tree: &egui::accesskit::TreeUpdate, label: &str) -> egui::Pos2 {
+        let b = tree
+            .nodes
+            .iter()
+            .map(|(_, n)| n)
+            .find(|n| n.label() == Some(label))
+            .and_then(|n| n.bounds())
+            .unwrap_or_else(|| panic!("{label} is on screen"));
+        egui::Pos2::new(((b.x0 + b.x1) * 0.5) as f32, ((b.y0 + b.y1) * 0.5) as f32)
+    }
+
+    /// A primary click at `at`: the pointer comes over it, presses, and lets go (the frame that
+    /// lets go is the click).
+    fn click_in_picker(ctx: &egui::Context, at: egui::Pos2, draw: &mut dyn FnMut(&mut egui::Ui)) {
+        use egui::{Event, PointerButton};
+        let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        picker_frame(ctx, vec![Event::PointerMoved(at)], draw);
+        picker_frame(ctx, vec![button(true)], draw);
+        picker_frame(ctx, vec![button(false)], draw);
+    }
+
+    /// The first block's top right swatch (pure green) of the picker's grid.
+    fn green_in_picker(ctx: &egui::Context, draw: &mut dyn FnMut(&mut egui::Ui)) -> egui::Pos2 {
+        let grid = picker_frame(ctx, Vec::new(), draw)
+            .nodes
+            .iter()
+            .map(|(_, n)| n)
+            .find(|n| n.label() == Some("Colour swatches"))
+            .and_then(|n| n.bounds())
+            .expect("the swatch grid");
+        egui::Pos2::new(grid.x0 as f32, grid.y0 as f32) + vec2(CELL + CELL * 0.5 + CELL * 5.5, CELL * 0.5)
+    }
+
+    #[test]
+    fn a_colour_taken_from_the_stage_gives_the_stage_back_at_once() {
+        use std::cell::Cell;
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let a = Id::unique("stage_pick_popup");
+        let c = Cell::new([10, 20, 30, 255]);
+        pick_from_stage(&ctx, a, [200, 100, 50]);
+        let mut draw = |ui: &mut egui::Ui| {
+            let mut colour = c.get();
+            picker(ui, a, &mut colour, true, None, true);
+            c.set(colour);
+        };
+        picker_frame(&ctx, Vec::new(), &mut draw);
+        assert_eq!(c.get(), [200, 100, 50, 255], "the stage's colour is taken");
+        assert_eq!(picking(&ctx), None, "the picker closed on the frame it took the colour");
+    }
+
+    #[test]
+    fn no_colour_gives_the_stage_back_at_once() {
+        use std::cell::Cell;
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let a = Id::unique("no_colour_popup");
+        let c = Cell::new([10, 20, 30, 255]);
+        let none = Cell::new(false);
+        let mut draw = |ui: &mut egui::Ui| {
+            let (mut colour, mut no_colour) = (c.get(), none.get());
+            picker(ui, a, &mut colour, true, Some(&mut no_colour), true);
+            c.set(colour);
+            none.set(no_colour);
+        };
+        let at = centre_of(&picker_frame(&ctx, Vec::new(), &mut draw), "No colour");
+        assert_eq!(picking(&ctx), Some(a), "the picker is open");
+        click_in_picker(&ctx, at, &mut draw);
+        assert!(none.get(), "No colour is chosen");
+        assert_eq!(picking(&ctx), None, "the picker closed on the frame No colour was chosen");
+    }
+
+    #[test]
+    fn a_swatch_gives_the_stage_back_at_once_in_a_bare_picker() {
+        use std::cell::Cell;
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let a = Id::unique("swatch_popup");
+        let c = Cell::new([10, 20, 30, 255]);
+        let mut draw = |ui: &mut egui::Ui| {
+            let mut colour = c.get();
+            picker(ui, a, &mut colour, true, None, true);
+            c.set(colour);
+        };
+        let at = green_in_picker(&ctx, &mut draw);
+        click_in_picker(&ctx, at, &mut draw);
+        assert_eq!(c.get(), [0, 255, 0, 255], "the swatch is chosen");
+        assert_eq!(picking(&ctx), None, "the picker closed on the frame the swatch was chosen");
+    }
+
+    #[test]
+    fn an_embedded_picker_stays_open_and_keeps_the_stage_when_no_colour_or_a_swatch_is_chosen() {
+        use std::cell::Cell;
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let a = Id::unique("stop_picker");
+        let c = Cell::new([10, 20, 30, 255]);
+        let none = Cell::new(false);
+        let mut draw = |ui: &mut egui::Ui| {
+            let (mut colour, mut no_colour) = (c.get(), none.get());
+            picker(ui, a, &mut colour, true, Some(&mut no_colour), false);
+            c.set(colour);
+            none.set(no_colour);
+        };
+        let at = centre_of(&picker_frame(&ctx, Vec::new(), &mut draw), "No colour");
+        click_in_picker(&ctx, at, &mut draw);
+        assert!(none.get(), "No colour is chosen");
+        assert_eq!(picking(&ctx), Some(a), "the embedded picker is still open and still takes the stage's colour");
+        let at = green_in_picker(&ctx, &mut draw);
+        click_in_picker(&ctx, at, &mut draw);
+        assert_eq!(c.get(), [0, 255, 0, 255], "the swatch is chosen");
+        assert_eq!(picking(&ctx), Some(a), "still open after a swatch");
+    }
+
+    #[test]
+    fn closing_a_picker_leaves_another_pickers_claim_on_the_stage() {
+        use std::cell::Cell;
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let (a, b) = (Id::unique("closing_popup"), Id::unique("other_popup"));
+        let c = Cell::new([10, 20, 30, 255]);
+        let mut draw = |ui: &mut egui::Ui| {
+            let mut colour = c.get();
+            picker(ui, b, &mut colour, true, None, false);
+            c.set(colour);
+        };
+        picker_frame(&ctx, Vec::new(), &mut draw);
+        assert_eq!(picking(&ctx), Some(b));
+        close_picker(&ctx, a);
+        assert_eq!(picking(&ctx), Some(b), "a picker that did not close keeps the stage");
+    }
+
 }

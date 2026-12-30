@@ -1,4 +1,4 @@
-// AniCraft GPU stage: fine rasterization (ADR 0019, ADR 0029).
+// SnipeMotion GPU stage: fine rasterization (ADR 0019, ADR 0029).
 //
 // One workgroup per 16 × 16 tile, one invocation per pixel. Each pixel walks its tile's entries
 // in drawing order. An entry's coverage is its backdrop (the winding number just below the
@@ -128,12 +128,16 @@ fn seg_dist(p: vec2<f32>, s: vec4<f32>) -> f32 {
     return sqrt(ex * ex + ey * ey);
 }
 
+// Within 1e-6 of whole is whole, as the oracle's `fold` (crates/render/src/raster.rs) snaps it.
 fn fold(w: f32, rule: u32) -> f32 {
+    var v: f32;
     if rule == 0u {
-        return min(abs(w), 1.0);
+        v = min(abs(w), 1.0);
+    } else {
+        let t = abs(w) % 2.0;
+        v = select(t, 2.0 - t, t > 1.0);
     }
-    let t = abs(w) % 2.0;
-    return select(t, 2.0 - t, t > 1.0);
+    return select(v, 1.0, v >= 1.0 - 1e-6);
 }
 
 fn texel(slot: u32, p: vec2<i32>) -> vec4<f32> {
